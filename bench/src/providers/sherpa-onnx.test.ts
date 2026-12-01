@@ -1,7 +1,7 @@
 import { fileURLToPath } from "url";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
-import { SherpaOnnxProvider, getSherpaOnnxModelsBasePath } from "./sherpa-onnx.js";
+import { SherpaOnnxProvider, getSherpaOnnxModelsBasePath, restoreVoiceaText } from "./sherpa-onnx.js";
 
 describe("SherpaOnnxProvider", () => {
   it("resolves the default models path from the repo root", () => {
@@ -51,5 +51,28 @@ describe("SherpaOnnxProvider Kroko", () => {
       expect(provider.supportsLanguage(model, "ru")).toBe(false);
       expect(provider.supportsLanguage(model, "auto")).toBe(false);
     }
+  });
+});
+
+describe("SherpaOnnxProvider SpeedASR", () => {
+  it("limits SpeedASR-v1-65M to English", () => {
+    const provider = new SherpaOnnxProvider();
+    expect(provider.supportsLanguage("speedasr-v1-65m", "en")).toBe(true);
+    expect(provider.supportsLanguage("speedasr-v1-65m", "de")).toBe(false);
+    expect(provider.supportsLanguage("speedasr-v1-65m", "auto")).toBe(false);
+  });
+
+  it("restores VoiceA casing and punctuation tags", () => {
+    expect(restoreVoiceaText(" the <cap> quick brown fox jumps over the lazy dog <.>")).toBe(
+      "The quick brown fox jumps over the lazy dog."
+    );
+    expect(restoreVoiceaText(" but <cap> before i <cap> go i <cap> want to tell you <,> nasa <upp> <?>")).toBe(
+      "But before I go I want to tell you, NASA?"
+    );
+  });
+
+  it("drops <unk>, unknown tags and a leading casing tag", () => {
+    expect(restoreVoiceaText("<cap> well <unk> done <mix> <!> <foo>")).toBe("well done!");
+    expect(restoreVoiceaText("")).toBe("");
   });
 });

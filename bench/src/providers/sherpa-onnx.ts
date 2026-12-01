@@ -39,6 +39,8 @@ interface ModelEntry {
   chunkSeconds?: number;
   /** Decoding as the model card recommends; greedy search unless set */
   decoding?: { method: "modified_beam_search"; maxActivePaths: number };
+  /** "voicea": the model writes casing and punctuation as tags (see restoreVoiceaText) */
+  textFormat?: "voicea";
 }
 
 // Kroko's runtime (kroko-onnx, a sherpa-onnx fork) and model cards decode with a beam of 4.
@@ -103,6 +105,16 @@ const MODEL_REGISTRY: Record<string, ModelEntry> = {
     files: { encoder: "encoder.onnx", decoder: "decoder.onnx", joiner: "joiner.onnx", tokens: "tokens.txt" },
     languages: ["en"],
     decoding: KROKO_BEAM,
+  },
+  // SpeedASR-v1-65M, SpeedAudio's English offline zipformer, in its FP32 ONNX export. Beam search
+  // of 4 and VoiceA tag restoration as its inference.py runs it.
+  "speedasr-v1-65m": {
+    type: "transducer",
+    dirName: "speedasr-v1-65m",
+    files: { encoder: "encoder.onnx", decoder: "decoder.onnx", joiner: "joiner.onnx", tokens: "tokens.txt" },
+    languages: ["en"],
+    decoding: { method: "modified_beam_search", maxActivePaths: 4 },
+    textFormat: "voicea",
   },
   "kroko-community-64": krokoCommunity(64),
   "kroko-community-128": krokoCommunity(128),
@@ -174,6 +186,33 @@ function modelFilesExist(entry: ModelEntry, language?: string): boolean {
     if (f && !existsSync(join(dir, f))) return false;
   }
   return true;
+}
+
+const VOICEA_CASING = new Set(["<cap>", "<upp>", "<mix>"]);
+const VOICEA_MARKS: Record<string, string> = { "<,>": ",", "<.>": ".", "<?>": "?", "<!>": "!", "<unk>": "" };
+
+/**
+ * Turns VoiceA tags into written text the way SpeedASR's inference.py (restore_voicea_text) does:
+ * <,> <.> <?> <!> become marks, <cap> capitalizes and <upp> upper-cases the word before it, and
+ * any other tag is dropped. inference.py leaves each mark as a word of its own ("dog ."); here it
+ * joins the word before it, as written text has it.
+ */
+export function restoreVoiceaText(text: string): string {
+  const words = text.replace(/<[,.?!]>|<unk>/g, (tag) => VOICEA_MARKS[tag]).split(/\s+/).filter(Boolean);
+  const restored: string[] = [];
+  words.forEach((word, i) => {
+    if (VOICEA_CASING.has(word)) return;
+    const next = words[i + 1];
+    if (next === "<cap>") restored.push(word.charAt(0).toUpperCase() + word.slice(1).toLowerCase());
+    else if (next === "<upp>") restored.push(word.toUpperCase());
+    else restored.push(word);
+  });
+  return restored
+    .join(" ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/ ([,.?!])/g, "$1")
+    .trim();
 }
 
 /** Map ISO 639-1 to sherpa-onnx canary language tags */
@@ -255,7 +294,8 @@ export class SherpaOnnxProvider implements STTProvider {
     } else {
       recognizer.decode(stream);
     }
-    const text = recognizer.getResult(stream).text;
+    const raw: string = recognizer.getResult(stream).text;
+    const text = entry.textFormat === "voicea" ? restoreVoiceaText(raw) : raw;
 
     const durationMs = Math.round(performance.now() - start);
 
