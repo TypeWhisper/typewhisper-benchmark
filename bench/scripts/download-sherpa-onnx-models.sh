@@ -169,5 +169,27 @@ else
   fi
 fi
 
+# SpeedASR-v1-65M (SpeedAudio, Apache 2.0): an English offline zipformer transducer that emits
+# VoiceA casing and punctuation tags. FP32 ONNX exports from the repository's onnx folder (~265 MB).
+SPEEDASR_REVISION="222829c201d4f94538af7c3af83a1d933d312721"
+speedasr="$MODELS_DIR/speedasr-v1-65m"
+if [ -d "$speedasr" ]; then
+  echo "=> Skipping speedasr-v1-65m (already exists)"
+else
+  echo "=> Downloading speedasr-v1-65m ..."
+  tmp="$(mktemp -d "$MODELS_DIR/.download.XXXXXX")"
+  for graph in encoder decoder joiner; do
+    echo "   $graph.onnx"
+    fetch "$tmp/$graph.onnx" \
+      "$HF_BASE/SpeedAudio261119/SpeedASR-v1-65M/resolve/$SPEEDASR_REVISION/onnx/$graph-epoch-99-avg-1.onnx"
+  done
+  for file in tokens.txt LICENSE; do
+    echo "   $file"
+    fetch "$tmp/$file" "$HF_BASE/SpeedAudio261119/SpeedASR-v1-65M/resolve/$SPEEDASR_REVISION/$file"
+  done
+  mv "$tmp" "$speedasr"
+  echo "=> Done: speedasr-v1-65m"
+fi
+
 echo ""
 echo "All models downloaded to $MODELS_DIR"

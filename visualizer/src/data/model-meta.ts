@@ -1365,6 +1365,23 @@ const ENTRIES: Record<string, Entry> = {
     links: [hf("Banafo/Kroko-ASR-XL-EN-Offline")],
     pr: 30,
   },
+  "sherpa-onnx:speedasr-v1-65m": {
+    name: "SpeedASR v1 65M (offline)",
+    short: "SpeedASR v1",
+    org: "SpeedAudio",
+    family: "SpeedASR",
+    params: "65M",
+    size: "~265 MB",
+    quant: "fp32",
+    license: "Apache 2.0",
+    languages: "English",
+    trainedFor: EN,
+    tw: {
+      status: "candidate",
+      note: "Non-streaming zipformer transducer in its FP32 ONNX export, beam search of 4 as the model card runs it. Casing and punctuation come as VoiceA tags, restored as in the model's inference.py.",
+    },
+    links: [hf("SpeedAudio261119/SpeedASR-v1-65M")],
+  },
   "sherpa-onnx:kroko-community-64": krokoCommunity(64),
   "sherpa-onnx:kroko-community-128": krokoCommunity(128),
   "gigaam-onnx:v3-e2e-rnnt": gigaam("GigaAM v3 RNN-T with punctuation (plugin pipeline)", "GigaAM v3 plugin", {
