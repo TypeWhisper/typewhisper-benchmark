@@ -1381,6 +1381,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "Non-streaming zipformer transducer in its FP32 ONNX export, beam search of 4 as the model card runs it. Casing and punctuation come as VoiceA tags, restored as in the model's inference.py.",
     },
     links: [hf("SpeedAudio261119/SpeedASR-v1-65M")],
+    pr: 37,
   },
   "sherpa-onnx:kroko-community-64": krokoCommunity(64),
   "sherpa-onnx:kroko-community-128": krokoCommunity(128),
