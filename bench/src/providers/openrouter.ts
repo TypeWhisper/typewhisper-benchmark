@@ -1,0 +1,349 @@
+import type { STTProvider, AudioInput, TranscriptionResult } from "../types.js";
+import { encodeWav, RequestSpacer } from "./cohere.js";
+
+const API_URL = "https://openrouter.ai/api/v1";
+
+/**
+ * How OpenRouter serves a model: its speech-to-text endpoint (`transcription`), or a chat model that takes the clip
+ * as `input_audio` (`audio-llm`).
+ */
+export type OpenRouterKind = "transcription" | "audio-llm";
+
+export interface OpenRouterModel {
+  /** The id OpenRouter receives. Only free variants (`:free`) are run. */
+  id: string;
+  kind: OpenRouterKind;
+  /** Suite languages the model supports, by its model card. */
+  languages: string[];
+}
+
+/**
+ * Models are run under their OpenRouter id with `/` and `:` replaced by `-`, which keeps the result file name
+ * (`openrouter_<model>.json`) flat.
+ */
+export const OPENROUTER_MODELS: Record<string, OpenRouterModel> = {
+  // English only, by the model card (huggingface.co/nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16).
+  "nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free": {
+    id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    kind: "audio-llm",
+    languages: ["en"],
+  },
+};
+
+/** The benchmark's model name for an OpenRouter id. */
+export function modelKey(id: string): string {
+  return id.replace(/[/:]/g, "-");
+}
+
+/** The OpenRouter id of a benchmark model; throws for unknown models and for anything but a free variant. */
+export function resolveModel(model: string, models: Record<string, OpenRouterModel> = OPENROUTER_MODELS): OpenRouterModel {
+  const entry = models[model];
+  if (!entry) throw new Error(`Unknown OpenRouter model: ${model}`);
+  if (!entry.id.endsWith(":free")) throw new Error(`OpenRouter model ${entry.id} is not a free variant (:free)`);
+  return entry;
+}
+
+/** The ASR instruction for audio LLMs: the model card's "Transcribe this audio.", held to the bare transcript. */
+export const TRANSCRIBE_PROMPT =
+  "Transcribe this audio verbatim, in the language that is spoken. Output only the transcript, with no other text.";
+
+/**
+ * A chat completion with the clip as base64 WAV and the instruction. Reasoning is off (the model card recommends
+ * non-thinking mode for ASR) and decoding greedy.
+ */
+export function createChatBody(wav: Uint8Array, modelId: string): string {
+  return JSON.stringify({
+    model: modelId,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "input_audio", input_audio: { data: Buffer.from(wav).toString("base64"), format: "wav" } },
+          { type: "text", text: TRANSCRIBE_PROMPT },
+        ],
+      },
+    ],
+    reasoning: { enabled: false },
+    temperature: 0,
+    max_tokens: 2048,
+  });
+}
+
+/** The multipart form of OpenRouter's transcription endpoint: model, the clip, and the suite language if set. */
+export function createTranscriptionForm(wav: Uint8Array, modelId: string, language: string): FormData {
+  const form = new FormData();
+  form.append("model", modelId);
+  form.append("file", new Blob([new Uint8Array(wav)], { type: "audio/wav" }), "audio.wav");
+  if (language !== "auto") form.append("language", language);
+  return form;
+}
+
+/** The answer of a chat completion, without a reasoning block that a provider left in the content. */
+export function chatText(json: unknown): string {
+  const message = (json as { choices?: Array<{ message?: { content?: unknown } }> }).choices?.[0]?.message;
+  const content = message?.content;
+  let text: string;
+  if (typeof content === "string") text = content;
+  else if (Array.isArray(content)) {
+    text = content
+      .map((part) => (part && typeof part === "object" && typeof part.text === "string" ? part.text : ""))
+      .join("");
+  } else if (content == null && message) text = "";
+  else throw new Error(`OpenRouter response without a message: ${JSON.stringify(json).slice(0, 300)}`);
+  return text.replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+}
+
+/** The free-model daily quota (`free-models-per-day`), as opposed to the per-minute limit. */
+export function isDailyLimit(body: string): boolean {
+  return /per-day|per day|daily/i.test(body);
+}
+
+/** No endpoint serves the model under the account's data policy; the account settings are not changed. */
+export function isDataPolicyError(body: string): boolean {
+  return /data policy/i.test(body);
+}
+
+/** Retries per clip after the first request. */
+export const RETRIES = 5;
+const REQUEST_TIMEOUT_MS = 120_000;
+/** The longest backoff, and the longest wait for a rate-limit reset; a later reset means a cap beyond the run. */
+const MAX_WAIT_MS = 300_000;
+/** Requests left in the daily free-model quota that stay with the account owner. */
+export const QUOTA_RESERVE = 100;
+/** How often `/api/v1/key` is asked for the quota. */
+const QUOTA_CHECK_INTERVAL_MS = 60_000;
+/** Clips in a row that fail after all retries before the model counts as down for the day. */
+export const MAX_CONSECUTIVE_FAILURES = 10;
+/** The free tier allows 20 requests per minute for the whole account; one run takes half. */
+const REQUESTS_PER_MINUTE = 10;
+
+/**
+ * The pause before retry `attempt` (1-based): until the rate-limit reset when given, else 10 s doubling to 5 min.
+ */
+export function retryDelayMs(attempt: number, resetAt?: number, now = Date.now()): number {
+  if (resetAt !== undefined && resetAt > now) return resetAt - now + 1_000;
+  return Math.min(10_000 * 2 ** (attempt - 1), MAX_WAIT_MS);
+}
+
+/** Retry-After (seconds) or X-RateLimit-Reset (epoch milliseconds, or seconds) as an epoch time. */
+function resetAt(res: Response, now = Date.now()): number | undefined {
+  const seconds = Number(res.headers.get("retry-after"));
+  if (Number.isFinite(seconds) && seconds > 0) return now + seconds * 1000;
+  const value = Number(res.headers.get("x-ratelimit-reset"));
+  if (Number.isFinite(value) && value > 0) return value < 1e12 ? value * 1000 : value;
+  return undefined;
+}
+
+/** Worth sending again: a per-minute 429, 408, 5xx, a network failure, a timeout or an empty answer. */
+class RetryableError extends Error {
+  constructor(
+    message: string,
+    readonly resetAt?: number
+  ) {
+    super(message);
+  }
+}
+
+/** Ends the run for this model: the daily quota or its reserve is reached, or the model is down or refused. */
+export class OpenRouterHalt extends Error {}
+
+/** Waits `ms`; rejects at once when `signal` aborts. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => (clearTimeout(timer), reject(signal.reason)), { once: true });
+  });
+}
+
+/** One pace for every request of the process. */
+const SHARED_SPACER = new RequestSpacer(REQUESTS_PER_MINUTE);
+
+/**
+ * Free OpenRouter models (`:free`), which cost nothing. Built to run a model over several days on a shared,
+ * often overloaded free tier, where the runner caches finished clips and sends failed ones again the next day:
+ *
+ * - At most 10 requests per minute across the process, half of the account's 20.
+ * - Each request times out after 120 s. A per-minute 429, 408, 5xx, network failure, timeout or empty answer is
+ *   sent again up to five times, after Retry-After or X-RateLimit-Reset, else 10 s doubling to 5 min.
+ * - The daily free-model quota ends the run: a 429 `free-models-per-day`, or `remaining` from `/api/v1/key`
+ *   (asked at most once a minute) below the reserve of 100. So do ten clips in a row that fail after all retries,
+ *   and a data-policy refusal. Every later clip then fails at once, without a request.
+ */
+export class OpenRouterProvider implements STTProvider {
+  id = "openrouter";
+  name = "OpenRouter";
+  type = "cloud" as const;
+  models: string[];
+  speedUnsupported = "a shared free cloud tier, rate-limited and queued, says nothing about the model's speed";
+
+  private retries = 0;
+  private rateLimited = 0;
+  private consecutiveFailures = 0;
+  private halted?: string;
+  private quotaCheckedAt = -Infinity;
+  private lastRemaining?: number;
+
+  constructor(
+    private readonly catalog: Record<string, OpenRouterModel> = OPENROUTER_MODELS,
+    private readonly spacer: RequestSpacer = SHARED_SPACER,
+    private readonly now: () => number = Date.now
+  ) {
+    this.models = Object.keys(catalog);
+  }
+
+  async isAvailable(): Promise<boolean> {
+    return !!process.env.OPENROUTER_API_KEY;
+  }
+
+  supportsLanguage(model: string, language: string): boolean {
+    return this.catalog[model]?.languages.includes(language) ?? false;
+  }
+
+  dispose(): void {
+    if (this.retries > 0) console.log(`OpenRouter: ${this.retries} request(s) retried, ${this.rateLimited} after a 429`);
+    if (this.lastRemaining !== undefined) console.log(`OpenRouter: ${this.lastRemaining} free-model requests left today`);
+    if (this.halted) console.log(`OpenRouter: stopped early: ${this.halted}`);
+  }
+
+  async transcribe(audio: AudioInput, model: string, signal?: AbortSignal): Promise<TranscriptionResult> {
+    if (this.halted) throw new OpenRouterHalt(`OpenRouter stopped: ${this.halted}`);
+    const entry = resolveModel(model, this.catalog);
+    const wav = await encodeWav(audio.filePath);
+    try {
+      const result = await this.withRetries(wav, entry, audio.language, signal);
+      this.consecutiveFailures = 0;
+      return { ...result, cost: 0, model };
+    } catch (error) {
+      if (error instanceof OpenRouterHalt) {
+        this.halted ??= error.message;
+      } else if (!signal?.aborted) {
+        this.consecutiveFailures += 1;
+        if (this.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+          this.halted = `${MAX_CONSECUTIVE_FAILURES} clips in a row failed, last: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`;
+        }
+      }
+      throw error;
+    }
+  }
+
+  private async withRetries(
+    wav: Buffer,
+    entry: OpenRouterModel,
+    language: string,
+    signal?: AbortSignal
+  ): Promise<Omit<TranscriptionResult, "model">> {
+    for (let attempt = 0; ; attempt++) {
+      if (this.halted) throw new OpenRouterHalt(`OpenRouter stopped: ${this.halted}`);
+      if (signal?.aborted) throw new Error("OpenRouter: the runner gave up on this clip");
+      await this.checkQuota(signal);
+      const pace = this.spacer.book();
+      if (pace > 0) await sleep(pace, signal);
+      try {
+        return await this.request(wav, entry, language, signal);
+      } catch (error) {
+        if (!(error instanceof RetryableError) || attempt >= RETRIES || signal?.aborted) throw error;
+        const wait = retryDelayMs(attempt + 1, error.resetAt, this.now());
+        if (wait > MAX_WAIT_MS + 1_000) {
+          throw new OpenRouterHalt(`${error.message} (resets in ${Math.round(wait / 60_000)} min)`);
+        }
+        this.retries += 1;
+        console.log(`OpenRouter: retrying in ${Math.round(wait / 1000)} s (${error.message.slice(0, 200)})`);
+        await sleep(wait, signal);
+      }
+    }
+  }
+
+  /** Stops before the daily free-model quota falls below the reserve. Asks `/api/v1/key` at most once a minute. */
+  private async checkQuota(signal?: AbortSignal): Promise<void> {
+    if (this.now() - this.quotaCheckedAt < QUOTA_CHECK_INTERVAL_MS) return;
+    this.quotaCheckedAt = this.now();
+    let remaining: number | undefined;
+    try {
+      const res = await fetch(`${API_URL}/key`, {
+        headers: { Authorization: `Bearer ${this.apiKey()}` },
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as { data?: { free_model_daily_requests?: { remaining?: unknown } } };
+      const value = Number(json.data?.free_model_daily_requests?.remaining);
+      remaining = Number.isFinite(value) ? value : undefined;
+    } catch {
+      // The quota check is a safeguard; a failed check leaves the 429 for the daily limit.
+      return;
+    }
+    if (remaining === undefined) return;
+    this.lastRemaining = remaining;
+    if (remaining < QUOTA_RESERVE) {
+      throw new OpenRouterHalt(`daily free-model quota: ${remaining} requests left, below the reserve of ${QUOTA_RESERVE}`);
+    }
+  }
+
+  private apiKey(): string {
+    const key = process.env.OPENROUTER_API_KEY;
+    if (!key) throw new Error("OPENROUTER_API_KEY is not set");
+    return key;
+  }
+
+  private async request(
+    wav: Buffer,
+    entry: OpenRouterModel,
+    language: string,
+    signal?: AbortSignal
+  ): Promise<Omit<TranscriptionResult, "model" | "cost">> {
+    const key = this.apiKey();
+    const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+    const transcription = entry.kind === "transcription";
+    const start = performance.now();
+    let res: Response;
+    let body: string;
+    try {
+      res = await fetch(`${API_URL}/${transcription ? "audio/transcriptions" : "chat/completions"}`, {
+        method: "POST",
+        headers: transcription
+          ? { Authorization: `Bearer ${key}` }
+          : { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: transcription ? createTranscriptionForm(wav, entry.id, language) : createChatBody(wav, entry.id),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
+      body = await res.text();
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new RetryableError(`OpenRouter transport failure: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    const durationMs = Math.round(performance.now() - start);
+
+    if (isDataPolicyError(body)) throw new OpenRouterHalt(`no endpoint matches the account's data policy: ${body.slice(0, 300)}`);
+    if (res.status === 429) {
+      if (isDailyLimit(body)) throw new OpenRouterHalt(`daily free-model quota reached: ${body.slice(0, 300)}`);
+      this.rateLimited += 1;
+      throw new RetryableError(`OpenRouter 429: ${body.slice(0, 300)}`, resetAt(res, this.now()));
+    }
+    if (res.status >= 500 || res.status === 408) {
+      throw new RetryableError(`OpenRouter ${res.status}: ${body.slice(0, 300)}`, resetAt(res, this.now()));
+    }
+    if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${body.slice(0, 300)}`);
+    if (!body.trim()) throw new RetryableError(`OpenRouter ${res.status}: empty response`);
+
+    let json: { text?: unknown; error?: { code?: number; message?: string } };
+    try {
+      json = JSON.parse(body);
+    } catch {
+      // A body cut off by an overloaded upstream.
+      throw new RetryableError(`OpenRouter ${res.status}: unreadable response: ${body.slice(0, 300)}`);
+    }
+    // An upstream failure can arrive as a 200 with an error object.
+    if (json.error) {
+      const code = Number(json.error.code);
+      const message = `OpenRouter upstream error ${json.error.code}: ${String(json.error.message).slice(0, 300)}`;
+      if (isDataPolicyError(message)) throw new OpenRouterHalt(message);
+      if (code === 429 && isDailyLimit(message)) throw new OpenRouterHalt(message);
+      if (code === 429 || code === 408 || code >= 500 || !Number.isFinite(code)) throw new RetryableError(message);
+      throw new Error(message);
+    }
+    const text = transcription ? (typeof json.text === "string" ? json.text.trim() : undefined) : chatText(json);
+    if (text === undefined) throw new Error(`OpenRouter response without text: ${body.slice(0, 300)}`);
+    if (!text) throw new RetryableError(`OpenRouter ${res.status}: empty transcript`);
+    return { text, durationMs };
+  }
+}
