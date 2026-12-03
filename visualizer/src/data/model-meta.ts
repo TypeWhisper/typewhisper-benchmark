@@ -220,6 +220,7 @@ const fishAudioOpenRouter = (m: Pick<Entry, "name" | "short" | "family" | "langu
   runtime: "OpenRouter API",
   deployment: "cloud",
   trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
+  pr: 38,
   ...m,
 });
 
