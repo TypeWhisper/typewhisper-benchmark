@@ -29,6 +29,8 @@ export interface AudioInput {
   sampleRate: number;
   durationSeconds: number;
   language: string; // ISO 639-1: "de", "en", etc.
+  /** The repetition of this clip in a benchmark run, from 1. Unset outside the runner. */
+  run?: number;
 }
 
 export interface TranscriptionResult {

@@ -1,4 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { mkdtemp, rm, writeFile } from "fs/promises";
+import { tmpdir } from "os";
+import { join } from "path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AudioInput } from "../types.js";
 import { createRequestBody, OPENROUTER_MODELS, OpenRouterProvider, rateLimit, removeTags, shouldRetryWithWav } from "./openrouter.js";
 
 vi.mock("./assemblyai.js", () => ({ encodeUpload: async () => Buffer.from([1, 2, 3]) }));
@@ -46,5 +50,70 @@ describe("OpenRouterProvider", () => {
     expect(rateLimit(body("free-models-per-min", 40_000), 50_000)).toEqual({ daily: false, waitMs: 1_000 });
     expect(rateLimit(body("free-models-per-day-high-balance", 99_000), 50_000).daily).toBe(true);
     expect(rateLimit("Too Many Requests")).toEqual({ daily: false, waitMs: undefined });
+  });
+
+  describe("requests", () => {
+    let dir: string;
+    let audio: AudioInput;
+    let fetchMock: ReturnType<typeof vi.fn>;
+    const ok = (text: string) => new Response(JSON.stringify({ text, usage: { seconds: 2, cost: 0.0002 } }), { status: 200 });
+
+    beforeEach(async () => {
+      dir = await mkdtemp(join(tmpdir(), "openrouter-test-"));
+      await writeFile(join(dir, "clip.wav"), Buffer.from([7, 8, 9]));
+      audio = { filePath: join(dir, "clip.wav"), format: "wav", sampleRate: 16_000, durationSeconds: 2, language: "de" };
+      process.env.OPENROUTER_API_KEY = "test";
+      fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+    });
+    afterEach(async () => {
+      vi.unstubAllGlobals();
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    it("sends one request when a model and its twin ask for the same clip at once", async () => {
+      fetchMock.mockImplementation(async () => ok("<|speaker:0|> Hallo [composed] Welt"));
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      const [tagged, untagged] = await Promise.all([
+        provider.transcribe(audio, "fish-audio-transcribe-1-pro"),
+        provider.transcribe(audio, "fish-audio-transcribe-1-pro-untagged"),
+      ]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(tagged.text).toBe("<|speaker:0|> Hallo [composed] Welt");
+      expect(untagged.text).toBe("Hallo Welt");
+    });
+
+    it("requests each run of a clip separately", async () => {
+      fetchMock.mockImplementation(async () => ok("Hallo"));
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      await provider.transcribe({ ...audio, run: 1 }, "fish-audio-transcribe-1");
+      await provider.transcribe({ ...audio, run: 2 }, "fish-audio-transcribe-1");
+      await provider.transcribe({ ...audio, run: 2 }, "fish-audio-transcribe-1");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("stops only the free models at the free daily limit", async () => {
+      const daily = JSON.stringify({ error: { message: "Rate limit exceeded: free-models-per-day-high-balance. ", code: 429 } });
+      fetchMock.mockImplementationOnce(async () => new Response(daily, { status: 429 })).mockImplementation(async () => ok("Hallo"));
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      await expect(provider.transcribe(audio, "fish-audio-transcribe-2-pro-free")).rejects.toThrow(/daily limit/);
+      await expect(provider.transcribe({ ...audio, language: "en" }, "fish-audio-transcribe-2-pro-free")).rejects.toThrow(/daily limit/);
+      expect((await provider.transcribe(audio, "fish-audio-transcribe-1")).text).toBe("Hallo");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("aborts the request in flight when the runner gives up on the clip", async () => {
+      fetchMock.mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true }))
+      );
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      const controller = new AbortController();
+      const pending = provider.transcribe(audio, "fish-audio-transcribe-1", controller.signal);
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      controller.abort();
+      await expect(pending).rejects.toThrow();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 });

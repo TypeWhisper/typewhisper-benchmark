@@ -126,8 +126,8 @@ interface StoredResponse {
  * is the response's `text`, which the plugin inserts as is. `durationMs` is that request, `cost` OpenRouter's
  * `usage.cost`.
  *
- * Only Fish Audio's models for now. An `-untagged` model reuses the response of its twin for the same clip and
- * removes the speaker tags and cues.
+ * Only Fish Audio's models for now. An `-untagged` model reuses the response of its twin for the same clip and run
+ * (waiting for it if it is still in flight) and removes the speaker tags and cues.
  */
 export class OpenRouterProvider implements STTProvider {
   id = "openrouter";
@@ -137,10 +137,16 @@ export class OpenRouterProvider implements STTProvider {
 
   private retries = 0;
   private rateLimitWaits = 0;
-  private dailyLimit: string | undefined;
+  /** Exhausted daily quotas: all `:free` models share one, so a paid model keeps running. */
+  private dailyLimits = new Map<string, string>();
+  /** Requests in flight by response file, so a model and its twin never request the same clip twice. */
+  private pending = new Map<string, Promise<StoredResponse>>();
   private wavFallbacks = 0;
   private reused = 0;
   private disposed = false;
+
+  /** `responseDir` only changes for tests. */
+  constructor(private readonly responseDir = RESPONSE_DIR) {}
 
   async isAvailable(): Promise<boolean> {
     return !!process.env.OPENROUTER_API_KEY;
@@ -154,7 +160,7 @@ export class OpenRouterProvider implements STTProvider {
     this.disposed = true;
     if (this.retries > 0) console.log(`OpenRouter: ${this.retries} request(s) retried`);
     if (this.rateLimitWaits > 0) console.log(`OpenRouter: waited ${this.rateLimitWaits} time(s) for the per-minute limit`);
-    if (this.dailyLimit) console.log(`OpenRouter: stopped at the daily limit (${this.dailyLimit})`);
+    for (const [quota, message] of this.dailyLimits) console.log(`OpenRouter: stopped ${quota} at the daily limit (${message})`);
     if (this.wavFallbacks > 0) console.log(`OpenRouter: ${this.wavFallbacks} clip(s) sent again as WAV`);
     if (this.reused > 0) console.log(`OpenRouter: ${this.reused} stored response(s) reused`);
   }
@@ -164,18 +170,34 @@ export class OpenRouterProvider implements STTProvider {
     if (!entry) throw new Error(`Unknown OpenRouter model '${model}'`);
 
     const clip = await readFile(audio.filePath);
-    const key = createHash("sha1").update(`${entry.id}:${audio.language}:`).update(clip).digest("hex").slice(0, 20);
-    const stored = join(RESPONSE_DIR, `${key}.json`);
+    // Each repetition of a clip gets its own answer; the first keeps the key it had before runs were counted.
+    const run = audio.run && audio.run > 1 ? `run${audio.run}:` : "";
+    const key = createHash("sha1").update(`${entry.id}:${audio.language}:${run}`).update(clip).digest("hex").slice(0, 20);
+    const stored = join(this.responseDir, `${key}.json`);
     let response: StoredResponse;
     let reused = false;
-    if (existsSync(stored)) {
+    const inFlight = this.pending.get(stored);
+    if (inFlight) {
+      response = await inFlight;
+      reused = true;
+      this.reused += 1;
+    } else if (existsSync(stored)) {
       response = JSON.parse(await readFile(stored, "utf-8")) as StoredResponse;
       reused = true;
       this.reused += 1;
     } else {
-      response = await this.request(clip, audio, entry.id, signal);
-      await mkdir(RESPONSE_DIR, { recursive: true });
-      await writeFile(stored, JSON.stringify(response, null, 2), "utf-8");
+      const request = (async () => {
+        const fresh = await this.request(clip, audio, entry.id, signal);
+        await mkdir(this.responseDir, { recursive: true });
+        await writeFile(stored, JSON.stringify(fresh, null, 2), "utf-8");
+        return fresh;
+      })();
+      this.pending.set(stored, request);
+      try {
+        response = await request;
+      } finally {
+        this.pending.delete(stored);
+      }
     }
 
     const raw = response.text.trim();
@@ -199,10 +221,12 @@ export class OpenRouterProvider implements STTProvider {
     const upload = await encodeUpload(audio.filePath);
     let format: "m4a" | "wav" = "m4a";
     let waits = 0;
+    const quota = modelId.endsWith(":free") ? "free models" : modelId;
     for (let attempt = 1; ; attempt++) {
-      // The runner does not cancel a timed-out call, so a retry must not start after the run or the clip ended.
+      // A retry must not start after the run or the clip ended.
       if (this.disposed) throw new Error("OpenRouter provider was disposed");
-      if (this.dailyLimit) throw new Error(`OpenRouter daily limit reached: ${this.dailyLimit}`);
+      const daily = this.dailyLimits.get(quota);
+      if (daily) throw new Error(`OpenRouter daily limit reached for ${quota}: ${daily}`);
       if (signal?.aborted) throw new Error("OpenRouter: the runner gave up on this clip");
       try {
         // On a refused M4A the plugin sends its WAV upload; the suite's clips already are 16 kHz mono WAV.
@@ -212,7 +236,8 @@ export class OpenRouterProvider implements STTProvider {
           method: "POST",
           headers: { Authorization: `Bearer ${this.apiKey()}`, "Content-Type": "application/json" },
           body,
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          // The runner's signal ends the request when the clip times out, not only the retries after it.
+          signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
         const text = await res.text();
         const durationMs = Math.round(performance.now() - start);
@@ -225,7 +250,7 @@ export class OpenRouterProvider implements STTProvider {
         if (res.status === 429) {
           const limit = rateLimit(text);
           if (limit.daily) {
-            this.dailyLimit ??= text.slice(0, 200);
+            if (!this.dailyLimits.has(quota)) this.dailyLimits.set(quota, text.slice(0, 200));
             throw new Error(`OpenRouter daily limit reached: ${text.slice(0, 300)}`);
           }
           if (limit.waitMs !== undefined && waits < RATE_LIMIT_WAITS) {
