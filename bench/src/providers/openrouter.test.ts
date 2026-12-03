@@ -258,6 +258,18 @@ describe("OpenRouterProvider", () => {
     expect(calls().map(([, init]) => keyOf(init as Init))).toEqual(["backup-key", "backup-key"]);
   });
 
+  it("drops a key whose account refuses audio with a 402", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY_BACKUP", "backup-key");
+    const { calls } = stubFetch(
+      [() => json({ error: { message: "This request requires at least $0.50 in balance for audio.", code: 402 } }, 402)],
+      { "test-key": 0, "backup-key": 50 }
+    );
+    const p = provider();
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/backup key: OpenRouter 402/);
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
+    expect(calls()).toHaveLength(1);
+  });
+
   it("sends the clip again with the backup key after the main key's daily 429", async () => {
     vi.stubEnv("OPENROUTER_API_KEY_BACKUP", "backup-key");
     const { calls } = stubFetch([

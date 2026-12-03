@@ -199,7 +199,7 @@ const SHARED_SPACER = new RequestSpacer(REQUESTS_PER_MINUTE);
  * - At most 10 requests per minute across the process, half of the account's 20.
  * - Each request times out after 120 s. A per-minute 429, 408, 5xx, network failure, timeout or empty answer is
  *   sent again up to five times, after Retry-After or X-RateLimit-Reset, else 10 s doubling to 5 min.
- * - A key is done for the day at a 429 `free-models-per-day`, at a data-policy refusal, or when `remaining` from
+ * - A key is done for the day at a 429 `free-models-per-day`, a 402, a data-policy refusal, or when `remaining` from
  *   `/api/v1/key` (asked at most once a minute, minus the requests sent since) reaches its reserve: 100 for
  *   `OPENROUTER_API_KEY`, none for `OPENROUTER_API_KEY_BACKUP`. The next key takes over at once.
  * - The run ends when every key is done, or after ten clips in a row that fail after all retries. Every later clip
@@ -379,6 +379,8 @@ export class OpenRouterProvider implements STTProvider {
     const durationMs = Math.round(performance.now() - start);
 
     if (isDataPolicyError(body)) throw new KeyExhausted(`no endpoint matches the account's data policy: ${excerpt(body)}`);
+    // The account refuses the request, e.g. audio on a free-tier account without $0.50 balance.
+    if (res.status === 402) throw new KeyExhausted(`OpenRouter 402: ${excerpt(body)}`);
     if (res.status === 429) {
       if (isDailyLimit(body)) throw new KeyExhausted(`daily free-model quota reached: ${excerpt(body)}`);
       this.rateLimited += 1;
