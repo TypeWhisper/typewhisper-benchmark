@@ -68,6 +68,7 @@ export const PROVIDERS: Record<string, ProviderInfo> = {
   "mlx-vlm": { name: "MLX-VLM", runtime: "mlx-vlm (MLX, Python)", deployment: "local" },
   needle: { name: "Cactus Needle", runtime: "Needle 3.2.8 (CPU)", deployment: "local" },
   openai: { name: "OpenAI", runtime: "OpenAI API", deployment: "cloud" },
+  openrouter: { name: "OpenRouter", runtime: "OpenRouter API", deployment: "cloud" },
   reson8: { name: "Reson8", runtime: "Reson8 API", deployment: "cloud" },
   "sherpa-onnx": { name: "sherpa-onnx", runtime: "sherpa-onnx (ONNX, CPU)", deployment: "local" },
   soniox: { name: "Soniox", runtime: "Soniox API (US region)", deployment: "cloud" },
@@ -206,6 +207,19 @@ const elevenlabs = (m: Pick<Entry, "name" | "short" | "tw" | "links">): Entry =>
   languages: "90+ languages",
   trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
   pr: 35,
+  ...m,
+});
+
+const FISH_TRANSCRIBE_2 = "https://docs.fish.audio/developer-guide/models-pricing/models/transcribe-2";
+const FISH_TRANSCRIBE_1 = "https://docs.fish.audio/developer-guide/models-pricing/models/legacy";
+
+/** Fish Audio's models as TypeWhisper's OpenRouter plugin calls them. */
+const fishAudioOpenRouter = (m: Pick<Entry, "name" | "short" | "family" | "languages" | "tw" | "links">): Entry => ({
+  org: "Fish Audio",
+  license: "Proprietary API",
+  runtime: "OpenRouter API",
+  deployment: "cloud",
+  trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
   ...m,
 });
 
@@ -1222,6 +1236,58 @@ const ENTRIES: Record<string, Entry> = {
     languages: "About 100 languages",
     tw: { status: "engine", plugin: "OpenAI" },
   },
+  "openrouter:fish-audio-transcribe-2-pro-free": fishAudioOpenRouter({
+    name: "Transcribe 2 Pro, free (OpenRouter)",
+    short: "Fish T2 Pro (OpenRouter)",
+    family: "Transcribe 2",
+    languages: "39 recommended languages",
+    tw: {
+      status: "engine",
+      plugin: "OpenRouter",
+      note: "fish-audio/transcribe-2-pro:free as the OpenRouter plugin calls it. The text starts with a speaker tag (<|speaker:0|>) and can hold cues such as [composed], which the plugin inserts as is. Free on OpenRouter.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-2-pro:free" }, { label: "Model card", href: FISH_TRANSCRIBE_2 }],
+  }),
+  "openrouter:fish-audio-transcribe-2-pro-free-untagged": fishAudioOpenRouter({
+    name: "Transcribe 2 Pro, free (OpenRouter, tags removed)",
+    short: "Fish T2 Pro OR, no tags",
+    family: "Transcribe 2",
+    languages: "39 recommended languages",
+    tw: { status: "probe", note: "The same OpenRouter answers with speaker tags and bracketed cues removed, as a fixed plugin would insert them." },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-2-pro:free" }, { label: "Model card", href: FISH_TRANSCRIBE_2 }],
+  }),
+  "openrouter:fish-audio-transcribe-1-pro": fishAudioOpenRouter({
+    name: "Transcribe 1 Pro (OpenRouter)",
+    short: "Fish T1 Pro (OpenRouter)",
+    family: "Transcribe 1",
+    languages: "Language detected automatically",
+    tw: {
+      status: "engine",
+      plugin: "OpenRouter",
+      note: "fish-audio/transcribe-1-pro as the OpenRouter plugin calls it; the plugin inserts the speaker tag and cues as is. $0.36 per audio hour.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1-pro" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
+  }),
+  "openrouter:fish-audio-transcribe-1-pro-untagged": fishAudioOpenRouter({
+    name: "Transcribe 1 Pro (OpenRouter, tags removed)",
+    short: "Fish T1 Pro OR, no tags",
+    family: "Transcribe 1",
+    languages: "Language detected automatically",
+    tw: { status: "probe", note: "The same OpenRouter answers with speaker tags and bracketed cues removed." },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1-pro" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
+  }),
+  "openrouter:fish-audio-transcribe-1": fishAudioOpenRouter({
+    name: "Transcribe 1 (OpenRouter)",
+    short: "Fish T1 (OpenRouter)",
+    family: "Transcribe 1",
+    languages: "Language detected automatically",
+    tw: {
+      status: "engine",
+      plugin: "OpenRouter",
+      note: "fish-audio/transcribe-1 as the OpenRouter plugin calls it; no speaker tags. Deprecated by Fish Audio, retiring on December 31, 2026. $0.36 per audio hour.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
+  }),
   "zoom:zoom-scribe": zoom({
     name: "Zoom Scribe (language model)",
     short: "Zoom Scribe",
