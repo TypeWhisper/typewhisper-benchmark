@@ -37,13 +37,22 @@ const json = (value: unknown, status = 200, headers: Record<string, string> = {}
 const answer = (text: string) => json({ choices: [{ message: { content: text } }] });
 const quota = (remaining: number) => json({ data: { free_model_daily_requests: { used: 0, limit: 1000, remaining } } });
 
-/** A fetch that answers `/key` with `remaining` and model requests from `responses` in turn (the last repeats). */
-function stubFetch(responses: Array<() => Response | Promise<Response>>, remaining = 900) {
+type Init = RequestInit & { headers: Record<string, string> };
+const keyOf = (init: Init) => init.headers.Authorization.replace("Bearer ", "");
+
+/**
+ * A fetch that answers `/key` with `remaining` (a number, or one per key) and model requests from `responses` in
+ * turn (the last repeats), each called with the key it was sent with.
+ */
+function stubFetch(
+  responses: Array<(key: string) => Response | Promise<Response>>,
+  remaining: number | Record<string, number> = 900
+) {
   let next = 0;
-  const fetch = vi.fn(async (url: string) => {
-    if (url.endsWith("/key")) return quota(remaining);
+  const fetch = vi.fn(async (url: string, init: Init) => {
+    if (url.endsWith("/key")) return quota(typeof remaining === "number" ? remaining : remaining[keyOf(init)]);
     const respond = responses[Math.min(next++, responses.length - 1)];
-    return respond();
+    return respond(keyOf(init));
   });
   vi.stubGlobal("fetch", fetch);
   const calls = () => fetch.mock.calls.filter(([url]) => !String(url).endsWith("/key"));
@@ -214,17 +223,50 @@ describe("OpenRouterProvider", () => {
     const { calls } = stubFetch([() => json({ error: { message: "Rate limit exceeded: free-models-per-day" } }, 429)]);
     const p = provider();
     await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/stopped: daily free-model quota/);
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/stopped: main key: daily free-model quota/);
     expect(calls()).toHaveLength(1);
   });
 
-  it("stops before the quota falls below the reserve of 100", async () => {
-    const { fetch, calls } = stubFetch([() => answer("Hello.")], 109);
+  it("keeps the main key's reserve of 100", async () => {
+    const { fetch, calls } = stubFetch([() => answer("Hello.")], 100);
     const p = provider();
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/109 requests left/);
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/100 requests left, reserve 100/);
     await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
     expect(calls()).toHaveLength(0);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts the requests sent since the last quota check", async () => {
+    const { fetch, calls } = stubFetch([() => answer("Hello.")], 102);
+    const p = provider();
+    await p.transcribe(audio, "acme-omni-free");
+    await p.transcribe(audio, "acme-omni-free");
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/100 requests left/);
+    expect(calls()).toHaveLength(2);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("goes on with the backup key when the main key reaches its reserve, and uses the backup up", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY_BACKUP", "backup-key");
+    const { calls } = stubFetch([() => answer("Hello.")], { "test-key": 100, "backup-key": 2 });
+    const p = provider();
+    await p.transcribe(audio, "acme-omni-free");
+    await p.transcribe(audio, "acme-omni-free");
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(
+      /main key: daily free-model quota: 100 requests left.*; backup key: daily free-model quota: 0 requests left/
+    );
+    expect(calls().map(([, init]) => keyOf(init as Init))).toEqual(["backup-key", "backup-key"]);
+  });
+
+  it("sends the clip again with the backup key after the main key's daily 429", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY_BACKUP", "backup-key");
+    const { calls } = stubFetch([
+      (key) => (key === "test-key" ? json({ error: { message: "Rate limit exceeded: free-models-per-day" } }, 429) : answer("Hello.")),
+    ]);
+    const p = provider();
+    expect((await p.transcribe(audio, "acme-omni-free")).text).toBe("Hello.");
+    expect((await p.transcribe(audio, "acme-omni-free")).text).toBe("Hello.");
+    expect(calls().map(([, init]) => keyOf(init as Init))).toEqual(["test-key", "backup-key", "backup-key"]);
   });
 
   it("asks for the quota at most once a minute", async () => {
@@ -238,8 +280,8 @@ describe("OpenRouterProvider", () => {
     expect(fetch.mock.calls.filter(([url]) => String(url).endsWith("/key"))).toHaveLength(2);
   });
 
-  it("keeps going with a minute's requests above the reserve", async () => {
-    const { calls } = stubFetch([() => answer("Hello.")], 110);
+  it("keeps going above the reserve", async () => {
+    const { calls } = stubFetch([() => answer("Hello.")], 101);
     expect((await provider().transcribe(audio, "acme-omni-free")).text).toBe("Hello.");
     expect(calls()).toHaveLength(1);
   });

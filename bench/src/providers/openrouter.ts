@@ -113,7 +113,7 @@ export const RETRIES = 5;
 const REQUEST_TIMEOUT_MS = 120_000;
 /** The longest backoff, and the longest wait for a rate-limit reset; a later reset means a cap beyond the run. */
 const MAX_WAIT_MS = 300_000;
-/** Requests left in the daily free-model quota that stay with the account owner. */
+/** Requests left in the main key's daily free-model quota that stay with the account owner. */
 export const QUOTA_RESERVE = 100;
 /** How often `/api/v1/key` is asked for the quota. */
 const QUOTA_CHECK_INTERVAL_MS = 60_000;
@@ -149,8 +149,36 @@ class RetryableError extends Error {
   }
 }
 
-/** Ends the run for this model: the daily quota or its reserve is reached, or the model is down or refused. */
+/** Ends the run for this model: every key is used up, or the model is down. */
 export class OpenRouterHalt extends Error {}
+
+/** Ends one key for the day: its daily quota or reserve is reached, or its account's data policy refuses the model. */
+class KeyExhausted extends Error {}
+
+/**
+ * An API key and its daily free-model quota. `remaining` is the last answer of `/api/v1/key`; requests sent since
+ * then are counted here, so a run stops at the reserve, not a minute of requests after it.
+ */
+interface KeySlot {
+  name: string;
+  key: string;
+  reserve: number;
+  checkedAt: number;
+  remaining?: number;
+  sentSinceCheck: number;
+  exhausted?: string;
+}
+
+/**
+ * The keys in the order they are used: `OPENROUTER_API_KEY`, which keeps a reserve of 100, then
+ * `OPENROUTER_API_KEY_BACKUP`, a second account's key that may be used up.
+ */
+export function apiKeys(env: NodeJS.ProcessEnv = process.env): Array<{ name: string; key: string; reserve: number }> {
+  const keys = [];
+  if (env.OPENROUTER_API_KEY) keys.push({ name: "main key", key: env.OPENROUTER_API_KEY, reserve: QUOTA_RESERVE });
+  if (env.OPENROUTER_API_KEY_BACKUP) keys.push({ name: "backup key", key: env.OPENROUTER_API_KEY_BACKUP, reserve: 0 });
+  return keys;
+}
 
 /** Waits `ms`; rejects at once when `signal` aborts. */
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -171,9 +199,11 @@ const SHARED_SPACER = new RequestSpacer(REQUESTS_PER_MINUTE);
  * - At most 10 requests per minute across the process, half of the account's 20.
  * - Each request times out after 120 s. A per-minute 429, 408, 5xx, network failure, timeout or empty answer is
  *   sent again up to five times, after Retry-After or X-RateLimit-Reset, else 10 s doubling to 5 min.
- * - The daily free-model quota ends the run: a 429 `free-models-per-day`, or `remaining` from `/api/v1/key`
- *   (asked at most once a minute) within a minute's requests of the reserve of 100. So do ten clips in a row
- *   that fail after all retries, and a data-policy refusal. Every later clip then fails at once, without a request.
+ * - A key is done for the day at a 429 `free-models-per-day`, at a data-policy refusal, or when `remaining` from
+ *   `/api/v1/key` (asked at most once a minute, minus the requests sent since) reaches its reserve: 100 for
+ *   `OPENROUTER_API_KEY`, none for `OPENROUTER_API_KEY_BACKUP`. The next key takes over at once.
+ * - The run ends when every key is done, or after ten clips in a row that fail after all retries. Every later clip
+ *   then fails at once, without a request.
  */
 export class OpenRouterProvider implements STTProvider {
   id = "openrouter";
@@ -186,8 +216,7 @@ export class OpenRouterProvider implements STTProvider {
   private rateLimited = 0;
   private consecutiveFailures = 0;
   private halted?: string;
-  private quotaCheckedAt = -Infinity;
-  private lastRemaining?: number;
+  private slots?: KeySlot[];
 
   constructor(
     private readonly catalog: Record<string, OpenRouterModel> = OPENROUTER_MODELS,
@@ -207,7 +236,11 @@ export class OpenRouterProvider implements STTProvider {
 
   dispose(): void {
     if (this.retries > 0) console.log(`OpenRouter: ${this.retries} request(s) retried, ${this.rateLimited} after a 429`);
-    if (this.lastRemaining !== undefined) console.log(`OpenRouter: ${this.lastRemaining} free-model requests left today`);
+    for (const slot of this.slots ?? []) {
+      if (slot.remaining === undefined) continue;
+      const left = slot.remaining - slot.sentSinceCheck;
+      console.log(`OpenRouter: ${slot.name}: about ${left} free-model requests left today${slot.exhausted ? ` (${slot.exhausted})` : ""}`);
+    }
     if (this.halted) console.log(`OpenRouter: stopped early: ${this.halted}`);
   }
 
@@ -241,16 +274,29 @@ export class OpenRouterProvider implements STTProvider {
     for (let attempt = 0; ; attempt++) {
       if (this.halted) throw new OpenRouterHalt(`OpenRouter stopped: ${this.halted}`);
       if (signal?.aborted) throw new Error("OpenRouter: the runner gave up on this clip");
-      await this.checkQuota(signal);
-      const pace = this.spacer.book();
-      if (pace > 0) await sleep(pace, signal);
+      const slot = this.currentSlot();
       try {
-        return await this.request(wav, entry, language, signal);
+        await this.checkQuota(slot, signal);
+        const pace = this.spacer.book();
+        if (pace > 0) await sleep(pace, signal);
+        slot.sentSinceCheck += 1;
+        return await this.request(slot.key, wav, entry, language, signal);
       } catch (error) {
+        if (error instanceof KeyExhausted) {
+          // The next key sends the clip at once; this does not count as a retry.
+          slot.exhausted = error.message;
+          console.log(`OpenRouter: ${slot.name} done for today: ${error.message}`);
+          attempt -= 1;
+          continue;
+        }
         if (!(error instanceof RetryableError) || attempt >= RETRIES || signal?.aborted) throw error;
         const wait = retryDelayMs(attempt + 1, error.resetAt, this.now());
         if (wait > MAX_WAIT_MS + 1_000) {
-          throw new OpenRouterHalt(`${error.message} (resets in ${Math.round(wait / 60_000)} min)`);
+          // A reset this far off is a cap of the key, not the per-minute limit: the next key takes over.
+          slot.exhausted = `${error.message} (resets in ${Math.round(wait / 60_000)} min)`;
+          console.log(`OpenRouter: ${slot.name} done for today: ${slot.exhausted}`);
+          attempt -= 1;
+          continue;
         }
         this.retries += 1;
         console.log(`OpenRouter: retrying in ${Math.round(wait / 1000)} s (${error.message.slice(0, 200)})`);
@@ -259,14 +305,36 @@ export class OpenRouterProvider implements STTProvider {
     }
   }
 
-  /** Stops before the daily free-model quota falls below the reserve. Asks `/api/v1/key` at most once a minute. */
-  private async checkQuota(signal?: AbortSignal): Promise<void> {
-    if (this.now() - this.quotaCheckedAt < QUOTA_CHECK_INTERVAL_MS) return;
-    this.quotaCheckedAt = this.now();
+  /** The first key that is not done for the day; ends the run when there is none. */
+  private currentSlot(): KeySlot {
+    this.slots ??= apiKeys().map((k) => ({ ...k, checkedAt: -Infinity, sentSinceCheck: 0 }));
+    if (this.slots.length === 0) throw new Error("OPENROUTER_API_KEY is not set");
+    const slot = this.slots.find((s) => !s.exhausted);
+    if (!slot) {
+      throw new OpenRouterHalt(this.slots.map((s) => `${s.name}: ${s.exhausted}`).join("; "));
+    }
+    return slot;
+  }
+
+  /**
+   * Ends a key before its daily free-model quota falls below its reserve. Asks `/api/v1/key` at most once a minute
+   * and counts the requests sent in between.
+   */
+  private async checkQuota(slot: KeySlot, signal?: AbortSignal): Promise<void> {
+    if (this.now() - slot.checkedAt >= QUOTA_CHECK_INTERVAL_MS) await this.fetchQuota(slot, signal);
+    if (slot.remaining === undefined) return;
+    const left = slot.remaining - slot.sentSinceCheck;
+    if (left <= slot.reserve) {
+      throw new KeyExhausted(`daily free-model quota: ${left} requests left, reserve ${slot.reserve}`);
+    }
+  }
+
+  private async fetchQuota(slot: KeySlot, signal?: AbortSignal): Promise<void> {
+    slot.checkedAt = this.now();
     let remaining: number | undefined;
     try {
       const res = await fetch(`${API_URL}/key`, {
-        headers: { Authorization: `Bearer ${this.apiKey()}` },
+        headers: { Authorization: `Bearer ${slot.key}` },
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
       });
       if (!res.ok) return;
@@ -278,26 +346,17 @@ export class OpenRouterProvider implements STTProvider {
       return;
     }
     if (remaining === undefined) return;
-    this.lastRemaining = remaining;
-    // Up to a minute of requests goes out before the next check, so the run stops that much above the reserve.
-    if (remaining < QUOTA_RESERVE + REQUESTS_PER_MINUTE) {
-      throw new OpenRouterHalt(`daily free-model quota: ${remaining} requests left, below the reserve of ${QUOTA_RESERVE}`);
-    }
-  }
-
-  private apiKey(): string {
-    const key = process.env.OPENROUTER_API_KEY;
-    if (!key) throw new Error("OPENROUTER_API_KEY is not set");
-    return key;
+    slot.remaining = remaining;
+    slot.sentSinceCheck = 0;
   }
 
   private async request(
+    key: string,
     wav: Buffer,
     entry: OpenRouterModel,
     language: string,
     signal?: AbortSignal
   ): Promise<Omit<TranscriptionResult, "model" | "cost">> {
-    const key = this.apiKey();
     const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
     const transcription = entry.kind === "transcription";
     const start = performance.now();
@@ -319,9 +378,9 @@ export class OpenRouterProvider implements STTProvider {
     }
     const durationMs = Math.round(performance.now() - start);
 
-    if (isDataPolicyError(body)) throw new OpenRouterHalt(`no endpoint matches the account's data policy: ${excerpt(body)}`);
+    if (isDataPolicyError(body)) throw new KeyExhausted(`no endpoint matches the account's data policy: ${excerpt(body)}`);
     if (res.status === 429) {
-      if (isDailyLimit(body)) throw new OpenRouterHalt(`daily free-model quota reached: ${excerpt(body)}`);
+      if (isDailyLimit(body)) throw new KeyExhausted(`daily free-model quota reached: ${excerpt(body)}`);
       this.rateLimited += 1;
       throw new RetryableError(`OpenRouter 429: ${excerpt(body)}`, resetAt(res, this.now()));
     }
@@ -342,8 +401,8 @@ export class OpenRouterProvider implements STTProvider {
     if (json.error) {
       const code = Number(json.error.code);
       const message = `OpenRouter upstream error ${json.error.code}: ${String(json.error.message).slice(0, 300)}`;
-      if (isDataPolicyError(message)) throw new OpenRouterHalt(message);
-      if (code === 429 && isDailyLimit(message)) throw new OpenRouterHalt(message);
+      if (isDataPolicyError(message)) throw new KeyExhausted(message);
+      if (code === 429 && isDailyLimit(message)) throw new KeyExhausted(message);
       if (code === 429 || code === 408 || code >= 500 || !Number.isFinite(code)) throw new RetryableError(message);
       throw new Error(message);
     }
