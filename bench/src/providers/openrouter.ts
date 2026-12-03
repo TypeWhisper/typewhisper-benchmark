@@ -103,6 +103,11 @@ export function isDataPolicyError(body: string): boolean {
   return /data policy/i.test(body);
 }
 
+/** The start of a response body for a message, without the account's user id that OpenRouter's errors carry. */
+export function excerpt(body: string): string {
+  return body.replace(/,?\s*"user_id"\s*:\s*"[^"]*"/g, "").slice(0, 300);
+}
+
 /** Retries per clip after the first request. */
 export const RETRIES = 5;
 const REQUEST_TIMEOUT_MS = 120_000;
@@ -167,8 +172,8 @@ const SHARED_SPACER = new RequestSpacer(REQUESTS_PER_MINUTE);
  * - Each request times out after 120 s. A per-minute 429, 408, 5xx, network failure, timeout or empty answer is
  *   sent again up to five times, after Retry-After or X-RateLimit-Reset, else 10 s doubling to 5 min.
  * - The daily free-model quota ends the run: a 429 `free-models-per-day`, or `remaining` from `/api/v1/key`
- *   (asked at most once a minute) below the reserve of 100. So do ten clips in a row that fail after all retries,
- *   and a data-policy refusal. Every later clip then fails at once, without a request.
+ *   (asked at most once a minute) within a minute's requests of the reserve of 100. So do ten clips in a row
+ *   that fail after all retries, and a data-policy refusal. Every later clip then fails at once, without a request.
  */
 export class OpenRouterProvider implements STTProvider {
   id = "openrouter";
@@ -274,7 +279,8 @@ export class OpenRouterProvider implements STTProvider {
     }
     if (remaining === undefined) return;
     this.lastRemaining = remaining;
-    if (remaining < QUOTA_RESERVE) {
+    // Up to a minute of requests goes out before the next check, so the run stops that much above the reserve.
+    if (remaining < QUOTA_RESERVE + REQUESTS_PER_MINUTE) {
       throw new OpenRouterHalt(`daily free-model quota: ${remaining} requests left, below the reserve of ${QUOTA_RESERVE}`);
     }
   }
@@ -313,16 +319,16 @@ export class OpenRouterProvider implements STTProvider {
     }
     const durationMs = Math.round(performance.now() - start);
 
-    if (isDataPolicyError(body)) throw new OpenRouterHalt(`no endpoint matches the account's data policy: ${body.slice(0, 300)}`);
+    if (isDataPolicyError(body)) throw new OpenRouterHalt(`no endpoint matches the account's data policy: ${excerpt(body)}`);
     if (res.status === 429) {
-      if (isDailyLimit(body)) throw new OpenRouterHalt(`daily free-model quota reached: ${body.slice(0, 300)}`);
+      if (isDailyLimit(body)) throw new OpenRouterHalt(`daily free-model quota reached: ${excerpt(body)}`);
       this.rateLimited += 1;
-      throw new RetryableError(`OpenRouter 429: ${body.slice(0, 300)}`, resetAt(res, this.now()));
+      throw new RetryableError(`OpenRouter 429: ${excerpt(body)}`, resetAt(res, this.now()));
     }
     if (res.status >= 500 || res.status === 408) {
-      throw new RetryableError(`OpenRouter ${res.status}: ${body.slice(0, 300)}`, resetAt(res, this.now()));
+      throw new RetryableError(`OpenRouter ${res.status}: ${excerpt(body)}`, resetAt(res, this.now()));
     }
-    if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${body.slice(0, 300)}`);
+    if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${excerpt(body)}`);
     if (!body.trim()) throw new RetryableError(`OpenRouter ${res.status}: empty response`);
 
     let json: { text?: unknown; error?: { code?: number; message?: string } };
@@ -330,7 +336,7 @@ export class OpenRouterProvider implements STTProvider {
       json = JSON.parse(body);
     } catch {
       // A body cut off by an overloaded upstream.
-      throw new RetryableError(`OpenRouter ${res.status}: unreadable response: ${body.slice(0, 300)}`);
+      throw new RetryableError(`OpenRouter ${res.status}: unreadable response: ${excerpt(body)}`);
     }
     // An upstream failure can arrive as a 200 with an error object.
     if (json.error) {
@@ -342,7 +348,7 @@ export class OpenRouterProvider implements STTProvider {
       throw new Error(message);
     }
     const text = transcription ? (typeof json.text === "string" ? json.text.trim() : undefined) : chatText(json);
-    if (text === undefined) throw new Error(`OpenRouter response without text: ${body.slice(0, 300)}`);
+    if (text === undefined) throw new Error(`OpenRouter response without text: ${excerpt(body)}`);
     if (!text) throw new RetryableError(`OpenRouter ${res.status}: empty transcript`);
     return { text, durationMs };
   }

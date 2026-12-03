@@ -4,6 +4,7 @@ import {
   chatText,
   createChatBody,
   createTranscriptionForm,
+  excerpt,
   isDailyLimit,
   isDataPolicyError,
   MAX_CONSECUTIVE_FAILURES,
@@ -218,9 +219,9 @@ describe("OpenRouterProvider", () => {
   });
 
   it("stops before the quota falls below the reserve of 100", async () => {
-    const { fetch, calls } = stubFetch([() => answer("Hello.")], 99);
+    const { fetch, calls } = stubFetch([() => answer("Hello.")], 109);
     const p = provider();
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/99 requests left/);
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/109 requests left/);
     await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
     expect(calls()).toHaveLength(0);
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -235,6 +236,18 @@ describe("OpenRouterProvider", () => {
     now += 60_000;
     await p.transcribe(audio, "acme-omni-free");
     expect(fetch.mock.calls.filter(([url]) => String(url).endsWith("/key"))).toHaveLength(2);
+  });
+
+  it("keeps going with a minute's requests above the reserve", async () => {
+    const { calls } = stubFetch([() => answer("Hello.")], 110);
+    expect((await provider().transcribe(audio, "acme-omni-free")).text).toBe("Hello.");
+    expect(calls()).toHaveLength(1);
+  });
+
+  it("leaves the account's user id out of error messages", () => {
+    expect(excerpt('{"error":{"message":"Provider returned error","code":502},"user_id":"user_abc"}')).toBe(
+      '{"error":{"message":"Provider returned error","code":502}}'
+    );
   });
 
   it("stops at a data-policy refusal", async () => {
