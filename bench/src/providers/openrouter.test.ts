@@ -102,6 +102,39 @@ describe("OpenRouterProvider", () => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
+    it("keeps the shared request for a twin that still waits when the other caller gives up", async () => {
+      let answer: ((response: Response) => void) | undefined;
+      fetchMock.mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise((resolve, reject) => {
+            answer = resolve;
+            init.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+          })
+      );
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      const first = new AbortController();
+      const tagged = provider.transcribe(audio, "fish-audio-transcribe-1-pro", first.signal);
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      const untagged = provider.transcribe(audio, "fish-audio-transcribe-1-pro-untagged", new AbortController().signal);
+      const pending = (provider as unknown as { pending: Map<string, { callers: number }> }).pending;
+      await vi.waitFor(() => expect([...pending.values()][0]?.callers).toBe(2));
+      first.abort();
+      await expect(tagged).rejects.toThrow(/gave up/);
+      answer!(ok("<|speaker:0|> Hallo"));
+      expect((await untagged).text).toBe("Hallo");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("sends no request for a clip the runner already gave up on", async () => {
+      fetchMock.mockImplementation(async () => ok("Hallo"));
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      const controller = new AbortController();
+      controller.abort();
+      await expect(provider.transcribe(audio, "fish-audio-transcribe-1", controller.signal)).rejects.toThrow(/gave up/);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it("aborts the request in flight when the runner gives up on the clip", async () => {
       fetchMock.mockImplementation(
         (_url: string, init: RequestInit) =>

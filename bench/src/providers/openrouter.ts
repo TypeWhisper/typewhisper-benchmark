@@ -119,6 +119,16 @@ interface StoredResponse {
   wavFallback?: boolean;
 }
 
+/** A request in flight that a model and its twin share. */
+interface SharedRequest {
+  response: Promise<StoredResponse>;
+  controller: AbortController;
+  /** Callers still waiting; the request is aborted when the last one gives up. */
+  callers: number;
+}
+
+const GAVE_UP = "OpenRouter: the runner gave up on this clip";
+
 /**
  * Speech-to-text models on OpenRouter as TypeWhisper's OpenRouter plugin calls them: one
  * `POST /api/v1/audio/transcriptions` per clip with the plugin's M4A upload (encoded before the timer starts) as
@@ -140,7 +150,7 @@ export class OpenRouterProvider implements STTProvider {
   /** Exhausted daily quotas: all `:free` models share one, so a paid model keeps running. */
   private dailyLimits = new Map<string, string>();
   /** Requests in flight by response file, so a model and its twin never request the same clip twice. */
-  private pending = new Map<string, Promise<StoredResponse>>();
+  private pending = new Map<string, SharedRequest>();
   private wavFallbacks = 0;
   private reused = 0;
   private disposed = false;
@@ -178,7 +188,7 @@ export class OpenRouterProvider implements STTProvider {
     let reused = false;
     const inFlight = this.pending.get(stored);
     if (inFlight) {
-      response = await inFlight;
+      response = await this.join(inFlight, signal);
       reused = true;
       this.reused += 1;
     } else if (existsSync(stored)) {
@@ -186,18 +196,22 @@ export class OpenRouterProvider implements STTProvider {
       reused = true;
       this.reused += 1;
     } else {
-      const request = (async () => {
-        const fresh = await this.request(clip, audio, entry.id, signal);
-        await mkdir(this.responseDir, { recursive: true });
-        await writeFile(stored, JSON.stringify(fresh, null, 2), "utf-8");
-        return fresh;
-      })();
-      this.pending.set(stored, request);
-      try {
-        response = await request;
-      } finally {
-        this.pending.delete(stored);
-      }
+      // The request has its own signal, so one caller's timeout does not end it for a twin that still waits.
+      const controller = new AbortController();
+      const shared: SharedRequest = {
+        controller,
+        callers: 0,
+        response: (async () => {
+          const fresh = await this.request(clip, audio, entry.id, controller.signal);
+          await mkdir(this.responseDir, { recursive: true });
+          await writeFile(stored, JSON.stringify(fresh, null, 2), "utf-8");
+          return fresh;
+        })().finally(() => this.pending.delete(stored)),
+      };
+      // Callers that gave up no longer wait for it, so its failure must not count as unhandled.
+      shared.response.catch(() => {});
+      this.pending.set(stored, shared);
+      response = await this.join(shared, signal);
     }
 
     const raw = response.text.trim();
@@ -217,6 +231,28 @@ export class OpenRouterProvider implements STTProvider {
     };
   }
 
+  /**
+   * Waits for a shared request until it answers or `signal` aborts. The request itself is aborted only when no caller
+   * waits for it any more.
+   */
+  private async join(shared: SharedRequest, signal?: AbortSignal): Promise<StoredResponse> {
+    shared.callers += 1;
+    let onAbort: (() => void) | undefined;
+    try {
+      if (signal?.aborted) throw new Error(GAVE_UP);
+      if (!signal) return await shared.response;
+      return await new Promise<StoredResponse>((resolve, reject) => {
+        onAbort = () => reject(new Error(GAVE_UP));
+        signal.addEventListener("abort", onAbort, { once: true });
+        shared.response.then(resolve, reject);
+      });
+    } finally {
+      if (onAbort) signal?.removeEventListener("abort", onAbort);
+      shared.callers -= 1;
+      if (shared.callers === 0) shared.controller.abort();
+    }
+  }
+
   private async request(clip: Buffer, audio: AudioInput, modelId: string, signal?: AbortSignal): Promise<StoredResponse> {
     const upload = await encodeUpload(audio.filePath);
     let format: "m4a" | "wav" = "m4a";
@@ -227,7 +263,7 @@ export class OpenRouterProvider implements STTProvider {
       if (this.disposed) throw new Error("OpenRouter provider was disposed");
       const daily = this.dailyLimits.get(quota);
       if (daily) throw new Error(`OpenRouter daily limit reached for ${quota}: ${daily}`);
-      if (signal?.aborted) throw new Error("OpenRouter: the runner gave up on this clip");
+      if (signal?.aborted) throw new Error(GAVE_UP);
       try {
         // On a refused M4A the plugin sends its WAV upload; the suite's clips already are 16 kHz mono WAV.
         const body = createRequestBody(format === "m4a" ? upload : clip, format, modelId, audio.language);

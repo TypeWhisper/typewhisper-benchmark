@@ -105,6 +105,34 @@ class RetryableError extends Error {
   }
 }
 
+/** Why a clip stops when the runner aborts its signal. */
+const GAVE_UP = "Fish Audio: the runner gave up on this clip";
+
+/** The state of one realtime session, filled in by its messages. */
+function newSessionState() {
+  return {
+    openedAt: 0,
+    closedAt: 0,
+    started: false,
+    startedModel: undefined as string | undefined,
+    done: false,
+    closed: false,
+    closeCode: 0,
+    failure: undefined as Error | undefined,
+    committed: new Map<number, string>(),
+    lastCommittedAt: 0,
+    turns: 0,
+    degraded: 0,
+    nonUserTurns: 0,
+    reasons: [] as string[],
+    languageCode: undefined as string | undefined,
+    firstDraftAt: 0,
+    recoverableErrors: [] as string[],
+  };
+}
+
+type SessionState = ReturnType<typeof newSessionState>;
+
 /** Realtime errors that end a session but leave the next one a chance. */
 const RETRYABLE_REALTIME_ERRORS = new Set(["server_restarting", "internal"]);
 
@@ -114,8 +142,8 @@ interface RealtimeMessage {
 }
 
 /**
- * Fish Audio's speech-to-text API. No TypeWhisper plugin talks to it; the requests follow the API reference with
- * dictation settings.
+ * Fish Audio's speech-to-text API, which TypeWhisper's Fish Audio plugin calls. The requests here follow the API
+ * reference with dictation settings.
  *
  * - `transcribe-2-pro`, `transcribe-1-pro`, `transcribe-1`: one `POST /v1/asr` per clip with the M4A upload of
  *   TypeWhisper's cloud plugins (encoded before the timer starts) and the `model` header. `durationMs` is that
@@ -126,7 +154,8 @@ interface RealtimeMessage {
  *   from `audio_done` to the last `committed`, what a user waits for after they stop; `firstPartialMs` is the
  *   time from the first audio to the first draft with text. The cost is the billed session time.
  *
- * A 429, 5xx or a refused WebSocket upgrade is retried with backoff.
+ * A 429, 5xx or a refused WebSocket upgrade is retried with backoff. When the runner gives up on a clip, its signal
+ * ends the request or closes the session.
  */
 export class FishAudioProvider implements STTProvider {
   id = "fish-audio";
@@ -175,17 +204,17 @@ export class FishAudioProvider implements STTProvider {
     const pcm = entry.api === "realtime" ? await decodePcm16(audio.filePath) : undefined;
 
     for (let attempt = 1; ; attempt++) {
-      // The runner does not cancel a timed-out call, so a retry must not start after the run or the clip ended.
+      // A retry must not start after the run or the clip ended.
       if (this.disposed) throw new Error("Fish Audio provider was disposed");
-      if (signal?.aborted) throw new Error("Fish Audio: the runner gave up on this clip");
+      if (signal?.aborted) throw new Error(GAVE_UP);
       try {
         if (entry.api === "batch") {
-          const result = await this.transcribeBatch(upload!, entry, audio.language);
+          const result = await this.transcribeBatch(upload!, entry, audio.language, signal);
           // The upload is padded to at least 1 s; billing rounds up to whole seconds.
           const cost = (billedSeconds(Math.max(1, audio.durationSeconds)) / 3600) * entry.costPerHour;
           return { ...result, model, cost };
         }
-        const result = await this.streamOnce(pcm!, entry, audio);
+        const result = await this.streamOnce(pcm!, entry, audio, signal);
         return { ...result, model };
       } catch (error) {
         const retryable = error instanceof RetryableError || (error instanceof TypeError && /fetch failed/i.test(error.message));
@@ -203,13 +232,19 @@ export class FishAudioProvider implements STTProvider {
     return key;
   }
 
-  private async transcribeBatch(upload: Buffer, entry: FishAudioModel, language: string): Promise<Omit<TranscriptionResult, "model">> {
+  private async transcribeBatch(
+    upload: Buffer,
+    entry: FishAudioModel,
+    language: string,
+    signal?: AbortSignal
+  ): Promise<Omit<TranscriptionResult, "model">> {
     const form = createBatchForm(upload, entry, language);
     const start = performance.now();
     const res = await fetch(BATCH_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${this.apiKey()}`, model: entry.header },
       body: form,
+      signal,
     });
     const body = await res.text();
     const durationMs = Math.round(performance.now() - start);
@@ -224,32 +259,19 @@ export class FishAudioProvider implements STTProvider {
     };
   }
 
-  private async streamOnce(pcm: Buffer, entry: FishAudioModel, audio: AudioInput): Promise<Omit<TranscriptionResult, "model">> {
+  private async streamOnce(
+    pcm: Buffer,
+    entry: FishAudioModel,
+    audio: AudioInput,
+    signal?: AbortSignal
+  ): Promise<Omit<TranscriptionResult, "model">> {
     // Node's WebSocket (undici) takes headers; the model is selected with the `model` header.
     const ws = new WebSocket(REALTIME_URL, {
       headers: { Authorization: `Bearer ${this.apiKey()}`, model: entry.header },
     } as unknown as string[]);
     ws.binaryType = "arraybuffer";
 
-    const state = {
-      openedAt: 0,
-      closedAt: 0,
-      started: false,
-      startedModel: undefined as string | undefined,
-      done: false,
-      closed: false,
-      closeCode: 0,
-      failure: undefined as Error | undefined,
-      committed: new Map<number, string>(),
-      lastCommittedAt: 0,
-      turns: 0,
-      degraded: 0,
-      nonUserTurns: 0,
-      reasons: [] as string[],
-      languageCode: undefined as string | undefined,
-      firstDraftAt: 0,
-      recoverableErrors: [] as string[],
-    };
+    const state = newSessionState();
     let wake: (() => void) | undefined;
     const changed = () => wake?.();
     const waitFor = async (ready: () => boolean, timeoutMs: number): Promise<boolean> => {
@@ -275,33 +297,11 @@ export class FishAudioProvider implements STTProvider {
     };
     ws.onmessage = (event) => {
       if (typeof event.data === "string") return;
-      const message = decodeMsgPack(new Uint8Array(event.data as ArrayBuffer)) as RealtimeMessage;
-      const type = String(message.type ?? "");
-      if (type === "session_started") {
-        state.started = true;
-        const config = message.config as { model?: string } | undefined;
-        state.startedModel = config?.model;
-      } else if (type === "draft") {
-        if (!state.firstDraftAt && String(message.text ?? "").trim()) state.firstDraftAt = performance.now();
-      } else if (type === "committed") {
-        state.turns += 1;
-        state.lastCommittedAt = performance.now();
-        state.committed.set(Number(message.turn_index ?? state.turns - 1), String(message.text ?? "").trim());
-        if (message.degraded === true) state.degraded += 1;
-        if (message.user_turn === false) state.nonUserTurns += 1;
-        state.reasons.push(String(message.reason ?? ""));
-        if (message.language_code) state.languageCode = String(message.language_code);
-      } else if (type === "session_done") {
-        state.done = true;
-      } else if (type === "error") {
-        const errorType = String(message.error_type ?? "");
-        const text = `Fish Audio realtime ${errorType} (${message.code ?? ""}): ${message.message ?? ""}`;
-        if (message.recoverable === true && errorType !== "server_restarting") {
-          state.recoverableErrors.push(text);
-        } else {
-          state.failure ??= RETRYABLE_REALTIME_ERRORS.has(errorType) ? new RetryableError(text, 3_000) : new Error(text);
-        }
-        this.realtime.errors.push(`${new Date().toISOString()} ${text}`);
+      try {
+        this.handleMessage(decodeMsgPack(new Uint8Array(event.data as ArrayBuffer)) as RealtimeMessage, state);
+      } catch (error) {
+        // An exception in a WebSocket listener would end the process; it fails only this session.
+        state.failure ??= new Error(`Fish Audio realtime: unreadable message (${error instanceof Error ? error.message : String(error)})`);
       }
       changed();
     };
@@ -314,8 +314,15 @@ export class FishAudioProvider implements STTProvider {
       if (!state.started) state.failure ??= new RetryableError(`Fish Audio realtime closed before the start (${event.code} ${event.reason})`, 2_000);
       changed();
     };
+    // When the runner gives up on the clip, the waits below end and the session closes.
+    const onAbort = () => {
+      state.failure ??= new Error(GAVE_UP);
+      changed();
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
 
     try {
+      if (signal?.aborted) throw new Error(GAVE_UP);
       if (!(await waitFor(() => state.started || !!state.failure || state.closed, START_TIMEOUT_MS))) {
         throw new RetryableError("Fish Audio realtime: no session_started within 10 s", 2_000);
       }
@@ -331,7 +338,7 @@ export class FishAudioProvider implements STTProvider {
       for (let offset = 0; offset < pcm.length; offset += FRAME_SAMPLES * 2) {
         const frame = pcm.subarray(offset, Math.min(offset + FRAME_SAMPLES * 2, pcm.length));
         const wait = streamStart + ((offset + frame.length) / 2 / SAMPLE_RATE) * 1_000 - performance.now();
-        if (wait > 0) await sleep(wait);
+        if (wait > 0) await sleep(wait, signal);
         if (state.failure) throw state.failure;
         if (state.closed) throw new Error(`Fish Audio realtime closed during the dictation (${state.closeCode})`);
         send({ type: "audio", data: new Uint8Array(frame.buffer, frame.byteOffset, frame.length) });
@@ -389,11 +396,45 @@ export class FishAudioProvider implements STTProvider {
         },
       };
     } finally {
+      signal?.removeEventListener("abort", onAbort);
       ws.onclose = null;
       ws.onerror = null;
       ws.onmessage = null;
       ws.onopen = null;
       if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) ws.close();
+    }
+  }
+
+  /** Applies one realtime message to the session state. */
+  private handleMessage(message: RealtimeMessage, state: SessionState): void {
+    const type = String(message.type ?? "");
+    if (type === "session_started") {
+      state.started = true;
+      const config = message.config as { model?: string } | undefined;
+      state.startedModel = config?.model;
+    } else if (type === "draft") {
+      if (!state.firstDraftAt && String(message.text ?? "").trim()) state.firstDraftAt = performance.now();
+    } else if (type === "committed") {
+      state.turns += 1;
+      state.lastCommittedAt = performance.now();
+      state.committed.set(Number(message.turn_index ?? state.turns - 1), String(message.text ?? "").trim());
+      if (message.degraded === true) state.degraded += 1;
+      if (message.user_turn === false) state.nonUserTurns += 1;
+      state.reasons.push(String(message.reason ?? ""));
+      if (message.language_code) state.languageCode = String(message.language_code);
+    } else if (type === "session_done") {
+      state.done = true;
+    } else if (type === "error") {
+      const errorType = String(message.error_type ?? "");
+      const text = `Fish Audio realtime ${errorType} (${message.code ?? ""}): ${message.message ?? ""}`;
+      if (message.recoverable === true && errorType !== "server_restarting") {
+        state.recoverableErrors.push(text);
+      } else {
+        // A 5xx ends this session but, like a 5xx on the batch endpoint, leaves the next one a chance.
+        const retryable = RETRYABLE_REALTIME_ERRORS.has(errorType) || Number(message.code) >= 500;
+        state.failure ??= retryable ? new RetryableError(text, 3_000) : new Error(text);
+      }
+      this.realtime.errors.push(`${new Date().toISOString()} ${text}`);
     }
   }
 }

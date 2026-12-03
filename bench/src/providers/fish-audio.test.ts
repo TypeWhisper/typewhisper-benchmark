@@ -1,7 +1,55 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { billedSeconds, createBatchForm, FISH_AUDIO_MODELS, FishAudioProvider, realtimeConfig } from "./fish-audio.js";
+import { decodeMsgPack, encodeMsgPack, type MsgPackValue } from "./msgpack.js";
 
 vi.mock("./assemblyai.js", () => ({ decodePcm16: async () => Buffer.alloc(3_200), encodeUpload: async () => Buffer.alloc(0) }));
+// The session log belongs to real runs.
+vi.mock("fs/promises", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("fs/promises")>()),
+  appendFile: vi.fn(async () => undefined),
+  mkdir: vi.fn(async () => undefined),
+}));
+
+type Message = { [key: string]: MsgPackValue };
+
+/** A realtime endpoint whose answers each test scripts per session. */
+class FakeSocket {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  static sessions: FakeSocket[] = [];
+  static script: (socket: FakeSocket, message: Message) => void = () => {};
+
+  readyState = FakeSocket.CONNECTING;
+  binaryType = "";
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onerror: (() => void) | null = null;
+  onclose: ((event: { code: number; reason: string }) => void) | null = null;
+  readonly index = FakeSocket.sessions.length;
+
+  constructor() {
+    FakeSocket.sessions.push(this);
+    setTimeout(() => {
+      this.readyState = FakeSocket.OPEN;
+      this.onopen?.();
+    }, 0);
+  }
+
+  send(data: Uint8Array): void {
+    FakeSocket.script(this, decodeMsgPack(data) as Message);
+  }
+
+  reply(message: Message | Uint8Array): void {
+    const bytes = message instanceof Uint8Array ? message : encodeMsgPack(message);
+    this.onmessage?.({ data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
+  }
+
+  close(): void {
+    this.readyState = FakeSocket.CLOSED;
+  }
+}
 
 describe("FishAudioProvider", () => {
   it("has the batch and realtime models", () => {
@@ -101,5 +149,96 @@ describe("FishAudioProvider", () => {
       if (original === undefined) delete process.env.FISH_AUDIO_API_KEY;
       else process.env.FISH_AUDIO_API_KEY = original;
     }
+  });
+
+  it("aborts the batch request when the runner gives up on the clip", async () => {
+    const original = process.env.FISH_AUDIO_API_KEY;
+    process.env.FISH_AUDIO_API_KEY = "test";
+    const fetchMock = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true }))
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const provider = new FishAudioProvider();
+      const controller = new AbortController();
+      const audio = { filePath: "clip.wav", language: "de", durationSeconds: 2 } as Parameters<typeof provider.transcribe>[0];
+      const pending = provider.transcribe(audio, "transcribe-2-pro", controller.signal);
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      controller.abort();
+      await expect(pending).rejects.toThrow();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      if (original === undefined) delete process.env.FISH_AUDIO_API_KEY;
+      else process.env.FISH_AUDIO_API_KEY = original;
+    }
+  });
+
+  describe("realtime sessions", () => {
+    const audio = { filePath: "clip.wav", language: "de", durationSeconds: 0.1 } as Parameters<FishAudioProvider["transcribe"]>[0];
+    let original: string | undefined;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      original = process.env.FISH_AUDIO_API_KEY;
+      process.env.FISH_AUDIO_API_KEY = "test";
+      FakeSocket.sessions = [];
+      vi.stubGlobal("WebSocket", FakeSocket);
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+      if (original === undefined) delete process.env.FISH_AUDIO_API_KEY;
+      else process.env.FISH_AUDIO_API_KEY = original;
+    });
+
+    it("retries a session that ends with a 5xx error", async () => {
+      FakeSocket.script = (socket, message) => {
+        if (message.type === "config") {
+          socket.reply({ type: "session_started", config: { model: "transcribe-stream-2" } });
+          if (socket.index === 0) socket.reply({ type: "error", error_type: "engine_error", code: 503, recoverable: false, message: "busy" });
+        } else if (message.type === "audio_done") {
+          socket.reply({ type: "committed", turn_index: 0, text: " Hallo Welt. ", reason: "audio_done" });
+          socket.reply({ type: "session_done" });
+        }
+      };
+      const provider = new FishAudioProvider();
+      const result = provider.transcribe(audio, "transcribe-stream-2");
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect((await result).text).toBe("Hallo Welt.");
+      expect(FakeSocket.sessions).toHaveLength(2);
+    });
+
+    it("fails the clip, not the process, on an unreadable message", async () => {
+      FakeSocket.script = (socket, message) => {
+        // A string of five bytes that holds only three.
+        if (message.type === "config") socket.reply(new Uint8Array([0xa5, 0x61, 0x75, 0x64]));
+      };
+      const provider = new FishAudioProvider();
+      const result = provider.transcribe(audio, "transcribe-stream-2");
+      const settled = expect(result).rejects.toThrow(/unreadable message/);
+      await vi.advanceTimersByTimeAsync(1_000);
+      await settled;
+      expect(FakeSocket.sessions).toHaveLength(1);
+      expect(FakeSocket.sessions[0].readyState).toBe(FakeSocket.CLOSED);
+    });
+
+    it("closes the session when the runner gives up on the clip", async () => {
+      FakeSocket.script = (socket, message) => {
+        if (message.type === "config") socket.reply({ type: "session_started", config: { model: "transcribe-stream-2" } });
+      };
+      const provider = new FishAudioProvider();
+      const controller = new AbortController();
+      const result = provider.transcribe(audio, "transcribe-stream-2", controller.signal);
+      const settled = expect(result).rejects.toThrow(/gave up/);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(FakeSocket.sessions[0].readyState).toBe(FakeSocket.OPEN);
+      controller.abort();
+      await vi.advanceTimersByTimeAsync(0);
+      await settled;
+      expect(FakeSocket.sessions).toHaveLength(1);
+      expect(FakeSocket.sessions[0].readyState).toBe(FakeSocket.CLOSED);
+    });
   });
 });
