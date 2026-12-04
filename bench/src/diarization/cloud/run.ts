@@ -1,0 +1,204 @@
+/**
+ * Runs the cloud diarization engines over part of the set and writes one hypothesis file per engine
+ * to bench/diarization/hypotheses/cloud/<engineId>.json.
+ *
+ * Every API response is kept gzipped in bench/results/diarization-cloud/<engineId>/, so a rerun (a
+ * new turn rule, a crashed run, a transcript score later) reads them back instead of paying again.
+ * The hypothesis file is rewritten after every file, so an interrupted run loses nothing.
+ */
+import { existsSync } from "fs";
+import { mkdir, readFile, writeFile } from "fs/promises";
+import { dirname, join } from "path";
+import { gunzipSync, gzipSync } from "zlib";
+import { machineInfo } from "../../speed.js";
+import { checkDiarizationAudio } from "../build-set.js";
+import { DIARIZATION_AUDIO_DIR, DIARIZATION_DIR, DIARIZATION_HYPOTHESES_DIR, loadDiarizationSet } from "../score.js";
+import {
+  DIARIZATION_HYPOTHESIS_SCHEMA,
+  type DiarizationGroup,
+  type DiarizationHypothesisFile,
+  type DiarizationHypothesisItem,
+  type DiarizationSetItem,
+} from "../types.js";
+import { TURN_GAP_SECONDS, wordsToTurns, type CloudDiarizationEngine, type CloudFile } from "./common.js";
+import { CLOUD_DIARIZATION_ENGINES } from "./engines.js";
+
+export const CLOUD_RESPONSES_DIR = join(DIARIZATION_DIR, "..", "results", "diarization-cloud");
+/** The groups the cloud APIs run by default: the realistic far-field meetings and the languages. */
+export const CLOUD_DEFAULT_GROUPS: DiarizationGroup[] = ["ami-array", "synthetic"];
+
+interface StoredResponse {
+  engineId: string;
+  itemId: string;
+  requestedAt: string;
+  /** From starting the upload to holding the final response. */
+  processingMs: number;
+  response: unknown;
+}
+
+export function responsePath(engineId: string, itemId: string, root = CLOUD_RESPONSES_DIR): string {
+  return join(root, engineId, `${itemId.replaceAll("/", "__")}.json.gz`);
+}
+
+async function readStored(path: string): Promise<StoredResponse | null> {
+  if (!existsSync(path)) return null;
+  return JSON.parse(gunzipSync(await readFile(path)).toString("utf8")) as StoredResponse;
+}
+
+function cloudFile(item: DiarizationSetItem): CloudFile {
+  return {
+    id: item.id,
+    path: join(DIARIZATION_AUDIO_DIR, item.audio),
+    language: /^[a-z]{2}$/.test(item.language) ? item.language : null,
+    seconds: item.seconds,
+  };
+}
+
+function round(value: number, digits = 3): number {
+  const f = 10 ** digits;
+  return Math.round(value * f) / f;
+}
+
+export function selectEngines(ids?: string[]): CloudDiarizationEngine[] {
+  if (!ids?.length) return CLOUD_DIARIZATION_ENGINES;
+  const unknown = ids.filter((id) => !CLOUD_DIARIZATION_ENGINES.some((e) => e.engineId === id));
+  if (unknown.length) {
+    throw new Error(`Unknown cloud engine ${unknown.join(", ")}; known: ${CLOUD_DIARIZATION_ENGINES.map((e) => e.engineId).join(", ")}`);
+  }
+  return CLOUD_DIARIZATION_ENGINES.filter((e) => ids.includes(e.engineId));
+}
+
+export function selectItems(items: DiarizationSetItem[], groups: DiarizationGroup[], prefixes?: string[]): DiarizationSetItem[] {
+  return items.filter((i) => groups.includes(i.group) && (!prefixes?.length || prefixes.some((p) => i.id.startsWith(p))));
+}
+
+/** What the files without a stored response would cost, per engine, at list price. */
+export async function estimateCloudCost(options: { engines?: string[]; items?: string[]; groups?: DiarizationGroup[] }) {
+  const set = await loadDiarizationSet();
+  const items = selectItems(set.items, options.groups ?? CLOUD_DEFAULT_GROUPS, options.items);
+  return selectEngines(options.engines).map((engine) => {
+    const todo = items.filter((i) => !existsSync(responsePath(engine.engineId, i.id)));
+    const hours = todo.reduce((s, i) => s + i.seconds, 0) / 3600;
+    return { engineId: engine.engineId, files: todo.length, hours: round(hours, 2), usd: round(hours * engine.pricePerHourUsd, 2) };
+  });
+}
+
+export async function runCloudDiarization(options: {
+  engines?: string[];
+  items?: string[];
+  groups?: DiarizationGroup[];
+  outDir?: string;
+  skipChecksums?: boolean;
+  /** Only rebuild the hypothesis files from stored responses; send nothing. */
+  offline?: boolean;
+  log?: (line: string) => void;
+}): Promise<string[]> {
+  const log = options.log ?? console.log;
+  const groups = options.groups ?? CLOUD_DEFAULT_GROUPS;
+  const set = await loadDiarizationSet();
+  const items = selectItems(set.items, groups, options.items);
+  if (!items.length) throw new Error("No set items match");
+  const engines = selectEngines(options.engines);
+  if (!options.skipChecksums && !options.offline) {
+    const problems = await checkDiarizationAudio({ ...set, items });
+    if (problems.length) {
+      throw new Error(`Audio does not match the set (run bench/scripts/download-diarization-set.sh):\n  ${problems.join("\n  ")}`);
+    }
+  }
+  const missingKeys = options.offline ? [] : engines.filter((e) => !process.env[e.keyEnv]).map((e) => e.keyEnv);
+  if (missingKeys.length) throw new Error(`Missing API keys: ${missingKeys.join(", ")}`);
+
+  const mac = await machineInfo();
+  const outDir = options.outDir ?? join(DIARIZATION_HYPOTHESES_DIR, "cloud");
+  await mkdir(outDir, { recursive: true });
+
+  // Providers run side by side; each keeps to its own concurrency.
+  const written = await Promise.all(
+    engines.map(async (engine) => {
+      const path = join(outDir, `${engine.engineId}.json`);
+      const results = new Map<string, DiarizationHypothesisItem>();
+      const write = async () => {
+        const file: DiarizationHypothesisFile = {
+          schema: DIARIZATION_HYPOTHESIS_SCHEMA,
+          setId: set.id,
+          platform: "cloud",
+          engineId: engine.engineId,
+          engineName: engine.engineName,
+          runtime: engine.runtime,
+          model: engine.model,
+          shipped: false,
+          settings: { ...engine.settings, turnGapSeconds: TURN_GAP_SECONDS, pricePerHourUsd: engine.pricePerHourUsd },
+          // The Mac only sends the files; the provider's servers do the work.
+          machine: { model: mac.model, chip: mac.chip, memoryGb: mac.memoryGb, os: mac.os, accelerator: `${engine.provider} API` },
+          measuredAt: new Date().toISOString(),
+          prepareMs: 0,
+          groups,
+          items: set.items.filter((i) => results.has(i.id)).map((i) => results.get(i.id)!),
+        };
+        await writeFile(path, JSON.stringify(file) + "\n");
+      };
+      // Workers finish files at the same time; one write at a time keeps the file whole.
+      let saving = Promise.resolve();
+      const save = () => (saving = saving.then(write));
+
+      const queue = [...items];
+      const worker = async () => {
+        for (let item = queue.shift(); item; item = queue.shift()) {
+          const stored = responsePath(engine.engineId, item.id);
+          let entry = await readStored(stored);
+          if (!entry && options.offline) continue;
+          if (!entry) {
+            const controller = new AbortController();
+            // Upload, queue and processing of a 50-minute meeting; generous so slow queues are not failures.
+            const timer = setTimeout(() => controller.abort(new Error("timed out")), Math.max(15 * 60_000, item.seconds * 2_000));
+            const started = performance.now();
+            try {
+              const response = await engine.request(cloudFile(item), process.env[engine.keyEnv]!, controller.signal);
+              entry = {
+                engineId: engine.engineId,
+                itemId: item.id,
+                requestedAt: new Date().toISOString(),
+                processingMs: round(performance.now() - started, 1),
+                response,
+              };
+              await mkdir(dirname(stored), { recursive: true });
+              await writeFile(stored, gzipSync(JSON.stringify(entry)));
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              results.set(item.id, { id: item.id, turns: [], processingMs: 0, error: message.slice(0, 500) });
+              log(`  ${engine.engineId} ${item.id}: ERROR ${message.slice(0, 200)}`);
+              await save();
+              continue;
+            } finally {
+              clearTimeout(timer);
+            }
+          }
+          let turns: [number, number, string][];
+          try {
+            turns = wordsToTurns(engine.words(entry.response));
+          } catch (error) {
+            const message = `unreadable response: ${error instanceof Error ? error.message : String(error)}`;
+            results.set(item.id, { id: item.id, turns: [], processingMs: 0, error: message });
+            log(`  ${engine.engineId} ${item.id}: ERROR ${message}`);
+            await save();
+            continue;
+          }
+          results.set(item.id, {
+            id: item.id,
+            turns,
+            processingMs: entry.processingMs,
+            costUsd: round((item.seconds / 3600) * engine.pricePerHourUsd, 4),
+          });
+          const speakers = new Set(turns.map((t) => t[2])).size;
+          log(`  ${engine.engineId} ${item.id}: ${speakers}/${item.speakers} speakers, ${(entry.processingMs / 1000).toFixed(0)} s`);
+          await save();
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(engine.concurrency, items.length) }, worker));
+      await save();
+      log(`${engine.engineId}: wrote ${path}`);
+      return path;
+    })
+  );
+  return written;
+}

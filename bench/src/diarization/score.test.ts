@@ -85,9 +85,10 @@ describe("scoreHypothesis", () => {
     expect(ami.scores["forced-alignment"]!.collar0.der).toBeCloseTo(0.25);
     expect(ami.speakers).toEqual({ reference: 2, found: 2 });
     expect(report.items[1].scores.exact!.collar0.der).toBeCloseTo(0.5);
-    expect(report.summary["ami-array"].speedFactor).toBe(20);
-    expect(report.summary.synthetic.speakerCountAccuracy).toBe(0);
-    expect(report.summary["ami-headset"].files).toBe(0);
+    expect(report.summary["ami-array"]!.speedFactor).toBe(20);
+    expect(report.summary.synthetic!.speakerCountAccuracy).toBe(0);
+    expect(report.summary["ami-headset"]!.files).toBe(0);
+    expect(report.summary["ami-array"]!.costPerAudioHourUsd).toBeUndefined();
     expect(report.scoring.references).toEqual(["only-words", "forced-alignment", "exact"]);
   });
 
@@ -101,6 +102,28 @@ describe("scoreHypothesis", () => {
     expect(report.items[0].scores["only-words"]!.collar0.der).toBe(1);
     expect(report.items[1].error).toBe("not run");
     expect(summarize(report.items).failed).toBe(2);
+  });
+
+  it("scores only the groups a file covers and prices them per audio hour", async () => {
+    const report = await scoreHypothesis(
+      {
+        ...file([{ id: "synthetic/de-2sp", turns: [[0, 5, "s0"], [5, 10, "s1"]], processingMs: 500, costUsd: 0.001 }]),
+        platform: "cloud",
+        groups: ["synthetic"],
+      },
+      set,
+      references
+    );
+    expect(report.items.map((i) => i.id)).toEqual(["synthetic/de-2sp"]);
+    expect(Object.keys(report.summary)).toEqual(["synthetic"]);
+    expect(report.summary.synthetic!.failed).toBe(0);
+    expect(report.summary.synthetic!.costPerAudioHourUsd).toBeCloseTo(0.36);
+    expect(report.items[0].costUsd).toBe(0.001);
+  });
+
+  it("rejects unknown groups", () => {
+    expect(validateHypothesis({ ...file([]), groups: ["nope" as never] }, set).join("\n")).toMatch(/unknown group nope/);
+    expect(validateHypothesis({ ...file([]), groups: [] }, set).join("\n")).toMatch(/non-empty/);
   });
 
   it("rejects malformed files with a reason", () => {

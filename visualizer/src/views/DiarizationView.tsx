@@ -66,7 +66,7 @@ function engineLabel(entry: DiarizationEntry) {
 function RankTable({ entries, group, reference }: { entries: DiarizationEntry[]; group: DiarizationGroup; reference: DiarizationReferenceId }) {
   return (
     <div className="table-scroll -mx-[var(--gutter)] px-[var(--gutter)]">
-      <table className="data-table min-w-[60rem]">
+      <table className="data-table min-w-[64rem]">
         <thead>
           <tr>
             <th scope="col" className="sticky-col">
@@ -90,15 +90,22 @@ function RankTable({ entries, group, reference }: { entries: DiarizationEntry[];
             <th scope="col" className="num" title="Files whose number of speakers the engine got exactly right">
               Speaker count
             </th>
-            <th scope="col" className="num" title="Audio seconds per second of processing on the machine below; compare within one machine">
+            <th
+              scope="col"
+              className="num"
+              title="Audio seconds per second of processing on the machine below; compare within one machine. Cloud APIs: from starting the upload to the result"
+            >
               Speed
+            </th>
+            <th scope="col" className="num" title="Pay-as-you-go list price per audio hour with speaker labels, at the time of the run">
+              Price/h
             </th>
             <th scope="col">Machine</th>
           </tr>
         </thead>
         <tbody>
           {entries.map((entry) => {
-            const summary = entry.summary[group];
+            const summary = entry.summary[group]!;
             const scores = summary.scores[reference]!;
             const c = scores.collar0;
             return (
@@ -115,9 +122,16 @@ function RankTable({ entries, group, reference }: { entries: DiarizationEntry[];
                   {Math.round(summary.speakerCountAccuracy * summary.files)}/{summary.files}
                 </td>
                 <td className="num">{summary.speedFactor ? `${Math.round(summary.speedFactor)}×` : "–"}</td>
+                <td className="num">{summary.costPerAudioHourUsd != null ? `$${summary.costPerAudioHourUsd.toFixed(2)}` : "–"}</td>
                 <td className="meta normal-case">
-                  {entry.machine.chip}
-                  {entry.machine.accelerator ? ` · ${entry.machine.accelerator}` : ""}
+                  {entry.platform === "cloud" ? (
+                    entry.machine.accelerator
+                  ) : (
+                    <>
+                      {entry.machine.chip}
+                      {entry.machine.accelerator ? ` · ${entry.machine.accelerator}` : ""}
+                    </>
+                  )}
                   {summary.failed ? <span className="block text-[color:var(--squiggle)]">{summary.failed} failed</span> : null}
                 </td>
               </tr>
@@ -266,7 +280,7 @@ export function DiarizationView() {
       <PageHead
         label="Speaker diarization"
         title="Who spoke when."
-        lede="Diarization engines that TypeWhisper ships or could ship, on macOS, Windows and iOS, run over the same meetings and conversations and scored by the same code. Speaker confusion matters most for a transcript: it is the speech given to the wrong person."
+        lede="Diarization engines that TypeWhisper ships or could ship, on macOS, Windows and iOS, and speech-to-text APIs with speaker labels, run over the same meetings and conversations and scored by the same code. Speaker confusion matters most for a transcript: it is the speech given to the wrong person."
       >
         {controls}
       </PageHead>
@@ -279,7 +293,15 @@ export function DiarizationView() {
           </p>
           <p>
             AMI has two reference conventions, and an engine trained on one scores better on it, so both are shown. Speed is audio seconds per second of processing on that
-            platform's machine and only compares engines on one machine. The set, the hypothesis files of every platform and the scorer are in{" "}
+            platform's machine and only compares engines on one machine.
+          </p>
+          <p>
+            Cloud APIs get the 16 kHz WAV with speaker labels turned on and no speaker count. Their turns join one speaker's consecutive words across pauses of up to 0.5 s.
+            They run the table microphone and the synthetic conversations, not the headset mix. Their speed runs from starting the upload to the result, and the price is the
+            pay-as-you-go list price with speaker labels at the time of the run.
+          </p>
+          <p>
+            The set, the hypothesis files of every platform and the scorer are in{" "}
             <a className="underline hover:text-fg" href="https://github.com/TypeWhisper/typewhisper-benchmark/tree/main/bench/diarization">
               bench/diarization
             </a>

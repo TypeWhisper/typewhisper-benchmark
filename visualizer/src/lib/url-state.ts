@@ -41,7 +41,7 @@ export const GROUPS = ["suite", "category"] as const;
 export const DIRS = ["asc", "desc"] as const;
 export const DIARIZATION_SETS = ["ami-array", "ami-headset", "synthetic"] as const;
 export const DIARIZATION_REFS = ["only-words", "forced-alignment"] as const;
-export const PLATFORMS = ["all", "macos", "windows", "ios"] as const;
+export const PLATFORMS = ["all", "macos", "windows", "ios", "cloud"] as const;
 
 export const MAX_COMPARE = 6;
 

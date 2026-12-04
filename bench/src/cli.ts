@@ -26,6 +26,9 @@ import { loadAllSuites, loadSuite } from "./suite-loader.js";
 import { writeDiarizationSet } from "./diarization/build-set.js";
 import { MAC_DIARIZATION_ENGINES, runMacDiarization } from "./diarization/run.js";
 import { scoreAll } from "./diarization/score.js";
+import { CLOUD_DIARIZATION_ENGINES } from "./diarization/cloud/engines.js";
+import { CLOUD_DEFAULT_GROUPS, estimateCloudCost, runCloudDiarization } from "./diarization/cloud/run.js";
+import { DIARIZATION_GROUPS, type DiarizationGroup } from "./diarization/types.js";
 import {
   getAvailableProviders,
   getProviderById,
@@ -512,6 +515,40 @@ program
   });
 
 program
+  .command("diarization-cloud")
+  .description("Run speech-to-text APIs with speaker labels over the diarization set and score them")
+  .option("-e, --engine <ids...>", `Only these engines (${CLOUD_DIARIZATION_ENGINES.map((e) => e.engineId).join(", ")})`)
+  .option("-i, --item <prefixes...>", "Only set items whose id starts with one of these, e.g. synthetic/de")
+  .option("-g, --group <groups...>", `Set groups to run (${DIARIZATION_GROUPS.join(", ")})`, CLOUD_DEFAULT_GROUPS)
+  .option("--estimate", "Print what the files without a stored response would cost, and send nothing")
+  .option("--offline", "Rebuild the hypothesis files from stored responses only")
+  .option("--skip-checksums", "Do not verify the audio against the set's checksums first")
+  .action(async (opts) => {
+    const groups = opts.group as DiarizationGroup[];
+    const unknown = groups.filter((g) => !DIARIZATION_GROUPS.includes(g));
+    if (unknown.length) throw new Error(`Unknown group ${unknown.join(", ")}`);
+    const estimate = await estimateCloudCost({ engines: opts.engine, items: opts.item, groups });
+    console.log(chalk.bold("\nTypeWhisper diarization benchmark (cloud APIs)\n"));
+    for (const e of estimate) console.log(`  ${e.engineId.padEnd(28)} ${String(e.files).padStart(3)} files  ${e.hours.toFixed(2)} h  $${e.usd.toFixed(2)}`);
+    console.log(`  ${"total".padEnd(28)} ${" ".repeat(19)}$${estimate.reduce((s, e) => s + e.usd, 0).toFixed(2)}\n`);
+    if (opts.estimate) return;
+    const partial = Boolean(opts.item?.length);
+    const outDir = partial ? join(BENCH_ROOT, "results", "diarization", "cloud") : undefined;
+    if (partial) console.log(chalk.yellow(`Partial run; hypotheses go to ${outDir}, not to bench/diarization.`));
+    const files = await runCloudDiarization({
+      engines: opts.engine,
+      items: opts.item,
+      groups,
+      outDir,
+      offline: opts.offline,
+      skipChecksums: opts.skipChecksums,
+    });
+    if (partial) return;
+    const reports = await scoreAll({ files });
+    for (const report of reports) printDiarizationSummary(report);
+  });
+
+program
   .command("diarization-score")
   .description("Score the hypothesis files of all platforms (bench/diarization/hypotheses) into the visualizer's reports")
   .argument("[files...]", "Only these hypothesis files")
@@ -525,7 +562,7 @@ function printDiarizationSummary(report: Awaited<ReturnType<typeof scoreAll>>[nu
   const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
   console.log(chalk.bold(`${report.platform}/${report.engineId}`));
   for (const [group, s] of Object.entries(report.summary)) {
-    if (!s.files) continue;
+    if (!s?.files) continue;
     const refs = Object.entries(s.scores)
       .map(([ref, sc]) => {
         const c = sc!.collar0;
@@ -534,6 +571,7 @@ function printDiarizationSummary(report: Awaited<ReturnType<typeof scoreAll>>[nu
       .join(" · ");
     console.log(
       `  ${group.padEnd(12)} ${refs} | speakers right ${pct(s.speakerCountAccuracy)} | ${s.speedFactor}x` +
+        (s.costPerAudioHourUsd !== undefined ? ` | $${s.costPerAudioHourUsd.toFixed(2)}/h` : "") +
         (s.failed ? chalk.red(` | ${s.failed} failed`) : "")
     );
   }

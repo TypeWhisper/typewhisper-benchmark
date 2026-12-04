@@ -101,6 +101,10 @@ export function validateHypothesis(file: DiarizationHypothesisFile, set: Diariza
     if (typeof file[key] !== "string" || !file[key]) problems.push(`missing ${key}`);
   }
   if (!file.machine?.model || !file.machine?.chip || !file.machine?.os) problems.push("machine needs model, chip and os");
+  if (file.groups !== undefined) {
+    if (!Array.isArray(file.groups) || !file.groups.length) problems.push("groups must be a non-empty list when set");
+    else for (const group of file.groups) if (!DIARIZATION_GROUPS.includes(group)) problems.push(`unknown group ${group}`);
+  }
   const ids = new Set(set.items.map((i) => i.id));
   const seen = new Set<string>();
   for (const item of file.items ?? []) {
@@ -125,8 +129,10 @@ export async function scoreHypothesis(
   const problems = validateHypothesis(file, set);
   if (problems.length) throw new Error(`${file.platform}/${file.engineId}: ${problems.join("; ")}`);
   const byId = new Map(file.items.map((i) => [i.id, i]));
+  const groups = file.groups ?? DIARIZATION_GROUPS;
   const items: DiarizationItemReport[] = [];
   for (const setItem of set.items) {
+    if (!groups.includes(setItem.group)) continue;
     const hyp = byId.get(setItem.id);
     const ref = references.get(setItem.id)!;
     const refSpeakers = new Set(ref.turns[0][1].map((t) => t.speaker)).size;
@@ -155,11 +161,12 @@ export async function scoreHypothesis(
       peakMemoryMb: hyp.peakMemoryMb ?? null,
       speakers: { reference: refSpeakers, found: new Set(turns.filter((t) => t.end > t.start).map((t) => t.speaker)).size },
       scores: scoreAgainst(ref, turns),
+      ...(hyp.costUsd !== undefined ? { costUsd: hyp.costUsd } : {}),
     });
   }
 
-  const summary = {} as Record<(typeof DIARIZATION_GROUPS)[number], DiarizationGroupSummary>;
-  for (const group of DIARIZATION_GROUPS) summary[group] = summarize(items.filter((i) => i.group === group));
+  const summary: DiarizationReport["summary"] = {};
+  for (const group of DIARIZATION_GROUPS) if (groups.includes(group)) summary[group] = summarize(items.filter((i) => i.group === group));
 
   return {
     schema: DIARIZATION_REPORT_SCHEMA,
@@ -195,7 +202,15 @@ export function summarize(items: DiarizationItemReport[]): DiarizationGroupSumma
     scores: poolScores(items),
     speakerCountAccuracy: items.length ? round(items.filter((i) => i.speakers.found === i.speakers.reference).length / items.length, 4) : 0,
     speedFactor: processingSeconds > 0 ? round(okAudio / processingSeconds, 1) : 0,
+    ...costPerHour(ok),
   };
+}
+
+function costPerHour(items: DiarizationItemReport[]): { costPerAudioHourUsd?: number } {
+  const priced = items.filter((i) => i.costUsd !== undefined);
+  const seconds = priced.reduce((s, i) => s + i.audioSeconds, 0);
+  if (!priced.length || seconds <= 0) return {};
+  return { costPerAudioHourUsd: round((priced.reduce((s, i) => s + i.costUsd!, 0) / seconds) * 3600, 4) };
 }
 
 function poolScores(items: DiarizationItemReport[]): Partial<Record<DiarizationReferenceId, DiarizationScores>> {

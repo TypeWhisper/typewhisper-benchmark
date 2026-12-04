@@ -1,0 +1,170 @@
+/**
+ * Shared parts of the cloud diarization engines: the engine shape, HTTP with retries, and turning
+ * speaker-labelled words into turns.
+ */
+import { readFile } from "fs/promises";
+
+/** One word (or token) of an API response with its speaker label. Times in seconds. */
+export interface LabelledWord {
+  start: number;
+  end: number;
+  speaker: string;
+  text?: string;
+}
+
+/** One file of the set as an engine sends it. */
+export interface CloudFile {
+  id: string;
+  path: string;
+  /** ISO 639-1 code, or null when the file mixes languages and the API should detect them. */
+  language: string | null;
+  seconds: number;
+}
+
+export interface CloudDiarizationEngine {
+  /** Lower-case id, unique among the cloud engines, used in file names: `deepgram-nova-3`. */
+  engineId: string;
+  engineName: string;
+  /** Company name: `Deepgram`. */
+  provider: string;
+  /** Provider and endpoint: `Deepgram API (pre-recorded)`. */
+  runtime: string;
+  model: string;
+  /** Environment variable holding the API key. */
+  keyEnv: string;
+  /** Pay-as-you-go list price per audio hour with diarization, in USD, as of the run. */
+  pricePerHourUsd: number;
+  /** Files sent at the same time; stays below the provider's concurrency limit. */
+  concurrency: number;
+  /** Request settings that change results, recorded in the hypothesis file. */
+  settings: Record<string, string | number | boolean | null>;
+  /** Sends one file and returns the API's final JSON response. */
+  request(file: CloudFile, key: string, signal: AbortSignal): Promise<unknown>;
+  /** The speaker-labelled words of a response. */
+  words(response: unknown): LabelledWord[];
+}
+
+/**
+ * Consecutive words of one speaker join into a turn while the pause between them stays at or under
+ * this many seconds. It sits between the two AMI conventions: the forced-alignment reference splits
+ * turns at pauses of 0.2 s, the only_words reference rarely below 1 s. Speaker confusion barely
+ * depends on it; missed speech and false alarm do.
+ */
+export const TURN_GAP_SECONDS = 0.5;
+
+/** Turns as [start, end, speaker] from speaker-labelled words, in time order. */
+export function wordsToTurns(words: LabelledWord[], maxGapSeconds = TURN_GAP_SECONDS): [number, number, string][] {
+  const usable = words
+    .filter((w) => w.speaker !== "" && Number.isFinite(w.start) && Number.isFinite(w.end) && w.end > w.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const turns: [number, number, string][] = [];
+  for (const word of usable) {
+    const last = turns.at(-1);
+    if (last && last[2] === word.speaker && word.start - last[1] <= maxGapSeconds) last[1] = Math.max(last[1], word.end);
+    else turns.push([word.start, word.end, word.speaker]);
+  }
+  return turns.map(([start, end, speaker]) => [round(start), round(end), speaker]);
+}
+
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+export class HttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly body: string
+  ) {
+    super(message);
+  }
+}
+
+export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason ?? new Error("aborted"));
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal!.reason ?? new Error("aborted"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+function retryAfterMs(res: Response, fallbackMs: number): number {
+  const header = res.headers.get("retry-after");
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, 120_000);
+  const date = header ? Date.parse(header) : NaN;
+  if (Number.isFinite(date)) return Math.min(Math.max(date - Date.now(), 1000), 120_000);
+  return fallbackMs;
+}
+
+/**
+ * fetch with retries for rate limits (429), server errors (5xx) and dropped connections. Other
+ * statuses throw an HttpError at once. `body` is a factory so a retried upload sends a fresh stream.
+ */
+export async function fetchWithRetry(
+  url: string,
+  init: Omit<RequestInit, "body" | "signal"> & { body?: () => BodyInit | Promise<BodyInit> },
+  signal: AbortSignal,
+  attempts = 6
+): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const backoff = Math.min(2_000 * 2 ** attempt, 60_000);
+    let res: Response;
+    try {
+      res = await fetch(url, { ...init, body: init.body ? await init.body() : undefined, signal });
+    } catch (error) {
+      if (signal.aborted) throw error;
+      lastError = error;
+      await sleep(backoff, signal);
+      continue;
+    }
+    if (res.ok) return res;
+    const text = await res.text().catch(() => "");
+    lastError = new HttpError(`${init.method ?? "GET"} ${url}: ${res.status} ${text.slice(0, 500)}`, res.status, text);
+    if (res.status === 429 || res.status >= 500) {
+      await sleep(retryAfterMs(res, backoff), signal);
+      continue;
+    }
+    throw lastError;
+  }
+  throw lastError;
+}
+
+export async function fetchJson<T = any>(
+  url: string,
+  init: Parameters<typeof fetchWithRetry>[1],
+  signal: AbortSignal
+): Promise<T> {
+  const res = await fetchWithRetry(url, init, signal);
+  return (await res.json()) as T;
+}
+
+/**
+ * Polls until `check` returns a value. Starts at `firstMs` and slows to `maxMs`, so short files come
+ * back quickly and 50-minute meetings do not hammer the API.
+ */
+export async function poll<T>(
+  check: () => Promise<T | undefined>,
+  signal: AbortSignal,
+  { firstMs = 1_000, maxMs = 10_000 } = {}
+): Promise<T> {
+  let wait = firstMs;
+  for (;;) {
+    const value = await check();
+    if (value !== undefined) return value;
+    await sleep(wait, signal);
+    wait = Math.min(wait * 1.5, maxMs);
+  }
+}
+
+export async function wavBlob(path: string): Promise<Blob> {
+  return new Blob([new Uint8Array(await readFile(path))], { type: "audio/wav" });
+}
