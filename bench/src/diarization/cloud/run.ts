@@ -7,7 +7,7 @@
  * The hypothesis file is rewritten after every file, so an interrupted run loses nothing.
  */
 import { existsSync } from "fs";
-import { mkdir, readFile, rename, writeFile } from "fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "fs/promises";
 import { dirname, join } from "path";
 import { gunzipSync, gzipSync } from "zlib";
 import { machineInfo } from "../../speed.js";
@@ -62,8 +62,13 @@ async function readStored(path: string, engine: CloudDiarizationEngine): Promise
 async function writeStored(path: string, entry: StoredResponse): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   const partial = `${path}.${process.pid}.partial`;
-  await writeFile(partial, gzipSync(JSON.stringify(entry)));
-  await rename(partial, path);
+  try {
+    await writeFile(partial, gzipSync(JSON.stringify(entry)));
+    await rename(partial, path);
+  } catch (error) {
+    await rm(partial, { force: true }).catch(() => {});
+    throw error;
+  }
 }
 
 function cloudFile(item: DiarizationSetItem): CloudFile {
@@ -131,11 +136,17 @@ export async function runCloudDiarization(options: {
   }
   const missingKeys = options.offline ? [] : engines.filter((e) => !process.env[e.keyEnv]).map((e) => e.keyEnv);
   if (missingKeys.length) throw new Error(`Missing API keys: ${missingKeys.join(", ")}`);
+  // Offline, every response is read once up front and kept: a rebuild that lacks one would replace
+  // complete hypothesis files with partial ones, and the workers never send anything.
+  const offlineEntries = new Map<string, StoredResponse>();
   if (options.offline) {
-    // A rebuild that lacks responses would replace complete hypothesis files with partial ones.
     const missing: string[] = [];
     for (const engine of engines) {
-      for (const item of items) if (!(await readStored(responsePath(engine.engineId, item.id), engine))) missing.push(`${engine.engineId} ${item.id}`);
+      for (const item of items) {
+        const entry = await readStored(responsePath(engine.engineId, item.id), engine);
+        if (entry) offlineEntries.set(`${engine.engineId} ${item.id}`, entry);
+        else missing.push(`${engine.engineId} ${item.id}`);
+      }
     }
     if (missing.length) throw new Error(`No stored response for these settings, nothing written:\n  ${missing.join("\n  ")}`);
   }
@@ -177,7 +188,7 @@ export async function runCloudDiarization(options: {
       const worker = async () => {
         for (let item = queue.shift(); item; item = queue.shift()) {
           const stored = responsePath(engine.engineId, item.id);
-          let entry = await readStored(stored, engine);
+          let entry = options.offline ? offlineEntries.get(`${engine.engineId} ${item.id}`)! : await readStored(stored, engine);
           if (!entry) {
             const controller = new AbortController();
             // Upload, queue and processing of a 50-minute meeting; generous so slow queues are not failures.
