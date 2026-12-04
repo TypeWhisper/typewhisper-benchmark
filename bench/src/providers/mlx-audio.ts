@@ -1,14 +1,22 @@
 import { execFile, spawn, type ChildProcess } from "child_process";
+import { readFileSync } from "fs";
 import { arch, platform } from "os";
 import { createInterface } from "readline";
 import { fileURLToPath } from "url";
 import { promisify } from "util";
 import type { STTProvider, AudioInput, TranscriptionResult } from "../types.js";
+import { JsonLineWorker } from "./json-line-worker.js";
 
 const execFileAsync = promisify(execFile);
 const WORKER_SCRIPT = fileURLToPath(
   new URL("../../scripts/mlx-audio-worker.py", import.meta.url)
 );
+// The same worker on an unreleased mlx-audio commit, for models the pinned release does not have yet.
+const NEXT_WORKER_SCRIPT = fileURLToPath(
+  new URL("../../scripts/mlx-audio-next-worker.py", import.meta.url)
+);
+// Loading a large model can take minutes; a clip's own deadline is the runner's timeout.
+const NEXT_TIMEOUTS = { prepareMs: 30 * 60_000, transcribeMs: 10 * 60_000 };
 
 interface MlxModel {
   repo: string;
@@ -24,6 +32,8 @@ interface MlxModel {
   options?: Record<string, string | number>;
   /** Removes speaker labels ("Speaker 0:") that speaker-attributing models put before each turn */
   stripSpeakerLabels?: boolean;
+  /** Runs in the worker on the unreleased mlx-audio commit (mlx-audio-next-worker.py) */
+  next?: boolean;
   languages: string[];
 }
 
@@ -39,7 +49,34 @@ export function stripSpeakerLabels(text: string): string {
 const GRANITE_PUNCTUATION_PROMPT = "transcribe the speech with proper punctuation and capitalization.";
 const GRANITE_LANGUAGES = ["en", "de", "fr", "es", "pt", "auto"];
 // Models that cover all suite languages and detect the language themselves.
-const MULTILINGUAL_AUTO = ["en", "de", "ru", "fr", "es", "it", "pt", "auto"];
+const MULTILINGUAL_AUTO = ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"];
+
+// The system prompt TypeWhisper's Qwen3 plugin sends (Qwen3ContextBiasFormatter): a fixed instruction,
+// then the dictionary terms. The plugin sets no term budget for Qwen3, so all terms go in.
+const QWEN3_PLUGIN_INSTRUCTION =
+  "Transcribe only words that are spoken in the audio. Do not append acknowledgements, continuations, or filler words after speech ends.";
+
+/** The German Medicine term pack as the plugin receives it: one term per line, deduplicated. */
+export function germanMedicineTerms(): string[] {
+  const file = fileURLToPath(new URL("../../probe/terms-german-medicine.txt", import.meta.url));
+  const seen = new Set<string>();
+  return readFileSync(file, "utf-8")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"))
+    .filter((term) => {
+      const key = term.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+export function qwen3PluginPrompt(terms: string[]): string {
+  return terms.length === 0
+    ? QWEN3_PLUGIN_INSTRUCTION
+    : `${QWEN3_PLUGIN_INSTRUCTION}\nTechnical terms: ${terms.join(", ")}.`;
+}
 
 // Same repos as TypeWhisper's Qwen3, Voxtral, Granite and Canary plugins, then candidates.
 const QWEN3_LANGUAGES: Record<string, string> = {
@@ -50,7 +87,16 @@ const QWEN3_LANGUAGES: Record<string, string> = {
   es: "Spanish",
   it: "Italian",
   pt: "Portuguese",
+  nl: "Dutch",
 };
+
+// The Reson8/Rumble-2-Flash revision scripts/convert-rumble-2-flash.py converts.
+export const RUMBLE_REVISION = "a0c34287229103b706c670d70791683e34379732";
+// The control tokens Rumble-2-Flash's chat template puts first in the system prompt by default.
+export const RUMBLE_CONTROL_TOKENS = "<digits><nofiller><verbatim>";
+
+// SOV-Transcribe-1's languages; it has no Russian.
+const SOV_LANGUAGES = ["en", "de", "fr", "es", "it", "pt", "nl", "auto"];
 
 export const MLX_MODELS: Record<string, MlxModel> = {
   "qwen3-asr-0.6b-8bit": {
@@ -65,10 +111,26 @@ export const MLX_MODELS: Record<string, MlxModel> = {
     language: "name",
     languages: Object.keys(QWEN3_LANGUAGES),
   },
+  // Qwen3-ASR 1.7B with the system prompt TypeWhisper's Qwen3 plugin sends: without dictionary
+  // terms, and with the German Medicine term pack. German only, for the medical suites.
+  "qwen3-asr-1.7b-8bit-plugin": {
+    repo: "mlx-community/Qwen3-ASR-1.7B-8bit",
+    revision: "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+    language: "name",
+    options: { system_prompt: qwen3PluginPrompt([]) },
+    languages: ["de"],
+  },
+  "qwen3-asr-1.7b-8bit-medicine": {
+    repo: "mlx-community/Qwen3-ASR-1.7B-8bit",
+    revision: "a8379a2e2f9e313c9292cdf1af4055ab56d50d55",
+    language: "name",
+    options: { system_prompt: qwen3PluginPrompt(germanMedicineTerms()) },
+    languages: ["de"],
+  },
   "voxtral-mini-4b-realtime-4bit": {
     repo: "mlx-community/Voxtral-Mini-4B-Realtime-2602-4bit",
     revision: "fdebf7b2af834a1db4b8a3c99ab7480b333adf9e",
-    languages: ["en", "de", "ru", "fr", "es", "it", "pt", "auto"],
+    languages: ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"],
   },
   // TypeWhisper's Granite plugin: no language and its built-in prompt (transcription, not translation).
   "granite-4.0-1b-speech-8bit": {
@@ -99,7 +161,7 @@ export const MLX_MODELS: Record<string, MlxModel> = {
     revision: "1dd23f46f6d4e6eae2531982ba2e33220086dd97",
     // The pinned 2026-10-21 release is multilingual (EN, FR, DE, ES, PT, IT, JA); Russian is not
     // among them and runs only to document how it behaves there.
-    languages: ["en", "de", "ru"],
+    languages: ["en", "de", "ru", "fr", "es", "it", "pt"],
   },
   // NVIDIA Canary 1B v2 (CC BY 4.0) in the MLX conversion mlx-audio documents (NVIDIA's own repo
   // lacks the tokenizer file mlx-audio reads): source = target language, punctuation on.
@@ -109,7 +171,7 @@ export const MLX_MODELS: Record<string, MlxModel> = {
     revision: "1d2d321f7bfd2026ee2dcb5639f524ab8b5f0c96",
     language: "code",
     options: { max_tokens: 512 },
-    languages: ["en", "de", "ru", "fr", "es", "it", "pt"],
+    languages: ["en", "de", "ru", "fr", "es", "it", "pt", "nl"],
   },
   // The Greek/English Canary fine-tune TypeWhisper's Canary plugin offers. The suites have no
   // Greek, so it runs with English as the source language everywhere, like an English-only model.
@@ -125,6 +187,13 @@ export const MLX_MODELS: Record<string, MlxModel> = {
     repo: "FermionResearch/Phonon-2.5",
     revision: "2af4bb8ccceb66a8ce06c4081bb968f1802c1e58",
     languages: MULTILINGUAL_AUTO,
+  },
+  // Mediform's German medical fine-tune of Parakeet TDT 0.6B v3 (Apache 2.0), from the MLX
+  // safetensors the model card names. Trained on Mediform/medical_asr_de, which includes MultiMed.
+  "parakeet-medical-de": {
+    repo: "Mediform/parakeet-medical-de",
+    revision: "a0a2d335c5d8620ee5dee5acc615e6f8ae77bc13",
+    languages: ["de"],
   },
   // NVIDIA Nemotron 3.5 Transcribe 30B-A4B (OpenMDW-1.1), released 2026-10-28, in the community's
   // 4-bit MLX export (language model 4-bit, audio encoders unquantized). Prompted with the model
@@ -149,16 +218,93 @@ export const MLX_MODELS: Record<string, MlxModel> = {
     },
     languages: MULTILINGUAL_AUTO,
   },
-  // Microsoft VibeVoice-ASR Streaming 1.5B (MIT): 10 languages incl. EN, DE, RU; detects the language.
-  // It labels each speaker turn, which a dictation app would drop.
+  // Microsoft VibeVoice-ASR Streaming 1.5B (MIT): 10 languages incl. EN, DE, RU but not Dutch; detects
+  // the language. It labels each speaker turn, which a dictation app would drop.
   "vibevoice-asr-streaming-1.5b": {
     repo: "microsoft/VibeVoice-ASR-Streaming-1.5B",
     revision: "4262d23d8a539a6530cf64fbd0b1751ef9a30853",
     options: { max_tokens: 1024 },
     stripSpeakerLabels: true,
-    languages: MULTILINGUAL_AUTO,
+    languages: MULTILINGUAL_AUTO.filter((language) => language !== "nl"),
+  },
+  // Salesforce SOV-Transcribe-1 (Apache 2.0, released 2026-11-12): Whisper large-v3 encoder and a
+  // Gemma 4 26B-A4B decoder, in the community's MLX exports (decoder 8- or 4-bit, encoder BF16).
+  // Prompted with the model card's language-hint instruction, which asks for punctuation.
+  "sov-transcribe-1-8bit": {
+    repo: "nativ-community/SOV-Transcribe-1-8bit",
+    revision: "b0293c864bc749647fc08d6719a3b7cfec4a33b4",
+    prompt: sovTranscribePrompt,
+    options: { max_tokens: 1024 },
+    next: true,
+    languages: SOV_LANGUAGES,
+  },
+  "sov-transcribe-1-4bit": {
+    repo: "nativ-community/SOV-Transcribe-1-4bit",
+    revision: "8a2f46d85735e55c0b6d1c8d882c570ed20d4d5c",
+    prompt: sovTranscribePrompt,
+    options: { max_tokens: 1024 },
+    next: true,
+    languages: SOV_LANGUAGES,
+  },
+  // Reson8's Rumble-2-Flash (Apache 2.0): Qwen3-ASR 0.6B with a 14-layer decoder and a smaller vocabulary.
+  // Its weights use the transformers 5 layout, so scripts/convert-rumble-2-flash.py renames them to the
+  // original Qwen3-ASR layout and quantizes the decoder into models/rumble/. The system prompt carries the
+  // model card's default control tokens (digits, no fillers, verbatim); without a language name the model
+  // detects the language itself.
+  "rumble-2-flash-8bit": {
+    repo: fileURLToPath(new URL("../../../models/rumble/rumble-2-flash-8bit", import.meta.url)),
+    revision: RUMBLE_REVISION,
+    language: "name",
+    options: { system_prompt: RUMBLE_CONTROL_TOKENS },
+    languages: [...Object.keys(QWEN3_LANGUAGES), "auto"],
+  },
+  // Rumble-2-Flash 8-bit with the system prompt TypeWhisper's Qwen3 plugin would send: the control
+  // tokens, then the plugin's fixed instruction without dictionary terms.
+  "rumble-2-flash-8bit-plugin": {
+    repo: fileURLToPath(new URL("../../../models/rumble/rumble-2-flash-8bit", import.meta.url)),
+    revision: RUMBLE_REVISION,
+    language: "name",
+    options: { system_prompt: RUMBLE_CONTROL_TOKENS + qwen3PluginPrompt([]) },
+    languages: ["en", "de", "nl"],
+  },
+  "rumble-2-flash-4bit": {
+    repo: fileURLToPath(new URL("../../../models/rumble/rumble-2-flash-4bit", import.meta.url)),
+    revision: RUMBLE_REVISION,
+    language: "name",
+    options: { system_prompt: RUMBLE_CONTROL_TOKENS },
+    languages: [...Object.keys(QWEN3_LANGUAGES), "auto"],
+  },
+  "rumble-2-flash-bf16": {
+    repo: fileURLToPath(new URL("../../../models/rumble/rumble-2-flash-bf16", import.meta.url)),
+    revision: RUMBLE_REVISION,
+    language: "name",
+    options: { system_prompt: RUMBLE_CONTROL_TOKENS },
+    languages: [...Object.keys(QWEN3_LANGUAGES), "auto"],
   },
 };
+
+/**
+ * SOV-Transcribe-1's prompts from the model card: the language hint for a known language, the
+ * automatic-language instruction otherwise. Both ask for punctuation.
+ */
+/** Whether the request answered before the deadline; a late answer is ignored. */
+async function answeredWithin(request: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  return Promise.race([
+    request.then(() => true),
+    new Promise<boolean>((resolveLate) => {
+      timer = setTimeout(() => resolveLate(false), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+export function sovTranscribePrompt(language: string): string {
+  const name = QWEN3_LANGUAGES[language];
+  if (language === "auto" || !name) {
+    return "Transcribe the audio verbatim in the language's standard writing system, using punctuation and capitalization. Output only the transcript.";
+  }
+  return `Transcribe the ${name} audio into text, ensuring all punctuation marks are included.`;
+}
 
 /**
  * Nemotron 3.5 Transcribe's "readable text" prompt from the model card, with the suite language
@@ -210,9 +356,14 @@ export class MlxAudioProvider implements STTProvider {
   private ready?: Promise<void>;
   private pending = new Map<number, (res: WorkerResponse) => void>();
   private nextId = 1;
+  private nextWorker: JsonLineWorker;
 
   constructor(uvPath?: string) {
     this.uvPath = uvPath || process.env.MLX_AUDIO_UV_PATH || "uv";
+    this.nextWorker = new JsonLineWorker("mlx-audio (main)", async () => ({
+      file: this.uvPath,
+      args: ["run", "--quiet", "--script", NEXT_WORKER_SCRIPT],
+    }));
   }
 
   async isAvailable(): Promise<boolean> {
@@ -231,19 +382,25 @@ export class MlxAudioProvider implements STTProvider {
 
   async prepare(model: string): Promise<void> {
     const entry = this.entry(model);
-    const res = await this.request({ load: "1", repo: entry.repo, revision: entry.revision });
+    const payload = { load: "1", repo: entry.repo, revision: entry.revision };
+    const res = entry.next
+      ? await this.nextWorker.request(payload, NEXT_TIMEOUTS.prepareMs)
+      : await this.request(payload);
     if (res.error) throw new Error(String(res.error));
   }
 
   async transcribe(audio: AudioInput, model: string): Promise<TranscriptionResult> {
     const entry = this.entry(model);
 
-    const res = await this.request({
+    const payload = {
       repo: entry.repo,
       revision: entry.revision,
       file: audio.filePath,
       options: generateOptions(model, audio.language),
-    });
+    };
+    const res = entry.next
+      ? await this.nextWorker.request(payload, NEXT_TIMEOUTS.transcribeMs)
+      : await this.request(payload);
     if (res.error) throw new Error(String(res.error));
 
     const text = (res.text ?? "").trim();
@@ -262,19 +419,21 @@ export class MlxAudioProvider implements STTProvider {
    */
   async release(model: string): Promise<void> {
     const entry = MLX_MODELS[model];
-    if (!entry || !this.worker) return;
-    let timer: NodeJS.Timeout | undefined;
-    const answered = await Promise.race([
-      this.request({ unload: "1", repo: entry.repo, revision: entry.revision }).then(() => true),
-      new Promise<boolean>((resolveLate) => {
-        timer = setTimeout(() => resolveLate(false), RELEASE_TIMEOUT_MS);
-      }),
-    ]).finally(() => clearTimeout(timer));
-    if (!answered) this.dispose();
+    if (!entry) return;
+    const unload = { unload: "1", repo: entry.repo, revision: entry.revision };
+    if (entry.next) {
+      // The unload queues behind a clip that may still be stuck, so the deadline starts now.
+      const request = this.nextWorker.request(unload, RELEASE_TIMEOUT_MS);
+      if (!(await answeredWithin(request, RELEASE_TIMEOUT_MS))) this.nextWorker.dispose();
+      return;
+    }
+    if (!this.worker) return;
+    if (!(await answeredWithin(this.request(unload), RELEASE_TIMEOUT_MS))) this.dispose();
   }
 
   /** Stops the worker, so requests that timed out in the runner cannot keep the process alive. */
   dispose(): void {
+    this.nextWorker.dispose();
     const worker = this.worker;
     if (!worker) return;
     for (const resolvePending of this.pending.values()) resolvePending({ error: "mlx-audio worker stopped" });

@@ -5,6 +5,12 @@ bench/results/
 *.local
 .DS_Store
 bench/audio/datasets/
+# Rebuilt byte-identically by: uv run --script bench/scripts/curate-medical-de.py multimed
+bench/audio/samples-multimed-de/
+# Bundestag terms of use: rebuilt by uv run --script bench/scripts/curate-legal.py bundestag
+bench/audio/samples-bundestag-legal-de/
+# Rebuilt by uv run --script bench/scripts/curate-legal.py voxpopuli
+bench/audio/samples-voxpopuli-legal-*/
 bench/models/
 bench/.build/
 bench/diarization-windows/**/bin/
@@ -13,3 +19,20 @@ models/
 visualizer/public/data/benchmark-results.json
 .claude/
 *.aiff
+
+# Common Voice clips: the Mozilla Data Collective terms forbid re-sharing them. Rebuilt by
+# bench/scripts/curate-common-voice.ts (accented speech), curate-commonvoice-en.py and curate-russian.py
+bench/audio/samples-accent-en/
+bench/audio/samples-accent-de/
+bench/audio/samples-commonvoice-en/
+bench/audio/samples-commonvoice-ru/
+
+# French, Spanish, Italian, Portuguese and Dutch clips: rebuilt by bench/scripts/curate-romance.py
+bench/audio/samples-*-fr/
+bench/audio/samples-*-es/
+bench/audio/samples-*-it/
+bench/audio/samples-*-pt/
+bench/audio/samples-*-nl/
+# TTS dictation is committed: legal in every language, medical in Dutch too
+!bench/audio/samples-legal-dictation-*/
+!bench/audio/samples-medical-dictation-nl/

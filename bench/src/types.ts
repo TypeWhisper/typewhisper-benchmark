@@ -29,6 +29,8 @@ export interface AudioInput {
   sampleRate: number;
   durationSeconds: number;
   language: string; // ISO 639-1: "de", "en", etc.
+  /** The repetition of this clip in a benchmark run, from 1. Unset outside the runner. */
+  run?: number;
 }
 
 export interface TranscriptionResult {
@@ -44,7 +46,8 @@ export interface STTProvider {
   name: string;
   type: ProviderType;
   models: string[];
-  transcribe(audio: AudioInput, model: string): Promise<TranscriptionResult>;
+  /** `signal` aborts when the runner gives up on the clip (`--timeout`), so a provider can stop retrying. */
+  transcribe(audio: AudioInput, model: string, signal?: AbortSignal): Promise<TranscriptionResult>;
   isAvailable(): Promise<boolean>;
   supportsLanguage(model: string, language: string): boolean;
   /** Optional one-time setup (download, load) that runs before timed requests */
@@ -81,7 +84,9 @@ export type TestCategory =
   | "code-switching"
   | "punctuation-formatting"
   | "number-formatting"
-  | "long-form-speech";
+  | "long-form-speech"
+  | "medical-speech"
+  | "legal-speech";
 
 export interface TestCase {
   id: string;
@@ -97,10 +102,14 @@ export interface TestCase {
     | "fleurs"
     | "recorded"
     | "voxpopuli"
-    | "mls";
+    | "mls"
+    | "multimed"
+    | "bundestag";
   metadata?: TestCaseMetadata;
   alternativeGroundTruths?: string[];
   formattedGroundTruth?: string;
+  /** Terms the transcript must contain, scored as termRecall (e.g. drug names in a medical clip) */
+  keyTerms?: string[];
 }
 
 export interface TestSuite {
@@ -151,6 +160,8 @@ export interface TestResult {
   formattingScore?: number;
   bestAlternativeWer?: number;
   semanticScore?: number;
+  /** Share of the clip's keyTerms found in the transcript */
+  termRecall?: number;
 
   // Performance
   durationMs: number;
@@ -177,6 +188,7 @@ export interface ModelRanking {
   avgSemanticScore?: number;
   avgPunctuationScore?: number;
   avgFormattingScore?: number;
+  avgTermRecall?: number;
 
   // Speed
   avgRealtimeFactor: number;

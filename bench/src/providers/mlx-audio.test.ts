@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   MLX_MODELS,
   MlxAudioProvider,
   generateOptions,
+  germanMedicineTerms,
   nemotronTranscribePrompt,
+  sovTranscribePrompt,
   stripSpeakerLabels,
 } from "./mlx-audio.js";
 
@@ -15,6 +17,8 @@ describe("MlxAudioProvider", () => {
     expect(provider.models).toEqual([
       "qwen3-asr-0.6b-8bit",
       "qwen3-asr-1.7b-8bit",
+      "qwen3-asr-1.7b-8bit-plugin",
+      "qwen3-asr-1.7b-8bit-medicine",
       "voxtral-mini-4b-realtime-4bit",
       "granite-4.0-1b-speech-8bit",
       "granite-speech-4.1-2b",
@@ -24,9 +28,16 @@ describe("MlxAudioProvider", () => {
       "canary-1b-v2",
       "sophea-canary",
       "phonon-2.5",
+      "parakeet-medical-de",
       "nemotron-3.5-transcribe-4bit",
       "nemotron-3.5-transcribe-4bit-written",
       "vibevoice-asr-streaming-1.5b",
+      "sov-transcribe-1-8bit",
+      "sov-transcribe-1-4bit",
+      "rumble-2-flash-8bit",
+      "rumble-2-flash-8bit-plugin",
+      "rumble-2-flash-4bit",
+      "rumble-2-flash-bf16",
     ]);
   });
 
@@ -54,6 +65,33 @@ describe("MlxAudioProvider", () => {
     expect(generateOptions("granite-speech-5.0-2b", "de").language).toBeUndefined();
     expect(generateOptions("voxtral-mini-4b-realtime-4bit", "de")).toEqual({});
     expect(generateOptions("phonon-2.5", "de")).toEqual({});
+    const medicine = generateOptions("qwen3-asr-1.7b-8bit-medicine", "de");
+    expect(medicine.language).toBe("German");
+    expect(String(medicine.system_prompt)).toMatch(/^Transcribe only words .*\nTechnical terms: Paracetamol, Ibuprofen, .*\.$/s);
+    expect(germanMedicineTerms()).toHaveLength(315);
+  });
+
+  it("gives SOV-Transcribe-1 the model card's language hint, or its auto-language prompt", () => {
+    expect(generateOptions("sov-transcribe-1-4bit", "fr")).toEqual({
+      max_tokens: 1024,
+      prompt: "Transcribe the French audio into text, ensuring all punctuation marks are included.",
+    });
+    expect(sovTranscribePrompt("auto")).toContain("in the language's standard writing system");
+    const provider = new MlxAudioProvider();
+    expect(provider.supportsLanguage("sov-transcribe-1-8bit", "pt")).toBe(true);
+    expect(provider.supportsLanguage("sov-transcribe-1-8bit", "ru")).toBe(false);
+  });
+
+  it("gives Rumble-2-Flash its default control tokens, and no language name for auto", () => {
+    expect(generateOptions("rumble-2-flash-8bit", "de")).toEqual({
+      system_prompt: "<digits><nofiller><verbatim>",
+      language: "German",
+    });
+    expect(generateOptions("rumble-2-flash-8bit", "auto").language).toBeUndefined();
+    const provider = new MlxAudioProvider();
+    expect(provider.supportsLanguage("rumble-2-flash-4bit", "auto")).toBe(true);
+    expect(provider.supportsLanguage("rumble-2-flash-4bit", "ru")).toBe(true);
+    expect(MLX_MODELS["rumble-2-flash-bf16"].repo).toMatch(/\/models\/rumble\/rumble-2-flash-bf16$/);
   });
 
   it("names the suite language in Nemotron 3.5 Transcribe's prompt", () => {
@@ -71,5 +109,31 @@ describe("MlxAudioProvider", () => {
     expect(stripSpeakerLabels("Speaker 0: Hello. Speaker 1:Hi there.")).toBe("Hello. Hi there.");
     expect(stripSpeakerLabels("No labels here.")).toBe("No labels here.");
     expect(stripSpeakerLabels("Speaker 0:The quick brown fox.Speaker 1:Hi there.")).toBe("The quick brown fox. Hi there.");
+  });
+});
+
+describe("MlxAudioProvider.release", () => {
+  it("stops the main-branch worker when an unload queued behind a stuck clip misses the deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      const provider = new MlxAudioProvider();
+      const dispose = vi.fn();
+      // A clip that never answers holds the queue, so the unload behind it never runs.
+      (provider as any).nextWorker = { request: () => new Promise(() => {}), dispose };
+      const released = provider.release("sov-transcribe-1-4bit");
+      await vi.advanceTimersByTimeAsync(30_000);
+      await released;
+      expect(dispose).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the main-branch worker when the unload answers", async () => {
+    const provider = new MlxAudioProvider();
+    const dispose = vi.fn();
+    (provider as any).nextWorker = { request: async () => ({}), dispose };
+    await provider.release("sov-transcribe-1-4bit");
+    expect(dispose).not.toHaveBeenCalled();
   });
 });

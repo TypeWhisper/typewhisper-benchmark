@@ -19,6 +19,13 @@ import { ArcProvider } from "./arc.js";
 import { SonioxProvider } from "./soniox.js";
 import { Reson8Provider } from "./reson8.js";
 import { AssemblyAIProvider } from "./assemblyai.js";
+import { ZoomProvider } from "./zoom.js";
+import { ElevenLabsProvider } from "./elevenlabs.js";
+import { GigaAmOnnxProvider } from "./gigaam-onnx.js";
+import { CohereProvider } from "./cohere.js";
+import { FishAudioProvider } from "./fish-audio.js";
+import { OpenRouterProvider } from "./openrouter.js";
+import { MicrosoftAIProvider } from "./microsoft-ai.js";
 
 const ALL_PROVIDERS: STTProvider[] = [
   new OpenAIProvider(),
@@ -27,6 +34,12 @@ const ALL_PROVIDERS: STTProvider[] = [
   new SonioxProvider(),
   new Reson8Provider(),
   new AssemblyAIProvider(),
+  new ZoomProvider(),
+  new ElevenLabsProvider(),
+  new CohereProvider(),
+  new FishAudioProvider(),
+  new OpenRouterProvider(),
+  new MicrosoftAIProvider(),
   new WhisperCppProvider(),
   new AppleSpeechProvider(),
   new SherpaOnnxProvider(),
@@ -42,6 +55,7 @@ const ALL_PROVIDERS: STTProvider[] = [
   new AudioCppProvider(),
   new NeedleProvider(),
   new ArcProvider(),
+  new GigaAmOnnxProvider(),
 ];
 
 export function getAllProviders(): STTProvider[] {

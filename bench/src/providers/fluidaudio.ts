@@ -49,6 +49,9 @@ export const FLUIDAUDIO_MODELS: Record<string, FluidAudioModel> = {
   // FluidVoice-Labs fine-tune of Parakeet Ultra. Its joint has no top-K outputs, which is fine
   // because no language hint is passed.
   "fluid-speech-mini": { local: "fluid-speech-mini", version: "ultra", languages: ["en"] },
+  // Multilingual FluidVoice-Labs fine-tune of Parakeet v3 and Ultra (25 European languages), same
+  // Core ML contract as Fluid Speech Mini; it detects the language itself.
+  "fluid-speech-pro": { local: "fluid-speech-pro", version: "ultra", languages: null },
   // ConwayResearch fine-tune of Parakeet v3; its runner loads it as `.ultra`, adds 0.25 s of
   // leading silence and uses the `short8` encoder function for clips up to 8 s.
   "bark-3.0-pro": {
@@ -76,6 +79,12 @@ export const FLUIDAUDIO_MODELS: Record<string, FluidAudioModel> = {
   // punctuated, offline and streaming) in FluidAudio 0.18.0's offline UnifiedAsrManager with the
   // fp16 encoder, prompted with the suite language ("auto" on the auto-detect suite).
   "nemotron-unified-asr-0.6b": { unified: "nemotron-unified", languages: null },
+  // German fine-tunes of Parakeet v3 in the same runtime, loaded from local Core ML folders
+  // (download-fluidaudio-models.sh). Candidates, not TypeWhisper settings.
+  // primeline's general German fine-tune (CC BY 4.0).
+  "parakeet-primeline": { local: "parakeet-primeline", version: "v3", languages: ["de"] },
+  // Mediform's German medical fine-tune (Apache 2.0), trained on 117 h of German medical speech.
+  "parakeet-medical-de": { local: "parakeet-medical-de", version: "v3", languages: ["de"] },
 };
 
 /**
@@ -90,6 +99,7 @@ const NEMOTRON_PROMPT_LOCALES: Record<string, string> = {
   es: "es-US",
   it: "it-IT",
   pt: "pt-BR",
+  nl: "nl-NL",
 };
 
 export function nemotronLanguagePrompt(language: string): string | undefined {
@@ -192,7 +202,7 @@ export class FluidAudioProvider implements STTProvider {
     const unified = FLUIDAUDIO_MODELS[model]?.unified;
     if (unified) {
       // One language-prompted manager per suite language; load and prewarm them before timing.
-      for (const language of ["en", "de", "ru", "auto"]) {
+      for (const language of ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"]) {
         const res = await this.nextWorker.request({ model: unified, language, load: true }, NEXT_TIMEOUTS.prepareMs);
         if (res.error) throw new Error(res.error);
       }

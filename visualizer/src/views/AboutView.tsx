@@ -30,7 +30,7 @@ const PARAMS: Array<[string, string, string]> = [
   ["deploy", "all · local · cloud", "all"],
   ["tw", "all · engine · candidate (TypeWhisper status)", "all"],
   ["q", "Model search text", "–"],
-  ["sort", "Column: wer, cer, punct, fmt, digits, ms, rtf, speed, price; with lang=all also wer-en, punct-de, …", "WER"],
+  ["sort", "Column: wer, cer, punct, fmt, digits, terms, ms, rtf, speed, price; with lang=all also wer-en, punct-de, …", "WER"],
   ["dir", "asc · desc, only when not best-first", "best first"],
   ["metric", "Metric of the ranked chart (same ids as sort)", "the sort column"],
   ["group", "suite · category (compare breakdown)", "suite"],
@@ -79,9 +79,11 @@ export function AboutView({ summary }: { summary: Summary }) {
         <Block title="Word error rate">
           <p>
             <strong>WER</strong> counts substituted, missing and extra words against the reference, divided by the
-            reference's word count. It is <strong>normalized</strong>: case and punctuation are ignored and number words
-            count as digits, so “three hundred fifty-two” matches “352”. <strong>CER</strong> does the same per character.
-            Lower is better.
+            reference's word count. It is <strong>normalized</strong>: case and punctuation are ignored and digits are
+            spelled out before the comparison, so “352” matches “three hundred fifty-two”. A wrong number therefore
+            counts per spelled-out word: “352” against “353” is one substitution among four words. This holds in
+            English, German, French, Spanish, Italian and Dutch; Russian and Portuguese compare digits as written. <strong>CER</strong> does the same per
+            character. Lower is better.
           </p>
           <p>
             A language's WER pools the clips of its <strong>core suites</strong> (mean over clips, not over suites). Models
@@ -105,6 +107,20 @@ export function AboutView({ summary }: { summary: Summary }) {
             The groups of a phone number may be written without their spaces. The normalized WER forgives spelled-out
             numbers; this shows what a dictation user would see. PR #11 matched substrings, so a few values here are
             lower than in its table; PR #10 used a different definition.
+          </p>
+          <p>
+            <strong>Terms</strong>: on the medical suites, the share of each clip's medical terms (drug names, diagnoses,
+            procedures, lab values) that the transcript contains as whole words, after the same normalization as the WER. A
+            hyphen counts as a space (“Thorax CT”), but a misspelled or split term does not (“Biso Prolol”). One wrong
+            drug name costs a single word of WER but matters far more in a doctor's letter.
+          </p>
+          <p>
+            On the legal suites the key terms are legal terms (Verjährungsfrist, in dubio pro reo) and norm citations. A
+            citation counts whether it is written or spelled out: “§ 823 Abs. 1 BGB” equals “Paragraf 823 Absatz 1 BGB”,
+            “i. V. m.” equals “in Verbindung mit”, and the WER uses the same rule. A transcript that has neither “§” nor
+            “Paragraf” (or “Paragraph”) loses the whole citation. The English, French, Spanish, Italian and Dutch suites follow the same idea:
+            “§ 1983” equals “Section 1983”, “art. 1240” equals “article 1240”, “al. 2” equals “alinéa 2”, “co. 1” equals
+            “comma 1”, “art. 6:162 BW” equals “artikel 6 162 BW”.
           </p>
         </Block>
         <Block title="Speed">
