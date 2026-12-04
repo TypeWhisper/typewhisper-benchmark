@@ -34,7 +34,10 @@ def main() -> None:
         replaced += 1
 
     # The tensors keep their references to model.onnx_data, so the new graph sits in the same directory.
-    onnx.save(model, target)
+    # Setup skips this script once model.dml.onnx exists, so the file only appears after a complete write.
+    partial = os.path.join(directory, "model.dml.partial.onnx")
+    onnx.save(model, partial)
+    os.replace(partial, target)
     print(f"replaced {replaced} Gelu nodes: {target}")
 
 
