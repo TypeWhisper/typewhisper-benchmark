@@ -79,8 +79,12 @@ internal sealed class NemotronStreamingDiarizer(InferenceSession session, Nemotr
             Array.Copy(embedMask, start, mask, cachedLength, stepFrames);
 
             // With fixed shapes the cached frames are padded on the left and the chunk on the right, both
-            // masked out. Attention is masked and RoPE only sees relative positions, so the valid frames
-            // get the same result; the zero mel frames after the end match the encoder's own padding.
+            // masked out. Attention is masked and RoPE only sees relative positions, and the zero mel frames
+            // after the end match the encoder's own padding. The head's kernel-3 convolution before the
+            // upsampling still reads the padded neighbour, so the one valid encoder frame (80 ms) next to the
+            // padding gets slightly different logits: on ONNX Runtime CPU up to 0.002 in probability at the
+            // left edge while the cache fills, up to 0.014 on the last frame of a short final step. All other
+            // frames and the chunk embeddings match unpadded input; see README.md.
             var padCached = fixedShapes ? CachedCapacity - cachedLength : 0;
             var padStep = fixedShapes ? StepCapacity - stepFrames : 0;
             var inputCached = cachedLength + padCached;

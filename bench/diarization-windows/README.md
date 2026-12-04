@@ -49,8 +49,12 @@ run with their default pipeline settings; no engine gets the reference speaker c
     in `model.onnx_data`.
   - With free dimensions DirectML runs every operator on its own. The DirectML engine fixes the input shapes:
     the cached frames are padded on the left to speaker cache + FIFO, the chunk on the right to chunk + right
-    context, and the padding is masked. On the CPU provider this padding gives the same probabilities as
-    unpadded input.
+    context, and the padding is masked. On the CPU provider this padding changes only the encoder frame
+    (80 ms) next to it, because the head's kernel-3 convolution before the upsampling reads the padded
+    neighbour: up to 0.002 in probability on the first valid frame while the speaker cache fills (about the
+    first 25 s with fast32), up to 0.014 on the last frame of a file whose final step is short. All other
+    frames agree within 1e-7 and the chunk embeddings, which fill the cache, are identical (one step each,
+    random input, ONNX Runtime CPU).
   - With fixed shapes DirectML fuses the graph, and the fused graph returns wrong probabilities (as if there
     were no speaker cache). The worker turns graph fusion off (`ep.dml.disable_graph_fusion`).
 
