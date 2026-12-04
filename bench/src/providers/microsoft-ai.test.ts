@@ -172,6 +172,20 @@ describe("Microsoft AI transcribe", () => {
     expect(calls).toBe(1);
   });
 
+  it("waits before retrying a broken connection", async () => {
+    let calls = 0;
+    vi.stubGlobal("fetch", async () => {
+      calls += 1;
+      throw new TypeError("fetch failed");
+    });
+    const controller = new AbortController();
+    const result = new MicrosoftAIProvider(ENV).transcribe(audio, "mai-transcribe-2.5", controller.signal);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    controller.abort();
+    await expect(result).rejects.toThrow();
+    expect(calls).toBe(1);
+  });
+
   it("does not retry a region that lacks MAI-Transcribe", async () => {
     let calls = 0;
     vi.stubGlobal("fetch", async () => {

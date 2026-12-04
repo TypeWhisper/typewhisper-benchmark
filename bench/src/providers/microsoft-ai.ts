@@ -310,7 +310,7 @@ export class MicrosoftAIProvider implements STTProvider {
       body = await res.text();
     } catch (error) {
       if (signal?.aborted || !(error instanceof Error)) throw error;
-      throw new RetryableError(`transport failure: ${error.message}`, 0, error);
+      throw new RetryableError(`transport failure: ${error.message}`, undefined, error);
     }
     const durationMs = Math.round(performance.now() - start);
 
