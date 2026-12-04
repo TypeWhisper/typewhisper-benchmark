@@ -65,6 +65,7 @@ export const PROVIDERS: Record<string, ProviderInfo> = {
   fluidaudio: { name: "FluidAudio", runtime: "FluidAudio 0.17.5 (Core ML)", deployment: "local" },
   groq: { name: "Groq", runtime: "Groq API", deployment: "cloud" },
   "kyutai-stt": { name: "Kyutai STT", runtime: "moshi_mlx 0.3.0 (MLX)", deployment: "local" },
+  "microsoft-ai": { name: "Microsoft AI", runtime: "Azure Speech fast transcription", deployment: "cloud" },
   "mlx-audio": { name: "MLX Audio", runtime: "mlx-audio (MLX, Python)", deployment: "local" },
   "mlx-vlm": { name: "MLX-VLM", runtime: "mlx-vlm (MLX, Python)", deployment: "local" },
   needle: { name: "Cactus Needle", runtime: "Needle 3.2.8 (CPU)", deployment: "local" },
@@ -186,6 +187,19 @@ const SOV_NOTE =
 const RUMBLE_NOTE =
   "Reson8's open weights of the Rumble-2-Flash API model, converted to MLX by bench/scripts/convert-rumble-2-flash.py (renamed weights, quantized decoder, BF16 audio encoder) and run through mlx-audio with the model card's default control tokens. TypeWhisper's Qwen3 plugin runs the 8-bit build from Hugging Face once mlx-audio-swift reads its end tokens from the tokenizer.";
 const CRISPASR_CANDIDATE_RUNTIME = "CrispASR 0.8.47 (GGUF, Metal)";
+
+/** MAI-Transcribe on Azure Speech fast transcription, as TypeWhisper engines (Microsoft AI plugin 1.1.0). */
+const microsoftAi = (m: Pick<Entry, "name" | "short" | "languages" | "tw">): Entry => ({
+  org: "Microsoft AI",
+  family: "MAI-Transcribe",
+  license: "Proprietary API",
+  runtime: "Azure Speech fast transcription (West Europe)",
+  deployment: "cloud",
+  trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
+  links: [{ label: "Docs", href: "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe" }],
+  pr: 39,
+  ...m,
+});
 
 /** AssemblyAI Universal-3.5 Pro on its async, Sync and realtime APIs, as TypeWhisper engines (AssemblyAI plugin). */
 const assemblyai = (m: Pick<Entry, "name" | "short" | "languages" | "trainedFor" | "tw" | "links">): Entry => ({
@@ -888,6 +902,27 @@ const ENTRIES: Record<string, Entry> = {
     links: [hf("kyutai/stt-2.6b-en-mlx")],
     pr: 10,
   },
+  "microsoft-ai:mai-transcribe-2.5": microsoftAi({
+    name: "MAI-Transcribe-2.5",
+    short: "MAI-Transcribe-2.5",
+    languages: "65 languages with auto-detect",
+    tw: {
+      status: "engine",
+      plugin: "Microsoft AI",
+      note: "Selectable in the plugin when the Speech resource's model catalog lists it. Sent like a dictation: the language as the only locale, clean style, segment timestamps, no diarization, the audio as 16 kHz FLAC. $0.10 per audio hour.",
+    },
+  }),
+  "microsoft-ai:mai-transcribe-2": microsoftAi({
+    name: "MAI-Transcribe-2",
+    short: "MAI-Transcribe-2",
+    languages: "60 languages with auto-detect",
+    tw: {
+      status: "engine",
+      plugin: "Microsoft AI",
+      isDefault: true,
+      note: "The plugin's default model, sent like a dictation: the language as the only locale, clean style, segment timestamps, no diarization, the audio as 16 kHz FLAC. $0.10 per audio hour.",
+    },
+  }),
   "mlx-audio:canary-1b-v2": {
     name: "Canary 1B v2",
     short: "Canary 1B v2",
