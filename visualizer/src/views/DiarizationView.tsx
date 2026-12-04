@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { useState } from "react";
 import { useAppState } from "../lib/app-state-context";
 import {
   DIARIZATION_REFS,
@@ -194,7 +195,8 @@ function FileTable({ entries, group, reference }: { entries: DiarizationEntry[];
 
 export function DiarizationView() {
   const { state, navigate } = useAppState();
-  const data = useDiarization();
+  const [attempt, setAttempt] = useState(0);
+  const data = useDiarization(attempt);
   const group = state.dset as DiarizationGroup;
   const reference = referenceFor(group, state.dref);
 
@@ -230,8 +232,16 @@ export function DiarizationView() {
 
   let body;
   if (data.status === "loading") body = <div className="wrap"><Loading label="Loading diarization results" /></div>;
-  else if (data.status === "error") body = <div className="wrap"><Notice tone="warn">Could not load the diarization results: {data.error}</Notice></div>;
-  else {
+  else if (data.status === "error") {
+    body = (
+      <div className="wrap">
+        <Notice tone="warn">Could not load the diarization results: {data.error}</Notice>
+        <button type="button" className="btn mt-4" onClick={() => setAttempt((value) => value + 1)}>
+          Try again
+        </button>
+      </div>
+    );
+  } else {
     const entries = rankEntries(
       data.data.reports.filter((entry) => state.os === "all" || entry.platform === state.os),
       group,

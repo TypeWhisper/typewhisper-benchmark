@@ -108,7 +108,8 @@ export function loadDiarization(): Promise<DiarizationData> {
   return promise;
 }
 
-export function useDiarization(): Loadable<DiarizationData> {
+/** Loads the results; a new `attempt` retries after an error. */
+export function useDiarization(attempt: number): Loadable<DiarizationData> {
   const [state, setState] = useState<Loadable<DiarizationData>>({ status: "loading" });
   useEffect(() => {
     let cancelled = false;
@@ -119,7 +120,7 @@ export function useDiarization(): Loadable<DiarizationData> {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
   return state;
 }
 
