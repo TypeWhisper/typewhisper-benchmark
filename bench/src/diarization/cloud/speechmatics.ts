@@ -1,4 +1,4 @@
-import { fetchJson, fetchWithRetry, poll, wavBlob, type CloudDiarizationEngine, type CloudFile, type LabelledWord } from "./common.js";
+import { cleanUp, fetchJson, poll, wavBlob, type CloudDiarizationEngine, type CloudFile, type LabelledWord } from "./common.js";
 
 const API = "https://asr.api.speechmatics.com/v2";
 
@@ -57,6 +57,7 @@ export function speechmaticsEngine(operatingPoint: string, pricePerHourUsd: numb
             form.append("data_file", audio, file.path.split("/").pop());
             return form;
           },
+          paid: true,
         },
         signal
       );
@@ -74,7 +75,7 @@ export function speechmaticsEngine(operatingPoint: string, pricePerHourUsd: numb
         );
         return await fetchJson(`${API}/jobs/${created.id}/transcript?format=json-v2`, { headers: auth }, signal);
       } finally {
-        await fetchWithRetry(`${API}/jobs/${created.id}?force=true`, { method: "DELETE", headers: auth }, signal).catch(() => {});
+        await cleanUp(`${API}/jobs/${created.id}?force=true`, auth);
       }
     },
     words: speechmaticsWords,

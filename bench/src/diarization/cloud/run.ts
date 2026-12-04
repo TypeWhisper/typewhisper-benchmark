@@ -7,7 +7,7 @@
  * The hypothesis file is rewritten after every file, so an interrupted run loses nothing.
  */
 import { existsSync } from "fs";
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { mkdir, readFile, rename, writeFile } from "fs/promises";
 import { dirname, join } from "path";
 import { gunzipSync, gzipSync } from "zlib";
 import { machineInfo } from "../../speed.js";
@@ -42,11 +42,28 @@ export function responsePath(engineId: string, itemId: string, root = CLOUD_RESP
   return join(root, engineId, `${itemId.replaceAll("/", "__")}.json.gz`);
 }
 
-/** The stored response for these settings, or null when there is none or it answered other settings. */
+/**
+ * The stored response for these settings, or null when there is none, it answered other settings, or
+ * it cannot be read.
+ */
 async function readStored(path: string, engine: CloudDiarizationEngine): Promise<StoredResponse | null> {
   if (!existsSync(path)) return null;
-  const stored = JSON.parse(gunzipSync(await readFile(path)).toString("utf8")) as StoredResponse;
+  let stored: StoredResponse;
+  try {
+    stored = JSON.parse(gunzipSync(await readFile(path)).toString("utf8")) as StoredResponse;
+  } catch {
+    // Writes go through a temporary file, so this is damage from elsewhere; sending again replaces it.
+    return null;
+  }
   return JSON.stringify(stored.settings) === JSON.stringify(engine.settings) ? stored : null;
+}
+
+/** Writes a stored response whole or not at all: a killed run never leaves half a file behind. */
+async function writeStored(path: string, entry: StoredResponse): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  const partial = `${path}.${process.pid}.partial`;
+  await writeFile(partial, gzipSync(JSON.stringify(entry)));
+  await rename(partial, path);
 }
 
 function cloudFile(item: DiarizationSetItem): CloudFile {
@@ -114,6 +131,14 @@ export async function runCloudDiarization(options: {
   }
   const missingKeys = options.offline ? [] : engines.filter((e) => !process.env[e.keyEnv]).map((e) => e.keyEnv);
   if (missingKeys.length) throw new Error(`Missing API keys: ${missingKeys.join(", ")}`);
+  if (options.offline) {
+    // A rebuild that lacks responses would replace complete hypothesis files with partial ones.
+    const missing: string[] = [];
+    for (const engine of engines) {
+      for (const item of items) if (!(await readStored(responsePath(engine.engineId, item.id), engine))) missing.push(`${engine.engineId} ${item.id}`);
+    }
+    if (missing.length) throw new Error(`No stored response for these settings, nothing written:\n  ${missing.join("\n  ")}`);
+  }
 
   const mac = await machineInfo();
   const outDir = options.outDir ?? join(DIARIZATION_HYPOTHESES_DIR, "cloud");
@@ -153,7 +178,6 @@ export async function runCloudDiarization(options: {
         for (let item = queue.shift(); item; item = queue.shift()) {
           const stored = responsePath(engine.engineId, item.id);
           let entry = await readStored(stored, engine);
-          if (!entry && options.offline) continue;
           if (!entry) {
             const controller = new AbortController();
             // Upload, queue and processing of a 50-minute meeting; generous so slow queues are not failures.
@@ -169,8 +193,7 @@ export async function runCloudDiarization(options: {
                 settings: engine.settings,
                 response,
               };
-              await mkdir(dirname(stored), { recursive: true });
-              await writeFile(stored, gzipSync(JSON.stringify(entry)));
+              await writeStored(stored, entry);
             } catch (error) {
               const message = error instanceof Error ? error.message : String(error);
               results.set(item.id, { id: item.id, turns: [], processingMs: 0, error: message.slice(0, 500) });

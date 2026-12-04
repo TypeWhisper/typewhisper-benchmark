@@ -66,6 +66,8 @@ npm run bench -- diarization-score                   # rescore every platform's 
 is, no speaker count, the file's language (detection, or both languages as hints, for the German/English
 conversation).
 
+- **Deepgram** runs twice: with its current diarizer (`diarize_model=latest`, v2) and with v1, which
+  `diarize=true` still selects.
 - **Groups:** `ami-array` and `synthetic` only (10.2 h per API), because every hour costs money. The
   hypothesis file lists them in `groups`, and the scorer leaves the headset mix out instead of counting it
   as missed.
@@ -74,7 +76,9 @@ conversation).
   splits at 0.2 s, only_words rarely below 1 s); speaker confusion barely depends on it.
 - **Responses:** every API response is kept gzipped in `bench/results/diarization-cloud/<engineId>/`
   (not committed: large, and the transcripts are the providers' output). A rerun reads them instead of
-  paying again; `--offline` rebuilds the hypothesis files from them alone.
+  paying again; `--offline` rebuilds the hypothesis files from them alone. A request that starts a
+  billed job is sent again after a rate limit (429), not after a dropped connection or a server error,
+  because the job may already be running; that file fails, and the next run sends it.
 - **Missed speech:** an API gives each moment to one speaker and leaves out words it cannot make out. On
   the table microphone against the forced-alignment reference, 16 to 24% of the speech counts as missed
   for the APIs and 5 to 14% for the local engines, which mark regions. Their DER says more about that than

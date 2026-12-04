@@ -1,4 +1,4 @@
-import { fetchJson, fetchWithRetry, poll, wavBlob, type CloudDiarizationEngine, type CloudFile, type LabelledWord } from "./common.js";
+import { cleanUp, fetchJson, poll, wavBlob, type CloudDiarizationEngine, type CloudFile, type LabelledWord } from "./common.js";
 
 const API = "https://api.assemblyai.com/v2";
 
@@ -52,21 +52,24 @@ export function assemblyAIEngine(speechModels: string[], name: string, pricePerH
           method: "POST",
           headers: { Authorization: key, "Content-Type": "application/json" },
           body: () => JSON.stringify(assemblyAIBody(upload.upload_url, file, speechModels)),
+          paid: true,
         },
         signal
       );
-      const done = await poll(
-        async () => {
-          const t = await fetchJson<AssemblyAITranscript>(`${API}/transcript/${created.id}`, { headers: { Authorization: key } }, signal);
-          if (t.status === "error") throw new Error(`AssemblyAI: ${t.error}`);
-          return t.status === "completed" ? t : undefined;
-        },
-        signal,
-        { firstMs: 2_000 }
-      );
-      // The response is kept locally; the transcript and upload need not stay on AssemblyAI's servers.
-      await fetchWithRetry(`${API}/transcript/${created.id}`, { method: "DELETE", headers: { Authorization: key } }, signal).catch(() => {});
-      return done;
+      try {
+        return await poll(
+          async () => {
+            const t = await fetchJson<AssemblyAITranscript>(`${API}/transcript/${created.id}`, { headers: { Authorization: key } }, signal);
+            if (t.status === "error") throw new Error(`AssemblyAI: ${t.error}`);
+            return t.status === "completed" ? t : undefined;
+          },
+          signal,
+          { firstMs: 2_000 }
+        );
+      } finally {
+        // The response is kept locally; the transcript and upload need not stay on AssemblyAI's servers.
+        await cleanUp(`${API}/transcript/${created.id}`, { Authorization: key });
+      }
     },
     words: assemblyAIWords,
   };

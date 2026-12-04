@@ -61,7 +61,8 @@ export function wordsToTurns(words: LabelledWord[], maxGapSeconds = TURN_GAP_SEC
   const turns: [number, number, string][] = [];
   for (const word of usable) {
     const last = turns.at(-1);
-    if (last && last[2] === word.speaker && word.start - last[1] <= maxGapSeconds) last[1] = Math.max(last[1], word.end);
+    // The tolerance keeps a pause of exactly maxGapSeconds joined: 1.1 - 0.6 is 0.5000000000000001.
+    if (last && last[2] === word.speaker && word.start - last[1] <= maxGapSeconds + 1e-9) last[1] = Math.max(last[1], word.end);
     else turns.push([word.start, word.end, word.speaker]);
   }
   return turns.map(([start, end, speaker]) => [round(start), round(end), speaker]);
@@ -135,43 +136,64 @@ async function httpsFetch(url: string, init: RequestInit, signal: AbortSignal): 
   });
 }
 
+/** The response with its body read, so a connection dropped mid-body fails inside the retry loop. */
+async function buffered(res: Response): Promise<Response> {
+  const body = await res.arrayBuffer();
+  const empty = res.status === 204 || res.status === 205 || res.status === 304;
+  return new Response(empty ? null : body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
 /**
  * fetch with retries for rate limits (429), server errors (5xx) and dropped connections. Other
  * statuses throw an HttpError at once. `body` is a factory so a retried upload sends a fresh stream.
  * `slow` sends over node:https for APIs that answer only after transcribing the whole file.
+ * `paid` marks a request that starts a billed job: after a dropped connection or a 5xx the job may
+ * already run, so only a 429, which the API rejects before any work, is sent again.
  */
 export async function fetchWithRetry(
   url: string,
-  init: Omit<RequestInit, "body" | "signal"> & { body?: () => BodyInit | Promise<BodyInit>; slow?: boolean },
+  init: Omit<RequestInit, "body" | "signal"> & { body?: () => BodyInit | Promise<BodyInit>; slow?: boolean; paid?: boolean },
   signal: AbortSignal,
   attempts = 6
 ): Promise<Response> {
   let lastError: unknown;
-  const { slow, body: makeBody, ...rest } = init;
+  const { slow, paid, body: makeBody, ...rest } = init;
+  const method = init.method ?? "GET";
+  let wait = 0;
   for (let attempt = 0; attempt < attempts; attempt++) {
+    if (wait) await sleep(wait, signal);
     const backoff = Math.min(2_000 * 2 ** attempt, 60_000);
     let res: Response;
     try {
       const request = { ...rest, body: makeBody ? await makeBody() : undefined };
       res = slow ? await httpsFetch(url, request, signal) : await fetch(url, { ...request, signal });
+      if (res.ok) return await buffered(res);
     } catch (error) {
       if (signal.aborted) throw error;
       // fetch reports every network problem as "fetch failed"; the reason is in `cause`.
       const cause = (error as { cause?: { code?: string; message?: string } }).cause;
-      lastError = new Error(`${init.method ?? "GET"} ${url}: ${(error as Error).message}${cause ? ` (${cause.code ?? cause.message})` : ""}`);
-      await sleep(backoff, signal);
+      lastError = new Error(`${method} ${url}: ${(error as Error).message}${cause ? ` (${cause.code ?? cause.message})` : ""}`);
+      if (paid) throw lastError;
+      wait = backoff;
       continue;
     }
-    if (res.ok) return res;
     const text = await res.text().catch(() => "");
-    lastError = new HttpError(`${init.method ?? "GET"} ${url}: ${res.status} ${text.slice(0, 500)}`, res.status, text);
-    if (res.status === 429 || res.status >= 500) {
-      await sleep(retryAfterMs(res, backoff), signal);
+    lastError = new HttpError(`${method} ${url}: ${res.status} ${text.slice(0, 500)}`, res.status, text);
+    if (res.status === 429 || (res.status >= 500 && !paid)) {
+      wait = retryAfterMs(res, backoff);
       continue;
     }
     throw lastError;
   }
   throw lastError;
+}
+
+/**
+ * Deletes a job or file left on the provider's servers, ignoring failures. It has its own timeout,
+ * because the request's signal has already fired when a file timed out.
+ */
+export async function cleanUp(url: string, headers: Record<string, string>): Promise<void> {
+  await fetchWithRetry(url, { method: "DELETE", headers }, AbortSignal.timeout(60_000), 3).catch(() => {});
 }
 
 export async function fetchJson<T = any>(

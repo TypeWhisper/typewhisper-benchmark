@@ -1,4 +1,4 @@
-import { fetchJson, fetchWithRetry, poll, wavBlob, type CloudDiarizationEngine, type CloudFile, type LabelledWord } from "./common.js";
+import { cleanUp, fetchJson, poll, wavBlob, type CloudDiarizationEngine, type CloudFile, type LabelledWord } from "./common.js";
 
 const API = "https://api.soniox.com/v1";
 
@@ -56,7 +56,7 @@ export function sonioxEngine(model: string, pricePerHourUsd: number): CloudDiari
       try {
         const created = await fetchJson<{ id: string }>(
           `${API}/transcriptions`,
-          { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: () => JSON.stringify(sonioxBody(uploaded.id, file, model)) },
+          { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: () => JSON.stringify(sonioxBody(uploaded.id, file, model)), paid: true },
           signal
         );
         try {
@@ -71,10 +71,10 @@ export function sonioxEngine(model: string, pricePerHourUsd: number): CloudDiari
           );
           return await fetchJson(`${API}/transcriptions/${created.id}/transcript`, { headers: auth }, signal);
         } finally {
-          await fetchWithRetry(`${API}/transcriptions/${created.id}`, { method: "DELETE", headers: auth }, signal).catch(() => {});
+          await cleanUp(`${API}/transcriptions/${created.id}`, auth);
         }
       } finally {
-        await fetchWithRetry(`${API}/files/${uploaded.id}`, { method: "DELETE", headers: auth }, signal).catch(() => {});
+        await cleanUp(`${API}/files/${uploaded.id}`, auth);
       }
     },
     words: sonioxWords,

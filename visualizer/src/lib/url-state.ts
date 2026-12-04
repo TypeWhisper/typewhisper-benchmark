@@ -24,7 +24,7 @@
  *   group   suite | category   (breakdown in the compare view)              (default suite)
  *   dset    ami-array | ami-headset | synthetic   (view=diarization)       (default ami-array)
  *   dref    only-words | forced-alignment   (AMI reference, view=diarization) (default only-words)
- *   os      all | macos | windows | ios   (view=diarization)                (default all)
+ *   os      all | macos | windows | ios | cloud   (view=diarization)        (default all)
  *
  * Model ids are `<providerId>:<model>`, the same pair the runner writes into each result file
  * name (`<providerId>_<model>.json`). Unknown values fall back to defaults; unknown model ids

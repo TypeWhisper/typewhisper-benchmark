@@ -41,7 +41,7 @@ export function elevenLabsEngine(modelId: string, name: string, pricePerHourUsd:
       const audio = await wavBlob(file.path);
       return fetchJson(
         URL,
-        { method: "POST", headers: { "xi-api-key": key }, body: () => elevenLabsForm(audio, file.path.split("/").pop()!, file, modelId), slow: true },
+        { method: "POST", headers: { "xi-api-key": key }, body: () => elevenLabsForm(audio, file.path.split("/").pop()!, file, modelId), slow: true, paid: true },
         signal
       );
     },

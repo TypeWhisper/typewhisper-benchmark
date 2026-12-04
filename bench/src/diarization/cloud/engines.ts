@@ -2,7 +2,7 @@
  * The cloud APIs in the diarization benchmark: each provider's best generally available batch model
  * with speaker labels, at its pay-as-you-go list price with diarization, checked on 2026-12-04:
  *
- * - Deepgram Nova-3: $0.0043/min plus $0.0020/min for diarization.
+ * - Deepgram Nova-3: $0.0043/min plus $0.0020/min for diarization, with either diarizer.
  * - AssemblyAI stt-3-7 (Universal-3.5 Pro was deprecated on 2026-11-17): $0.21/h plus $0.02/h.
  * - Speechmatics Enhanced: $0.50/h, diarization included.
  * - Gladia Solaria-3: €0.16/h at up to 100 h a month, diarization included (about $0.19).
@@ -21,6 +21,8 @@ import { speechmaticsEngine } from "./speechmatics.js";
 
 export const CLOUD_DIARIZATION_ENGINES: CloudDiarizationEngine[] = [
   deepgramEngine("nova-3", 0.378),
+  // For comparison: the v1 diarizer, which `diarize=true` still selects.
+  deepgramEngine("nova-3", 0.378, "v1"),
   assemblyAIEngine(["assemblyai-stt-3-7"], "STT-3.7", 0.23),
   speechmaticsEngine("enhanced", 0.5),
   gladiaEngine("solaria-3", "Solaria-3", 0.19),

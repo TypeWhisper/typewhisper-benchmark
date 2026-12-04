@@ -49,6 +49,7 @@ export function fishAudioEngine(model: string, name: string, pricePerHourUsd: nu
           headers: { Authorization: `Bearer ${key}`, model },
           body: () => fishAudioForm(audio, file.path.split("/").pop()!, file),
           slow: true,
+          paid: true,
         },
         signal
       );

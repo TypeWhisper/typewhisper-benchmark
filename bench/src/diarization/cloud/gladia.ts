@@ -1,4 +1,4 @@
-import { fetchJson, fetchWithRetry, poll, wavBlob, type CloudDiarizationEngine, type CloudFile, type LabelledWord } from "./common.js";
+import { cleanUp, fetchJson, poll, wavBlob, type CloudDiarizationEngine, type CloudFile, type LabelledWord } from "./common.js";
 
 const API = "https://api.gladia.io/v2";
 
@@ -67,7 +67,7 @@ export function gladiaEngine(model: string, name: string, pricePerHourUsd: numbe
       );
       const created = await fetchJson<{ id: string }>(
         `${API}/pre-recorded`,
-        { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: () => JSON.stringify(gladiaBody(upload.audio_url, file, model)) },
+        { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: () => JSON.stringify(gladiaBody(upload.audio_url, file, model)), paid: true },
         signal
       );
       try {
@@ -81,7 +81,7 @@ export function gladiaEngine(model: string, name: string, pricePerHourUsd: numbe
           { firstMs: 3_000 }
         );
       } finally {
-        await fetchWithRetry(`${API}/pre-recorded/${created.id}`, { method: "DELETE", headers: auth }, signal).catch(() => {});
+        await cleanUp(`${API}/pre-recorded/${created.id}`, auth);
       }
     },
     words: gladiaWords,

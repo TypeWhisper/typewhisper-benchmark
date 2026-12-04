@@ -31,6 +31,8 @@ describe("cloud requests", () => {
     // The current diarizer; `diarize=true` would select v1, and both together are rejected.
     expect(deepgramQuery(en, "nova-3").get("diarize_model")).toBe("latest");
     expect(deepgramQuery(en, "nova-3").has("diarize")).toBe(false);
+    expect(deepgramQuery(en, "nova-3", "v1").get("diarize")).toBe("true");
+    expect(deepgramQuery(en, "nova-3", "v1").has("diarize_model")).toBe(false);
     expect(assemblyAIBody("u", en, ["m"])).toMatchObject({ language_code: "en", speaker_labels: true });
     expect(assemblyAIBody("u", mixed, ["m"])).toMatchObject({ language_detection: true });
     expect(speechmaticsConfig(mixed, "enhanced")).toMatchObject({ transcription_config: { language: "auto", diarization: "speaker" } });
