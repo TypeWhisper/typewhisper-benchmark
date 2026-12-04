@@ -195,6 +195,7 @@ const microsoftAi = (m: Pick<Entry, "name" | "short" | "languages" | "tw">): Ent
   deployment: "cloud",
   trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
   links: [{ label: "Docs", href: "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe" }],
+  pr: 39,
   ...m,
 });
 
