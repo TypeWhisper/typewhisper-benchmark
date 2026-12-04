@@ -307,7 +307,9 @@ export function DiarizationView() {
           </p>
           <p>
             Cloud APIs get the 16 kHz WAV with speaker labels turned on and no speaker count. Their turns join one speaker's consecutive words across pauses of up to 0.5 s.
-            They run the table microphone and the synthetic conversations, not the headset mix. Their speed runs from starting the upload to the result, and the price is the
+            An API gives each moment to one speaker and leaves out words it cannot make out: on the table microphone against the forced-alignment reference, 16 to 24% of the
+            speech counts as missed for the APIs and 5 to 14% for the local engines, which mark regions. Compare the APIs with the local engines by speaker confusion rather
+            than DER. They run the table microphone and the synthetic conversations, not the headset mix. Their speed runs from starting the upload to the result, and the price is the
             pay-as-you-go list price with speaker labels at the time of the run.
           </p>
           <p>

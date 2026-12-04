@@ -75,6 +75,10 @@ conversation).
 - **Responses:** every API response is kept gzipped in `bench/results/diarization-cloud/<engineId>/`
   (not committed: large, and the transcripts are the providers' output). A rerun reads them instead of
   paying again; `--offline` rebuilds the hypothesis files from them alone.
+- **Missed speech:** an API gives each moment to one speaker and leaves out words it cannot make out. On
+  the table microphone against the forced-alignment reference, 16 to 24% of the speech counts as missed
+  for the APIs and 5 to 14% for the local engines, which mark regions. Their DER says more about that than
+  about who spoke; compare them by speaker confusion.
 - **Speed** runs from starting the upload to the result, on a home connection; **price** is the
   pay-as-you-go list price per audio hour with speaker labels at the time of the run.
 

@@ -156,7 +156,9 @@ export async function fetchWithRetry(
       res = slow ? await httpsFetch(url, request, signal) : await fetch(url, { ...request, signal });
     } catch (error) {
       if (signal.aborted) throw error;
-      lastError = error;
+      // fetch reports every network problem as "fetch failed"; the reason is in `cause`.
+      const cause = (error as { cause?: { code?: string; message?: string } }).cause;
+      lastError = new Error(`${init.method ?? "GET"} ${url}: ${(error as Error).message}${cause ? ` (${cause.code ?? cause.message})` : ""}`);
       await sleep(backoff, signal);
       continue;
     }

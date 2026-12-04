@@ -34,7 +34,8 @@ export function sonioxEngine(model: string, pricePerHourUsd: number): CloudDiari
     model,
     keyEnv: "SONIOX_API_KEY",
     pricePerHourUsd,
-    concurrency: 4,
+    // With four uploads at once beside the other providers, Soniox dropped connections ("terminated").
+    concurrency: 2,
     settings: { model, enable_speaker_diarization: true, language_hints: "per file, de and en for de-en" },
     async request(file, key, signal) {
       const auth = { Authorization: `Bearer ${key}` };
