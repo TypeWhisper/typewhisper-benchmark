@@ -1279,7 +1279,7 @@ const ENTRIES: Record<string, Entry> = {
     tw: {
       status: "engine",
       plugin: "OpenRouter",
-      note: "fish-audio/transcribe-2-pro:free as the OpenRouter plugin calls it. The text starts with a speaker tag (<|speaker:0|>) and can hold cues such as [composed], which the plugin inserts as is. Free on OpenRouter.",
+      note: "fish-audio/transcribe-2-pro:free as the OpenRouter plugin calls it. Fish Audio's Pro models label speakers and audio events by design, so the text starts with a speaker tag (<|speaker:0|>) and can hold cues such as [composed]. The plugin inserts it as is. Free on OpenRouter.",
     },
     links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-2-pro:free" }, { label: "Model card", href: FISH_TRANSCRIBE_2 }],
   }),
@@ -1288,7 +1288,7 @@ const ENTRIES: Record<string, Entry> = {
     short: "Fish T2 Pro OR, no tags",
     family: "Transcribe 2",
     languages: "39 recommended languages",
-    tw: { status: "probe", note: "The same OpenRouter answers with speaker tags and bracketed cues removed, as a fixed plugin would insert them." },
+    tw: { status: "probe", note: "The same OpenRouter answers with speaker tags and bracketed cues removed, the plain text a dictation needs." },
     links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-2-pro:free" }, { label: "Model card", href: FISH_TRANSCRIBE_2 }],
   }),
   "openrouter:fish-audio-transcribe-1-pro": fishAudioOpenRouter({
@@ -1299,7 +1299,7 @@ const ENTRIES: Record<string, Entry> = {
     tw: {
       status: "engine",
       plugin: "OpenRouter",
-      note: "fish-audio/transcribe-1-pro as the OpenRouter plugin calls it; the plugin inserts the speaker tag and cues as is. $0.36 per audio hour.",
+      note: "fish-audio/transcribe-1-pro as the OpenRouter plugin calls it. The model labels speakers and audio events by design, and the plugin inserts the speaker tag and cues as is. $0.36 per audio hour.",
     },
     links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1-pro" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
   }),
