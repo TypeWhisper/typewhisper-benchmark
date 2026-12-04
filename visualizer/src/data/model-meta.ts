@@ -60,6 +60,7 @@ export const PROVIDERS: Record<string, ProviderInfo> = {
   crispasr: { name: "CrispASR", runtime: "CrispASR 0.8.24 (GGUF, Metal)", deployment: "local" },
   deepgram: { name: "Deepgram", runtime: "Deepgram API", deployment: "cloud" },
   elevenlabs: { name: "ElevenLabs", runtime: "ElevenLabs API", deployment: "cloud" },
+  "fish-audio": { name: "Fish Audio", runtime: "Fish Audio API", deployment: "cloud" },
   "gigaam-onnx": { name: "GigaAM", runtime: "ONNX Runtime 1.24.2 (CPU, uv worker)", deployment: "local" },
   fluidaudio: { name: "FluidAudio", runtime: "FluidAudio 0.17.5 (Core ML)", deployment: "local" },
   groq: { name: "Groq", runtime: "Groq API", deployment: "cloud" },
@@ -68,6 +69,7 @@ export const PROVIDERS: Record<string, ProviderInfo> = {
   "mlx-vlm": { name: "MLX-VLM", runtime: "mlx-vlm (MLX, Python)", deployment: "local" },
   needle: { name: "Cactus Needle", runtime: "Needle 3.2.8 (CPU)", deployment: "local" },
   openai: { name: "OpenAI", runtime: "OpenAI API", deployment: "cloud" },
+  openrouter: { name: "OpenRouter", runtime: "OpenRouter API", deployment: "cloud" },
   reson8: { name: "Reson8", runtime: "Reson8 API", deployment: "cloud" },
   "sherpa-onnx": { name: "sherpa-onnx", runtime: "sherpa-onnx (ONNX, CPU)", deployment: "local" },
   soniox: { name: "Soniox", runtime: "Soniox API (US region)", deployment: "cloud" },
@@ -206,6 +208,31 @@ const elevenlabs = (m: Pick<Entry, "name" | "short" | "tw" | "links">): Entry =>
   languages: "90+ languages",
   trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
   pr: 35,
+  ...m,
+});
+
+const FISH_TRANSCRIBE_2 = "https://docs.fish.audio/developer-guide/models-pricing/models/transcribe-2";
+const FISH_TRANSCRIBE_1 = "https://docs.fish.audio/developer-guide/models-pricing/models/legacy";
+
+/** Fish Audio's speech-to-text models through its own API, which no TypeWhisper plugin calls yet. */
+const fishAudio = (m: Pick<Entry, "name" | "short" | "family" | "languages" | "tw" | "links">): Entry => ({
+  org: "Fish Audio",
+  license: "Proprietary API",
+  runtime: "Fish Audio API",
+  deployment: "cloud",
+  trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
+  pr: 38,
+  ...m,
+});
+
+/** Fish Audio's models as TypeWhisper's OpenRouter plugin calls them. */
+const fishAudioOpenRouter = (m: Pick<Entry, "name" | "short" | "family" | "languages" | "tw" | "links">): Entry => ({
+  org: "Fish Audio",
+  license: "Proprietary API",
+  runtime: "OpenRouter API",
+  deployment: "cloud",
+  trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
+  pr: 38,
   ...m,
 });
 
@@ -440,6 +467,28 @@ const ENTRIES: Record<string, Entry> = {
       note: "Scribe v2's dictations in Auto mode, streamed while recorded (plugin 1.2.0 and later). $0.22 per audio hour.",
     },
     links: [{ label: "Realtime API", href: "https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime" }],
+  }),
+  "fish-audio:transcribe-2-pro": fishAudio({
+    name: "Transcribe 2 Pro (API)",
+    short: "Fish Transcribe 2 Pro",
+    family: "Transcribe 2",
+    languages: "39 recommended languages",
+    tw: {
+      status: "candidate",
+      note: "POST /v1/asr with the M4A upload of TypeWhisper's cloud plugins, the language as a hint, diarize=false and tag_audio_events=false. $0.06 per audio hour through December 31, 2026, then $0.16.",
+    },
+    links: [{ label: "Model card", href: FISH_TRANSCRIBE_2 }],
+  }),
+  "fish-audio:transcribe-stream-2": fishAudio({
+    name: "Transcribe Stream 2 (realtime)",
+    short: "Fish Transcribe Stream 2",
+    family: "Transcribe 2",
+    languages: "29 labeled languages",
+    tw: {
+      status: "candidate",
+      note: "The realtime WebSocket as a push-to-talk dictation: manual turn detection, drafts on, plain text, the language as a hint, 100 ms audio messages at recording pace, audio_done at the end. The latency is the wait after the audio ends. $0.12 per session hour through December 31, 2026, then $0.26.",
+    },
+    links: [{ label: "Realtime API", href: "https://docs.fish.audio/api-reference/endpoint/websocket/asr-realtime" }],
   }),
   "fluidaudio:bark-3.0-pro": {
     name: "Underdog Bark 3.0 Pro",
@@ -1222,6 +1271,58 @@ const ENTRIES: Record<string, Entry> = {
     languages: "About 100 languages",
     tw: { status: "engine", plugin: "OpenAI" },
   },
+  "openrouter:fish-audio-transcribe-2-pro-free": fishAudioOpenRouter({
+    name: "Transcribe 2 Pro, free (OpenRouter)",
+    short: "Fish T2 Pro (OpenRouter)",
+    family: "Transcribe 2",
+    languages: "39 recommended languages",
+    tw: {
+      status: "engine",
+      plugin: "OpenRouter",
+      note: "fish-audio/transcribe-2-pro:free as the OpenRouter plugin calls it. The text starts with a speaker tag (<|speaker:0|>) and can hold cues such as [composed], which the plugin inserts as is. Free on OpenRouter.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-2-pro:free" }, { label: "Model card", href: FISH_TRANSCRIBE_2 }],
+  }),
+  "openrouter:fish-audio-transcribe-2-pro-free-untagged": fishAudioOpenRouter({
+    name: "Transcribe 2 Pro, free (OpenRouter, tags removed)",
+    short: "Fish T2 Pro OR, no tags",
+    family: "Transcribe 2",
+    languages: "39 recommended languages",
+    tw: { status: "probe", note: "The same OpenRouter answers with speaker tags and bracketed cues removed, as a fixed plugin would insert them." },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-2-pro:free" }, { label: "Model card", href: FISH_TRANSCRIBE_2 }],
+  }),
+  "openrouter:fish-audio-transcribe-1-pro": fishAudioOpenRouter({
+    name: "Transcribe 1 Pro (OpenRouter)",
+    short: "Fish T1 Pro (OpenRouter)",
+    family: "Transcribe 1",
+    languages: "Language detected automatically",
+    tw: {
+      status: "engine",
+      plugin: "OpenRouter",
+      note: "fish-audio/transcribe-1-pro as the OpenRouter plugin calls it; the plugin inserts the speaker tag and cues as is. $0.36 per audio hour.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1-pro" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
+  }),
+  "openrouter:fish-audio-transcribe-1-pro-untagged": fishAudioOpenRouter({
+    name: "Transcribe 1 Pro (OpenRouter, tags removed)",
+    short: "Fish T1 Pro OR, no tags",
+    family: "Transcribe 1",
+    languages: "Language detected automatically",
+    tw: { status: "probe", note: "The same OpenRouter answers with speaker tags and bracketed cues removed." },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1-pro" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
+  }),
+  "openrouter:fish-audio-transcribe-1": fishAudioOpenRouter({
+    name: "Transcribe 1 (OpenRouter)",
+    short: "Fish T1 (OpenRouter)",
+    family: "Transcribe 1",
+    languages: "Language detected automatically",
+    tw: {
+      status: "engine",
+      plugin: "OpenRouter",
+      note: "fish-audio/transcribe-1 as the OpenRouter plugin calls it; no speaker tags. Deprecated by Fish Audio, retiring on December 31, 2026. $0.36 per audio hour.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
+  }),
   "zoom:zoom-scribe": zoom({
     name: "Zoom Scribe (language model)",
     short: "Zoom Scribe",
