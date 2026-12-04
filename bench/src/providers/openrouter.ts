@@ -32,7 +32,9 @@ interface OpenRouterModel {
   id: string;
   /**
    * Remove the `<|speaker:N|>` tags and the bracketed sound and emotion cues (`[laughter]`, `[composed]`) that Fish
-   * Audio's Pro models put into the text, which the plugin keeps.
+   * Audio's Pro models write by design, which the plugin keeps. Fish Audio's API turns them off with `diarize=false`
+   * and `tag_audio_events=false`, but OpenRouter does not pass these on (tested on 2026-12-04 with
+   * `transcribe-1-pro`, at the top level and under `provider.options`), so they can only be removed afterwards.
    */
   untagged?: boolean;
 }
