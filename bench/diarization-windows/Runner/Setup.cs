@@ -83,11 +83,13 @@ internal static class Setup
         Console.WriteLine($"Downloading {url}");
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         var part = target + ".part";
-        using (var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead))
+        // HttpClient.Timeout stops at the headers with ResponseHeadersRead; this one also bounds the body.
+        using var timeout = new CancellationTokenSource(http.Timeout);
+        using (var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token))
         {
             response.EnsureSuccessStatusCode();
             await using var file = File.Create(part);
-            await response.Content.CopyToAsync(file);
+            await response.Content.CopyToAsync(file, timeout.Token);
         }
 
         File.Move(part, target, overwrite: true);
