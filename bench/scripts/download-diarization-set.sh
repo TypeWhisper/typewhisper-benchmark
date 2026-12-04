@@ -36,11 +36,17 @@ for meeting in $MEETINGS; do
 done
 [ "$missing" = 0 ] || { echo "Some AMI downloads failed; run the script again to resume them." >&2; exit 1; }
 
+# Every synthetic file the manifest lists; the release zip is fetched when any of them is missing.
+synthetic_missing=0
+while read -r audio; do
+  [ -s "$ROOT/$audio" ] || synthetic_missing=1
+done < <(sed -n 's/.*"audio": "\(synthetic\/[^"]*\)".*/\1/p' bench/diarization/diarization-set.json)
+
 if [ "${1:-}" = "--build-synthetic" ]; then
   # Rebuilds the conversations from VoxPopuli instead of downloading them. Decoders differ
   # slightly between ffmpeg builds, so the checksums may not match the published files.
   bench/scripts/make-diarization-synthetic.py "$ROOT/synthetic"
-elif [ ! -s "$ROOT/synthetic/de-6sp-480s.wav" ]; then
+elif [ "$synthetic_missing" = 1 ]; then
   echo "Synthetic conversations"
   curl -fsSL --retry 5 -o "$ROOT/synthetic.zip" "$SET_URL"
   unzip -oq "$ROOT/synthetic.zip" -d "$ROOT/synthetic"

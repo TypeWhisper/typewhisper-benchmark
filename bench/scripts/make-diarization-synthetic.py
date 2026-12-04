@@ -26,6 +26,7 @@ import argparse
 import pathlib
 import random
 import subprocess
+import sys
 from collections import defaultdict
 
 import fsspec
@@ -94,6 +95,9 @@ def compose(pools: list[dict[str, list[bytes]]], speaker_count: int, target_seco
     while len(audio) < target_seconds * BYTES_PER_SECOND or order:
         options = [s for s in (order or chosen) if s != previous and queues[s]]
         if not options:
+            # Also reached when only the previous speaker is left in `order`, although other speakers
+            # still have audio; en-3sp-240s (70 s) and es-3sp-240s (74 s) end here. Kept as it is,
+            # because the default seed must reproduce the published diarization-v1 files; main() warns.
             break
         speaker = options[0] if order else rng.choice(options)
         if order:
@@ -108,6 +112,13 @@ def compose(pools: list[dict[str, list[bytes]]], speaker_count: int, target_seco
         audio += silence(rng.uniform(0.25, 0.7))
         previous = speaker
     return bytes(audio), turns
+
+
+def warn_if_short(name: str, pcm: bytes, target_seconds: float) -> None:
+    """The names carry the target length; the manifest records the real one."""
+    if len(pcm) < target_seconds * BYTES_PER_SECOND:
+        print(f"warning: {name} ends at {len(pcm) / BYTES_PER_SECOND:.0f} s, short of its {target_seconds} s target",
+              file=sys.stderr)
 
 
 def write(out: pathlib.Path, name: str, pcm: bytes, turns, mp3_dir: pathlib.Path | None) -> None:
@@ -149,11 +160,13 @@ def main() -> None:
         for speakers, seconds in DEFAULT_SPECS + EXTRA_SPECS.get(language, []):
             pcm, turns = compose([pool], speakers, seconds, rng)
             write(args.output, f"{language}-{speakers}sp-{seconds}s", pcm, turns, args.mp3_dir)
+            warn_if_short(f"{language}-{speakers}sp-{seconds}s", pcm, seconds)
 
     name, languages, seconds = MIXED
     if all(language in pools for language in languages):
         pcm, turns = compose([pools[language] for language in languages], len(languages), seconds, rng)
         write(args.output, f"{name}-{len(languages)}sp-{seconds}s", pcm, turns, args.mp3_dir)
+        warn_if_short(f"{name}-{len(languages)}sp-{seconds}s", pcm, seconds)
 
 
 if __name__ == "__main__":

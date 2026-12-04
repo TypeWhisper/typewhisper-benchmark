@@ -66,6 +66,7 @@ def main() -> int:
     args = parser.parse_args()
 
     data: Path = args.data_dir
+    data.mkdir(parents=True, exist_ok=True)
     audio = data / "audio"
     items = json.loads(args.manifest.read_text(encoding="utf-8"))["items"]
 

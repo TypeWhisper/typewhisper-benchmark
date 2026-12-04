@@ -65,7 +65,7 @@ internal static class FrameCompare
         foreach (var (reference, candidate) in pairs)
         {
             var files = new JsonArray();
-            long cells = 0, agreeing = 0, frames = 0, agreeingFrames = 0;
+            long cells = 0, agreeing = 0, frames = 0, agreeingFrames = 0, uneven = 0;
             double sumAbs = 0, maxAbs = 0;
             foreach (var item in items)
             {
@@ -100,6 +100,12 @@ internal static class FrameCompare
                     }
                 }
 
+                // The agreement covers only the frames both have, so different lengths are flagged below.
+                if (a.Length != b.Length)
+                {
+                    uneven++;
+                }
+
                 cells += n * 8L;
                 agreeing += fileAgree;
                 frames += n;
@@ -125,6 +131,7 @@ internal static class FrameCompare
                 ["reference"] = reference,
                 ["candidate"] = candidate,
                 ["frames"] = frames,
+                ["filesWithDifferentFrameCounts"] = uneven,
                 ["meanAbsDiff"] = sumAbs / Math.Max(1, cells),
                 ["maxAbsDiff"] = maxAbs,
                 ["cellAgreement"] = (double)agreeing / Math.Max(1, cells),
@@ -132,9 +139,17 @@ internal static class FrameCompare
                 ["files"] = files,
             });
             Console.WriteLine(Runner.Invariant($"{candidate} vs {reference}: {frames} frames, mean |Δp| {sumAbs / Math.Max(1, cells):E2}, max {maxAbs:F3}, cells agreeing {100.0 * agreeing / Math.Max(1, cells):F3} %, frames agreeing {100.0 * agreeingFrames / Math.Max(1, frames):F3} %"));
+            if (uneven > 0)
+            {
+                Console.WriteLine(Runner.Invariant($"  WARNING: {uneven} of {items.Count} files have different frame counts; only their common frames were compared"));
+            }
+
             foreach (var file in files)
             {
-                Console.WriteLine(Runner.Invariant($"  {file!["id"]}: frames agreeing {100 * file["frameAgreement"]!.GetValue<double>():F3} %, max |Δp| {file["maxAbsDiff"]!.GetValue<double>():F3}, speakers {file["referenceSpeakers"]} vs {file["candidateSpeakers"]}"));
+                var referenceFrames = file!["referenceFrames"]!.GetValue<int>();
+                var candidateFrames = file["candidateFrames"]!.GetValue<int>();
+                var lengths = referenceFrames == candidateFrames ? "" : Runner.Invariant($", FRAME COUNTS DIFFER: {referenceFrames} reference vs {candidateFrames} candidate");
+                Console.WriteLine(Runner.Invariant($"  {file["id"]}: frames agreeing {100 * file["frameAgreement"]!.GetValue<double>():F3} %, max |Δp| {file["maxAbsDiff"]!.GetValue<double>():F3}, speakers {file["referenceSpeakers"]} vs {file["candidateSpeakers"]}{lengths}"));
             }
         }
 

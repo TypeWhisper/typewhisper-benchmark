@@ -8,7 +8,7 @@
  */
 import { execFile } from "child_process";
 import { existsSync } from "fs";
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { mkdir, readFile, rename, writeFile } from "fs/promises";
 import { join } from "path";
 import { fileURLToPath } from "url";
 import { promisify } from "util";
@@ -128,12 +128,15 @@ export async function runMacDiarization(options: {
 
   for (const engine of engines) {
     const path = join(outDir, `${engine.engineId}.json`);
+    const runtime = WORKERS[engine.worker].runtime;
     const earlier = new Map<string, DiarizationHypothesisItem>();
     if (options.resume && existsSync(path)) {
       const file = JSON.parse(await readFile(path, "utf8")) as DiarizationHypothesisFile;
       if (file.machine.model !== machine.model || file.machine.chip !== machine.chip) {
         throw new Error(`${path} was measured on ${file.machine.model}; resume only on the same machine`);
       }
+      const conflict = resumeConflict(file, { setId: set.id, runtime, model: engine.model, settings: engine.settings });
+      if (conflict) throw new Error(`${path} ${conflict}; run without --resume to measure it again`);
       for (const item of file.items) if (!item.error) earlier.set(item.id, item);
     }
     const todo = items.filter((item) => !earlier.has(item.id));
@@ -162,31 +165,34 @@ export async function runMacDiarization(options: {
         if (res.error || !res.turns) {
           results.set(item.id, { id: item.id, turns: [], processingMs: 0, error: res.error ?? "no turns" });
           log(`  ${item.id}: ERROR ${res.error}`);
-          continue;
+        } else {
+          const turns = res.turns.map(([s, e, spk]) => [round(s), round(e), String(spk)] as [number, number, string]);
+          results.set(item.id, { id: item.id, turns, processingMs: round(res.durationMs ?? 0, 1) });
+          const speakers = new Set(turns.map((t) => t[2])).size;
+          log(`  ${item.id}: ${speakers}/${item.speakers} speakers, ${(item.seconds / ((res.durationMs ?? 1) / 1000)).toFixed(0)}x`);
         }
-        const turns = res.turns.map(([s, e, spk]) => [round(s), round(e), String(spk)] as [number, number, string]);
-        results.set(item.id, { id: item.id, turns, processingMs: round(res.durationMs ?? 0, 1) });
-        const speakers = new Set(turns.map((t) => t[2])).size;
-        log(`  ${item.id}: ${speakers}/${item.speakers} speakers, ${(item.seconds / ((res.durationMs ?? 1) / 1000)).toFixed(0)}x`);
-      }
 
-      const file: DiarizationHypothesisFile = {
-        schema: DIARIZATION_HYPOTHESIS_SCHEMA,
-        setId: set.id,
-        platform: "macos",
-        engineId: engine.engineId,
-        engineName: engine.engineName,
-        runtime: WORKERS[engine.worker].runtime,
-        model: engine.model,
-        shipped: engine.shipped,
-        settings: engine.settings,
-        machine,
-        measuredAt: new Date().toISOString(),
-        prepareMs: round(prepareMs, 1),
-        // Set order, so a resumed file reads the same as one from a single run.
-        items: set.items.filter((i) => results.has(i.id)).map((i) => results.get(i.id)!),
-      };
-      await writeFile(path, JSON.stringify(file) + "\n");
+        // Written after every file, so --resume keeps the finished files of an interrupted run.
+        const file: DiarizationHypothesisFile = {
+          schema: DIARIZATION_HYPOTHESIS_SCHEMA,
+          setId: set.id,
+          platform: "macos",
+          engineId: engine.engineId,
+          engineName: engine.engineName,
+          runtime,
+          model: engine.model,
+          shipped: engine.shipped,
+          settings: engine.settings,
+          machine,
+          measuredAt: new Date().toISOString(),
+          prepareMs: round(prepareMs, 1),
+          // Set order, so a resumed file reads the same as one from a single run.
+          items: set.items.filter((i) => results.has(i.id)).map((i) => results.get(i.id)!),
+        };
+        // Through a temporary file, so an interruption cannot leave a truncated hypothesis behind.
+        await writeFile(`${path}.tmp`, JSON.stringify(file) + "\n");
+        await rename(`${path}.tmp`, path);
+      }
       written.push(path);
       log(`${engine.engineId}: wrote ${path}`);
     } finally {
@@ -194,6 +200,26 @@ export async function runMacDiarization(options: {
     }
   }
   return written;
+}
+
+/**
+ * Why an earlier hypothesis file cannot be resumed with the current set and engine, or null when it can.
+ * The set id changes whenever the set does (its audio is checked against the manifest's checksums).
+ */
+export function resumeConflict(
+  file: Pick<DiarizationHypothesisFile, "setId" | "runtime" | "model" | "settings">,
+  current: Pick<DiarizationHypothesisFile, "setId" | "runtime" | "model" | "settings">
+): string | null {
+  if (file.setId !== current.setId) return `was measured on set ${file.setId}, not ${current.setId}`;
+  if (file.runtime !== current.runtime) return `was measured with ${file.runtime}, not ${current.runtime}`;
+  if (file.model !== current.model) return `was measured with model ${file.model}, not ${current.model}`;
+  const keys = new Set([...Object.keys(file.settings), ...Object.keys(current.settings)]);
+  for (const key of keys) {
+    if (file.settings[key] !== current.settings[key]) {
+      return `was measured with ${key}=${String(file.settings[key])}, not ${String(current.settings[key])}`;
+    }
+  }
+  return null;
 }
 
 function round(value: number, digits = 3): number {

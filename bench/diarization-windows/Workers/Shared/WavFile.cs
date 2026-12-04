@@ -34,7 +34,12 @@ internal static class WavFile
                     throw new InvalidDataException($"{path}: expected 16 kHz mono 16-bit PCM, got format {format}, {channels} ch, {rate} Hz, {bits} bit");
                 }
 
-                var count = Math.Min(size, bytes.Length - body) / 2;
+                if (size < 0 || size > bytes.Length - body)
+                {
+                    throw new InvalidDataException($"{path}: data chunk declares {size} bytes, the file has {bytes.Length - body}");
+                }
+
+                var count = size / 2;
                 var samples = new float[count];
                 for (var i = 0; i < count; i++)
                 {
