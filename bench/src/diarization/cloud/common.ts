@@ -3,6 +3,7 @@
  * speaker-labelled words into turns.
  */
 import { readFile } from "fs/promises";
+import { request as httpsRequest } from "https";
 
 /** One word (or token) of an API response with its speaker label. Times in seconds. */
 export interface LabelledWord {
@@ -105,21 +106,54 @@ function retryAfterMs(res: Response, fallbackMs: number): number {
 }
 
 /**
+ * A request over node:https. Node's fetch gives up when response headers take longer than five
+ * minutes, and synchronous APIs answer a 50-minute meeting only after it is transcribed.
+ */
+async function httpsFetch(url: string, init: RequestInit, signal: AbortSignal): Promise<Response> {
+  // Request serializes the body the way fetch would, multipart boundary included.
+  const req = new Request(url, { method: init.method, headers: init.headers, body: init.body });
+  const payload = Buffer.from(await req.arrayBuffer());
+  const headers: Record<string, string> = Object.fromEntries(req.headers);
+  if (payload.length) headers["content-length"] = String(payload.length);
+  return new Promise((resolve, reject) => {
+    const outgoing = httpsRequest(url, { method: req.method, headers, signal }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => chunks.push(chunk));
+      res.on("error", reject);
+      res.on("end", () => {
+        const status = res.statusCode ?? 500;
+        const responseHeaders = new Headers();
+        for (const [name, value] of Object.entries(res.headers)) {
+          if (value !== undefined) responseHeaders.set(name, Array.isArray(value) ? value.join(", ") : value);
+        }
+        const body = status === 204 || status === 304 ? null : Buffer.concat(chunks);
+        resolve(new Response(body, { status, headers: responseHeaders }));
+      });
+    });
+    outgoing.on("error", reject);
+    outgoing.end(payload);
+  });
+}
+
+/**
  * fetch with retries for rate limits (429), server errors (5xx) and dropped connections. Other
  * statuses throw an HttpError at once. `body` is a factory so a retried upload sends a fresh stream.
+ * `slow` sends over node:https for APIs that answer only after transcribing the whole file.
  */
 export async function fetchWithRetry(
   url: string,
-  init: Omit<RequestInit, "body" | "signal"> & { body?: () => BodyInit | Promise<BodyInit> },
+  init: Omit<RequestInit, "body" | "signal"> & { body?: () => BodyInit | Promise<BodyInit>; slow?: boolean },
   signal: AbortSignal,
   attempts = 6
 ): Promise<Response> {
   let lastError: unknown;
+  const { slow, body: makeBody, ...rest } = init;
   for (let attempt = 0; attempt < attempts; attempt++) {
     const backoff = Math.min(2_000 * 2 ** attempt, 60_000);
     let res: Response;
     try {
-      res = await fetch(url, { ...init, body: init.body ? await init.body() : undefined, signal });
+      const request = { ...rest, body: makeBody ? await makeBody() : undefined };
+      res = slow ? await httpsFetch(url, request, signal) : await fetch(url, { ...request, signal });
     } catch (error) {
       if (signal.aborted) throw error;
       lastError = error;

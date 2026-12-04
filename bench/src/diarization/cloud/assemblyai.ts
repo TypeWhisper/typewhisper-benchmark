@@ -30,7 +30,7 @@ export function assemblyAIWords(response: unknown): LabelledWord[] {
 
 export function assemblyAIEngine(speechModels: string[], name: string, pricePerHourUsd: number): CloudDiarizationEngine {
   return {
-    engineId: `assemblyai-${speechModels[0]}`,
+    engineId: speechModels[0].startsWith("assemblyai-") ? speechModels[0] : `assemblyai-${speechModels[0]}`,
     engineName: `AssemblyAI ${name}`,
     provider: "AssemblyAI",
     runtime: "AssemblyAI API (async, /v2/transcript)",

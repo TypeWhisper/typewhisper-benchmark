@@ -33,6 +33,8 @@ interface StoredResponse {
   requestedAt: string;
   /** From starting the upload to holding the final response. */
   processingMs: number;
+  /** The engine's settings when it was sent; a response to other settings is sent again. */
+  settings?: CloudDiarizationEngine["settings"];
   response: unknown;
 }
 
@@ -40,9 +42,11 @@ export function responsePath(engineId: string, itemId: string, root = CLOUD_RESP
   return join(root, engineId, `${itemId.replaceAll("/", "__")}.json.gz`);
 }
 
-async function readStored(path: string): Promise<StoredResponse | null> {
+/** The stored response for these settings, or null when there is none or it answered other settings. */
+async function readStored(path: string, engine: CloudDiarizationEngine): Promise<StoredResponse | null> {
   if (!existsSync(path)) return null;
-  return JSON.parse(gunzipSync(await readFile(path)).toString("utf8")) as StoredResponse;
+  const stored = JSON.parse(gunzipSync(await readFile(path)).toString("utf8")) as StoredResponse;
+  return JSON.stringify(stored.settings) === JSON.stringify(engine.settings) ? stored : null;
 }
 
 function cloudFile(item: DiarizationSetItem): CloudFile {
@@ -76,11 +80,14 @@ export function selectItems(items: DiarizationSetItem[], groups: DiarizationGrou
 export async function estimateCloudCost(options: { engines?: string[]; items?: string[]; groups?: DiarizationGroup[] }) {
   const set = await loadDiarizationSet();
   const items = selectItems(set.items, options.groups ?? CLOUD_DEFAULT_GROUPS, options.items);
-  return selectEngines(options.engines).map((engine) => {
-    const todo = items.filter((i) => !existsSync(responsePath(engine.engineId, i.id)));
+  const estimates = [];
+  for (const engine of selectEngines(options.engines)) {
+    const todo = [];
+    for (const item of items) if (!(await readStored(responsePath(engine.engineId, item.id), engine))) todo.push(item);
     const hours = todo.reduce((s, i) => s + i.seconds, 0) / 3600;
-    return { engineId: engine.engineId, files: todo.length, hours: round(hours, 2), usd: round(hours * engine.pricePerHourUsd, 2) };
-  });
+    estimates.push({ engineId: engine.engineId, files: todo.length, hours: round(hours, 2), usd: round(hours * engine.pricePerHourUsd, 2) });
+  }
+  return estimates;
 }
 
 export async function runCloudDiarization(options: {
@@ -145,7 +152,7 @@ export async function runCloudDiarization(options: {
       const worker = async () => {
         for (let item = queue.shift(); item; item = queue.shift()) {
           const stored = responsePath(engine.engineId, item.id);
-          let entry = await readStored(stored);
+          let entry = await readStored(stored, engine);
           if (!entry && options.offline) continue;
           if (!entry) {
             const controller = new AbortController();
@@ -159,6 +166,7 @@ export async function runCloudDiarization(options: {
                 itemId: item.id,
                 requestedAt: new Date().toISOString(),
                 processingMs: round(performance.now() - started, 1),
+                settings: engine.settings,
                 response,
               };
               await mkdir(dirname(stored), { recursive: true });

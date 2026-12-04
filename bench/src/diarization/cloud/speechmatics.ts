@@ -2,7 +2,11 @@ import { fetchJson, fetchWithRetry, poll, wavBlob, type CloudDiarizationEngine, 
 
 const API = "https://asr.api.speechmatics.com/v2";
 
-/** The job config: speaker diarization, the file's language or automatic language identification. */
+/**
+ * The job config: speaker diarization and the file's language. The mixed file uses language
+ * identification between German and English, allowed to go ahead when it is unsure (by default a
+ * job is rejected then).
+ */
 export function speechmaticsConfig(file: CloudFile, operatingPoint: string): Record<string, unknown> {
   return {
     type: "transcription",
@@ -11,6 +15,7 @@ export function speechmaticsConfig(file: CloudFile, operatingPoint: string): Rec
       operating_point: operatingPoint,
       diarization: "speaker",
     },
+    ...(file.language ? {} : { language_identification_config: { expected_languages: ["de", "en"], low_confidence_action: "allow" } }),
   };
 }
 
@@ -37,7 +42,7 @@ export function speechmaticsEngine(operatingPoint: string, pricePerHourUsd: numb
     keyEnv: "SPEECHMATICS_API_KEY",
     pricePerHourUsd,
     concurrency: 4,
-    settings: { operating_point: operatingPoint, diarization: "speaker", language: "per file, auto for de-en" },
+    settings: { operating_point: operatingPoint, diarization: "speaker", language: "per file, auto between de and en for de-en" },
     async request(file, key, signal) {
       const auth = { Authorization: `Bearer ${key}` };
       const audio = await wavBlob(file.path);

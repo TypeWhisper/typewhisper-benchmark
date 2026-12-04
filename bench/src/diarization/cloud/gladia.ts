@@ -2,12 +2,16 @@ import { fetchJson, fetchWithRetry, poll, wavBlob, type CloudDiarizationEngine, 
 
 const API = "https://api.gladia.io/v2";
 
-/** The pre-recorded request: diarization on, the file's language, code switching for the mixed file. */
-export function gladiaBody(audioUrl: string, file: CloudFile): Record<string, unknown> {
+/**
+ * The pre-recorded request: the model, diarization on and the file's language. Solaria-3 has no code
+ * switching, so the mixed file gets German and English as candidates and keeps the first it detects.
+ */
+export function gladiaBody(audioUrl: string, file: CloudFile, model: string): Record<string, unknown> {
   return {
     audio_url: audioUrl,
+    model,
     diarization: true,
-    language_config: file.language ? { languages: [file.language], code_switching: false } : { languages: ["de", "en"], code_switching: true },
+    language_config: { languages: file.language ? [file.language] : ["de", "en"], code_switching: false },
   };
 }
 
@@ -34,17 +38,17 @@ export function gladiaWords(response: unknown): LabelledWord[] {
     );
 }
 
-export function gladiaEngine(model: string, pricePerHourUsd: number): CloudDiarizationEngine {
+export function gladiaEngine(model: string, name: string, pricePerHourUsd: number): CloudDiarizationEngine {
   return {
     engineId: `gladia-${model}`,
-    engineName: `Gladia ${model[0].toUpperCase()}${model.slice(1)}`,
+    engineName: `Gladia ${name}`,
     provider: "Gladia",
     runtime: "Gladia API (pre-recorded, /v2/pre-recorded)",
     model,
     keyEnv: "GLADIA_API_KEY",
     pricePerHourUsd,
     concurrency: 3,
-    settings: { diarization: true, language: "per file, de and en with code switching for de-en" },
+    settings: { model, diarization: true, language: "per file, de and en as candidates for de-en" },
     async request(file, key, signal) {
       const auth = { "x-gladia-key": key };
       const audio = await wavBlob(file.path);
@@ -63,7 +67,7 @@ export function gladiaEngine(model: string, pricePerHourUsd: number): CloudDiari
       );
       const created = await fetchJson<{ id: string }>(
         `${API}/pre-recorded`,
-        { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: () => JSON.stringify(gladiaBody(upload.audio_url, file)) },
+        { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: () => JSON.stringify(gladiaBody(upload.audio_url, file, model)) },
         signal
       );
       try {

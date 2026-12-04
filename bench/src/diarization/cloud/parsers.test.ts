@@ -3,6 +3,7 @@ import { assemblyAIBody, assemblyAIWords } from "./assemblyai.js";
 import type { CloudFile } from "./common.js";
 import { deepgramQuery, deepgramWords } from "./deepgram.js";
 import { elevenLabsForm, elevenLabsWords } from "./elevenlabs.js";
+import { fishAudioForm, fishAudioWords } from "./fish-audio.js";
 import { gladiaBody, gladiaWords } from "./gladia.js";
 import { sonioxBody, sonioxWords } from "./soniox.js";
 import { speechmaticsConfig, speechmaticsWords } from "./speechmatics.js";
@@ -16,9 +17,10 @@ describe("cloud requests", () => {
       Object.fromEntries(deepgramQuery(en, "nova-3")),
       assemblyAIBody("u", en, ["universal-3-5-pro"]),
       speechmaticsConfig(en, "enhanced"),
-      gladiaBody("u", en),
+      gladiaBody("u", en, "solaria-3"),
       sonioxBody("f", en, "stt-async-v6"),
-      Object.fromEntries(elevenLabsForm(new Blob([]), "a.wav", en, "scribe_v2") as unknown as Iterable<[string, unknown]>),
+      Object.fromEntries(elevenLabsForm(new Blob([]), "a.wav", en, "scribe_v3") as unknown as Iterable<[string, unknown]>),
+      Object.fromEntries(fishAudioForm(new Blob([]), "a.wav", en) as unknown as Iterable<[string, unknown]>),
     ];
     for (const body of bodies) expect(JSON.stringify(body)).not.toMatch(/speakers_expected|num_speakers|max_speakers|min_speakers|speaker_count|diarization_config/);
   });
@@ -26,10 +28,17 @@ describe("cloud requests", () => {
   it("pass the file's language, or detection for the mixed file", () => {
     expect(deepgramQuery(en, "nova-3").get("language")).toBe("en");
     expect(deepgramQuery(mixed, "nova-3").get("language")).toBe("multi");
+    // The current diarizer; `diarize=true` would select v1, and both together are rejected.
+    expect(deepgramQuery(en, "nova-3").get("diarize_model")).toBe("latest");
+    expect(deepgramQuery(en, "nova-3").has("diarize")).toBe(false);
     expect(assemblyAIBody("u", en, ["m"])).toMatchObject({ language_code: "en", speaker_labels: true });
     expect(assemblyAIBody("u", mixed, ["m"])).toMatchObject({ language_detection: true });
     expect(speechmaticsConfig(mixed, "enhanced")).toMatchObject({ transcription_config: { language: "auto", diarization: "speaker" } });
-    expect(gladiaBody("u", mixed)).toMatchObject({ diarization: true, language_config: { code_switching: true } });
+    expect(speechmaticsConfig(mixed, "enhanced")).toMatchObject({ language_identification_config: { low_confidence_action: "allow" } });
+    expect(speechmaticsConfig(en, "enhanced")).not.toHaveProperty("language_identification_config");
+    expect(gladiaBody("u", mixed, "solaria-3")).toMatchObject({ model: "solaria-3", diarization: true, language_config: { languages: ["de", "en"] } });
+    const fish = fishAudioForm(new Blob([]), "a.wav", mixed);
+    expect([fish.get("diarize"), fish.get("ignore_timestamps"), fish.get("language")]).toEqual(["true", "false", null]);
     expect(sonioxBody("f", mixed, "m")).toMatchObject({ enable_speaker_diarization: true, language_hints: ["de", "en"] });
     const form = elevenLabsForm(new Blob([]), "a.wav", mixed, "scribe_v2");
     expect(form.get("diarize")).toBe("true");
@@ -39,8 +48,15 @@ describe("cloud requests", () => {
 
 describe("cloud response parsers", () => {
   it("Deepgram: words with numeric speakers in seconds", () => {
-    const response = { results: { channels: [{ alternatives: [{ words: [{ word: "hi", punctuated_word: "Hi", start: 0.5, end: 0.8, speaker: 1 }] }] }] } };
-    expect(deepgramWords(response)).toEqual([{ start: 0.5, end: 0.8, speaker: "1", text: "Hi" }]);
+    const results = { channels: [{ alternatives: [{ words: [{ word: "hi", punctuated_word: "Hi", start: 0.5, end: 0.8, speaker: 1 }] }] }] };
+    expect(deepgramWords({ metadata: { diarize_info: { arch: "v2" } }, results })).toEqual([{ start: 0.5, end: 0.8, speaker: "1", text: "Hi" }]);
+    expect(() => deepgramWords({ metadata: {}, results })).toThrow(/diarizer did not run/);
+  });
+
+  it("Fish Audio: speaker turns in seconds", () => {
+    const response = { segments: [{ text: "Hi", start: 0.5, end: 0.8 }], speaker_turns: [{ speaker: "speaker:0", text: "Hi.", start: 0.5, end: 0.8 }] };
+    expect(fishAudioWords(response)).toEqual([{ start: 0.5, end: 0.8, speaker: "speaker:0", text: "Hi." }]);
+    expect(() => fishAudioWords({ text: "<|speaker:0|> Hi" })).toThrow();
   });
 
   it("AssemblyAI: milliseconds to seconds", () => {
