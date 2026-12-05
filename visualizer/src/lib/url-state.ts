@@ -24,7 +24,7 @@
  *   group   suite | category   (breakdown in the compare view)              (default suite)
  *   dset    ami-array | ami-headset | synthetic   (view=diarization)       (default ami-array)
  *   dref    only-words | forced-alignment   (AMI reference, view=diarization) (default only-words)
- *   os      all | macos | windows | ios   (view=diarization)                (default all)
+ *   os      all | macos | windows | ios | cloud   (view=diarization)        (default all)
  *
  * Model ids are `<providerId>:<model>`, the same pair the runner writes into each result file
  * name (`<providerId>_<model>.json`). Unknown values fall back to defaults; unknown model ids
@@ -41,7 +41,7 @@ export const GROUPS = ["suite", "category"] as const;
 export const DIRS = ["asc", "desc"] as const;
 export const DIARIZATION_SETS = ["ami-array", "ami-headset", "synthetic"] as const;
 export const DIARIZATION_REFS = ["only-words", "forced-alignment"] as const;
-export const PLATFORMS = ["all", "macos", "windows", "ios"] as const;
+export const PLATFORMS = ["all", "macos", "windows", "ios", "cloud"] as const;
 
 export const MAX_COMPARE = 6;
 

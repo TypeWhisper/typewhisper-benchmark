@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { DATA_BASE, type Loadable } from "./load";
 
 /** Mirrors bench/src/diarization/types.ts, as build-data.mjs keeps it. */
-export type DiarizationPlatform = "macos" | "windows" | "ios";
+export type DiarizationPlatform = "macos" | "windows" | "ios" | "cloud";
 export type DiarizationGroup = "ami-array" | "ami-headset" | "synthetic";
 export type DiarizationReferenceId = "only-words" | "forced-alignment" | "exact";
 
@@ -26,6 +26,8 @@ export interface DiarizationGroupSummary {
   scores: Partial<Record<DiarizationReferenceId, DiarizationScores>>;
   speakerCountAccuracy: number;
   speedFactor: number;
+  /** List price per audio hour (cloud APIs). */
+  costPerAudioHourUsd?: number;
 }
 
 export interface DiarizationItem {
@@ -53,7 +55,8 @@ export interface DiarizationEntry {
   measuredAt: string;
   prepareMs: number;
   setId: string;
-  summary: Record<DiarizationGroup, DiarizationGroupSummary>;
+  /** Only the groups the engine ran; the cloud APIs skip the headset mix. */
+  summary: Partial<Record<DiarizationGroup, DiarizationGroupSummary>>;
   items: DiarizationItem[];
 }
 
@@ -63,7 +66,7 @@ export interface DiarizationData {
   reports: DiarizationEntry[];
 }
 
-export const PLATFORM_NAMES: Record<DiarizationPlatform, string> = { macos: "macOS", windows: "Windows", ios: "iOS" };
+export const PLATFORM_NAMES: Record<DiarizationPlatform, string> = { macos: "macOS", windows: "Windows", ios: "iOS", cloud: "Cloud API" };
 
 export const GROUP_INFO: Record<DiarizationGroup, { name: string; short: string; about: string }> = {
   "ami-array": {
@@ -133,7 +136,7 @@ export function referenceFor(group: DiarizationGroup, amiReference: DiarizationR
 export function rankEntries(entries: DiarizationEntry[], group: DiarizationGroup, reference: DiarizationReferenceId) {
   return entries
     .filter((entry) => entry.summary[group]?.files && entry.summary[group].scores[reference])
-    .sort((a, b) => a.summary[group].scores[reference]!.collar0.der - b.summary[group].scores[reference]!.collar0.der);
+    .sort((a, b) => a.summary[group]!.scores[reference]!.collar0.der - b.summary[group]!.scores[reference]!.collar0.der);
 }
 
 export function share(part: number, total: number): number | null {

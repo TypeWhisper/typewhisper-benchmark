@@ -9,8 +9,9 @@ export const DIARIZATION_SET_SCHEMA = 1;
 export const DIARIZATION_HYPOTHESIS_SCHEMA = 1;
 export const DIARIZATION_REPORT_SCHEMA = 1;
 
-export type DiarizationPlatform = "macos" | "windows" | "ios";
-export const DIARIZATION_PLATFORMS: DiarizationPlatform[] = ["macos", "windows", "ios"];
+/** `cloud`: a speech-to-text API with speaker labels, called from the Mac; its turns come from labelled words. */
+export type DiarizationPlatform = "macos" | "windows" | "ios" | "cloud";
+export const DIARIZATION_PLATFORMS: DiarizationPlatform[] = ["macos", "windows", "ios", "cloud"];
 
 /** `ami-array`: the far-field table microphone; `ami-headset`: mixed close-talk headsets. */
 export type DiarizationGroup = "ami-array" | "ami-headset" | "synthetic";
@@ -75,6 +76,8 @@ export interface DiarizationHypothesisItem {
   peakMemoryMb?: number;
   /** Set instead of turns when the file failed. */
   error?: string;
+  /** What the file cost at the provider's list price (cloud APIs). */
+  costUsd?: number;
 }
 
 /** What a platform hands over: one engine configuration over the whole set. */
@@ -98,6 +101,11 @@ export interface DiarizationHypothesisFile {
   measuredAt: string;
   /** Model load (and compile) time before the first file, without downloads. */
   prepareMs: number;
+  /**
+   * The groups this file covers; items of other groups are neither required nor scored. Omitted means
+   * all groups. Cloud APIs run a subset because every hour of audio costs money.
+   */
+  groups?: DiarizationGroup[];
   items: DiarizationHypothesisItem[];
 }
 
@@ -121,6 +129,7 @@ export interface DiarizationItemReport {
   /** Reference speakers counted in the primary reference. */
   speakers: { reference: number; found: number };
   scores: Partial<Record<DiarizationReferenceId, DiarizationScores>>;
+  costUsd?: number;
   error?: string;
 }
 
@@ -134,6 +143,8 @@ export interface DiarizationGroupSummary {
   speakerCountAccuracy: number;
   /** Audio seconds per second of processing. */
   speedFactor: number;
+  /** List price per audio hour over the group's files, when the files carry a cost (cloud APIs). */
+  costPerAudioHourUsd?: number;
 }
 
 export interface DiarizationReport {
@@ -150,6 +161,7 @@ export interface DiarizationReport {
   measuredAt: string;
   prepareMs: number;
   scoring: { overlap: "included"; collars: [0, 0.25]; references: DiarizationReferenceId[] };
-  summary: Record<DiarizationGroup, DiarizationGroupSummary>;
+  /** Only the groups the hypothesis file covers. */
+  summary: Partial<Record<DiarizationGroup, DiarizationGroupSummary>>;
   items: DiarizationItemReport[];
 }

@@ -448,7 +448,7 @@ export function buildDiarization(diarizationDir) {
   if (diarizationDir && existsSync(diarizationDir)) {
     for (const platform of readdirSync(diarizationDir).sort()) {
       const dir = join(diarizationDir, platform);
-      if (!existsSync(dir) || !platform.match(/^(macos|windows|ios)$/)) continue;
+      if (!existsSync(dir) || !platform.match(/^(macos|windows|ios|cloud)$/)) continue;
       for (const file of readdirSync(dir).filter((name) => name.endsWith(".json")).sort()) {
         let report;
         try {
