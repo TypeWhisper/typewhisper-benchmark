@@ -35,6 +35,8 @@ interface StoredResponse {
   processingMs: number;
   /** The engine's settings when it was sent; a response to other settings is sent again. */
   settings?: CloudDiarizationEngine["settings"];
+  /** The checksum of the audio that was sent; a response to other audio is sent again. */
+  audioSha256?: string;
   response: unknown;
 }
 
@@ -43,10 +45,11 @@ export function responsePath(engineId: string, itemId: string, root = CLOUD_RESP
 }
 
 /**
- * The stored response for these settings, or null when there is none, it answered other settings, or
- * it cannot be read.
+ * The stored response for these settings and this audio, or null when there is none, it answered
+ * other settings or other audio, or it cannot be read.
  */
-async function readStored(path: string, engine: CloudDiarizationEngine): Promise<StoredResponse | null> {
+async function readStored(engine: CloudDiarizationEngine, item: DiarizationSetItem): Promise<StoredResponse | null> {
+  const path = responsePath(engine.engineId, item.id);
   if (!existsSync(path)) return null;
   let stored: StoredResponse;
   try {
@@ -55,6 +58,7 @@ async function readStored(path: string, engine: CloudDiarizationEngine): Promise
     // Writes go through a temporary file, so this is damage from elsewhere; sending again replaces it.
     return null;
   }
+  if (stored.audioSha256 !== item.sha256) return null;
   return JSON.stringify(stored.settings) === JSON.stringify(engine.settings) ? stored : null;
 }
 
@@ -105,7 +109,7 @@ export async function estimateCloudCost(options: { engines?: string[]; items?: s
   const estimates = [];
   for (const engine of selectEngines(options.engines)) {
     const todo = [];
-    for (const item of items) if (!(await readStored(responsePath(engine.engineId, item.id), engine))) todo.push(item);
+    for (const item of items) if (!(await readStored(engine, item))) todo.push(item);
     const hours = todo.reduce((s, i) => s + i.seconds, 0) / 3600;
     estimates.push({ engineId: engine.engineId, files: todo.length, hours: round(hours, 2), usd: round(hours * engine.pricePerHourUsd, 2) });
   }
@@ -143,7 +147,7 @@ export async function runCloudDiarization(options: {
     const missing: string[] = [];
     for (const engine of engines) {
       for (const item of items) {
-        const entry = await readStored(responsePath(engine.engineId, item.id), engine);
+        const entry = await readStored(engine, item);
         if (entry) offlineEntries.set(`${engine.engineId} ${item.id}`, entry);
         else missing.push(`${engine.engineId} ${item.id}`);
       }
@@ -188,7 +192,7 @@ export async function runCloudDiarization(options: {
       const worker = async () => {
         for (let item = queue.shift(); item; item = queue.shift()) {
           const stored = responsePath(engine.engineId, item.id);
-          let entry = options.offline ? offlineEntries.get(`${engine.engineId} ${item.id}`)! : await readStored(stored, engine);
+          let entry = options.offline ? offlineEntries.get(`${engine.engineId} ${item.id}`)! : await readStored(engine, item);
           if (!entry) {
             const controller = new AbortController();
             // Upload, queue and processing of a 50-minute meeting; generous so slow queues are not failures.
@@ -202,9 +206,9 @@ export async function runCloudDiarization(options: {
                 requestedAt: new Date().toISOString(),
                 processingMs: round(performance.now() - started, 1),
                 settings: engine.settings,
+                audioSha256: item.sha256,
                 response,
               };
-              await writeStored(stored, entry);
             } catch (error) {
               const message = error instanceof Error ? error.message : String(error);
               results.set(item.id, { id: item.id, turns: [], processingMs: 0, error: message.slice(0, 500) });
@@ -214,6 +218,10 @@ export async function runCloudDiarization(options: {
             } finally {
               clearTimeout(timer);
             }
+            // A paid response is used even when it cannot be stored; only the next run pays again.
+            await writeStored(stored, entry).catch((error) => {
+              log(`  ${engine.engineId} ${item.id}: response not stored: ${error instanceof Error ? error.message : String(error)}`);
+            });
           }
           let turns: [number, number, string][];
           try {

@@ -76,7 +76,8 @@ conversation).
   splits at 0.2 s, only_words rarely below 1 s); speaker confusion barely depends on it.
 - **Responses:** every API response is kept gzipped in `bench/results/diarization-cloud/<engineId>/`
   (not committed: large, and the transcripts are the providers' output). A rerun reads them instead of
-  paying again; `--offline` rebuilds the hypothesis files from them alone. A request that starts a
+  paying again, as long as the engine settings and the audio checksum match; `--offline` rebuilds the
+  hypothesis files from them alone. A request that starts a
   billed job is sent again after a rate limit (429), not after a dropped connection or a server error,
   because the job may already be running; that file fails, and the next run sends it.
 - **Missed speech:** an API gives each moment to one speaker and leaves out words it cannot make out. On
