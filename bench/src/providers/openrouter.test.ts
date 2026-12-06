@@ -1,342 +1,166 @@
+import { mkdtemp, rm, writeFile } from "fs/promises";
+import { tmpdir } from "os";
+import { join } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RequestSpacer } from "./cohere.js";
-import {
-  chatText,
-  createChatBody,
-  createTranscriptionForm,
-  excerpt,
-  isDailyLimit,
-  isDataPolicyError,
-  MAX_CONSECUTIVE_FAILURES,
-  modelKey,
-  OPENROUTER_MODELS,
-  OpenRouterHalt,
-  OpenRouterProvider,
-  resolveModel,
-  RETRIES,
-  retryDelayMs,
-  TRANSCRIBE_PROMPT,
-  type OpenRouterModel,
-} from "./openrouter.js";
+import type { AudioInput } from "../types.js";
+import { createRequestBody, OPENROUTER_MODELS, OpenRouterProvider, rateLimit, removeTags, shouldRetryWithWav } from "./openrouter.js";
+import { FREE_MODELS, OpenRouterFreeTier } from "./openrouter-free.js";
 
-vi.mock("./cohere.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./cohere.js")>()),
-  encodeWav: async () => Buffer.from([1, 2, 3]),
-}));
-
-const CATALOG: Record<string, OpenRouterModel> = {
-  "acme-asr-free": { id: "acme/asr:free", kind: "transcription", languages: ["en", "de"] },
-  "acme-omni-free": { id: "acme/omni:free", kind: "audio-llm", languages: ["en"] },
-  "acme-paid": { id: "acme/paid", kind: "transcription", languages: ["en"] },
-};
-
-const audio = { filePath: "clip.wav", format: "wav" as const, sampleRate: 16_000, durationSeconds: 3, language: "en" };
-
-const json = (value: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(value), { status, headers });
-const answer = (text: string) => json({ choices: [{ message: { content: text } }] });
-const quota = (remaining: number) => json({ data: { free_model_daily_requests: { used: 0, limit: 1000, remaining } } });
-
-type Init = RequestInit & { headers: Record<string, string> };
-const keyOf = (init: Init) => init.headers.Authorization.replace("Bearer ", "");
-
-/**
- * A fetch that answers `/key` with `remaining` (a number, or one per key) and model requests from `responses` in
- * turn (the last repeats), each called with the key it was sent with.
- */
-function stubFetch(
-  responses: Array<(key: string) => Response | Promise<Response>>,
-  remaining: number | Record<string, number> = 900
-) {
-  let next = 0;
-  const fetch = vi.fn(async (url: string, init: Init) => {
-    if (url.endsWith("/key")) return quota(typeof remaining === "number" ? remaining : remaining[keyOf(init)]);
-    const respond = responses[Math.min(next++, responses.length - 1)];
-    return respond(keyOf(init));
-  });
-  vi.stubGlobal("fetch", fetch);
-  const calls = () => fetch.mock.calls.filter(([url]) => !String(url).endsWith("/key"));
-  return { fetch, calls };
-}
-
-/** A provider with its own unthrottled pace, so tests do not wait on the shared one. */
-const provider = () => new OpenRouterProvider(CATALOG, new RequestSpacer(1e9));
+vi.mock("./assemblyai.js", () => ({ encodeUpload: async () => Buffer.from([1, 2, 3]) }));
 
 describe("OpenRouterProvider", () => {
-  beforeEach(() => {
-    vi.stubEnv("OPENROUTER_API_KEY", "test-key");
-    vi.spyOn(console, "log").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-  });
-
-  it("is a cloud provider that needs OPENROUTER_API_KEY", async () => {
-    const p = new OpenRouterProvider();
-    expect(p.id).toBe("openrouter");
-    expect(p.type).toBe("cloud");
-    expect(p.models).toEqual(Object.keys(OPENROUTER_MODELS));
-    expect(await p.isAvailable()).toBe(true);
-    vi.stubEnv("OPENROUTER_API_KEY", "");
-    expect(await p.isAvailable()).toBe(false);
-  });
-
-  it("runs every model under its id with / and : replaced, and only free variants", () => {
-    for (const [key, entry] of Object.entries(OPENROUTER_MODELS)) {
-      expect(modelKey(entry.id)).toBe(key);
-      expect(entry.id.endsWith(":free")).toBe(true);
-    }
-    expect(resolveModel("acme-asr-free", CATALOG).id).toBe("acme/asr:free");
-    expect(() => resolveModel("acme-paid", CATALOG)).toThrow(/not a free variant/);
-    expect(() => resolveModel("unknown", CATALOG)).toThrow(/Unknown OpenRouter model/);
-  });
-
-  it("runs only the languages of each model's card", () => {
-    const p = provider();
-    expect(p.supportsLanguage("acme-asr-free", "de")).toBe(true);
-    expect(p.supportsLanguage("acme-omni-free", "de")).toBe(false);
-    expect(p.supportsLanguage("acme-omni-free", "en")).toBe(true);
-    expect(p.supportsLanguage("unknown", "en")).toBe(false);
-    const nemotron = "nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free";
-    expect(new OpenRouterProvider().supportsLanguage(nemotron, "en")).toBe(true);
-    expect(new OpenRouterProvider().supportsLanguage(nemotron, "de")).toBe(false);
-  });
-
-  it("sends audio LLMs the clip as input_audio with reasoning off", () => {
-    const body = JSON.parse(createChatBody(new Uint8Array([1, 2, 3]), "acme/omni:free"));
-    expect(body.model).toBe("acme/omni:free");
-    expect(body.reasoning).toEqual({ enabled: false });
-    expect(body.temperature).toBe(0);
-    expect(body.messages[0].content).toEqual([
-      { type: "input_audio", input_audio: { data: "AQID", format: "wav" } },
-      { type: "text", text: TRANSCRIBE_PROMPT },
+  it("has Fish Audio's models, each Pro model with an untagged twin", () => {
+    const provider = new OpenRouterProvider();
+    expect(provider.id).toBe("openrouter");
+    expect(provider.type).toBe("cloud");
+    expect(provider.models).toEqual([
+      "fish-audio-transcribe-2-pro-free",
+      "fish-audio-transcribe-2-pro-free-untagged",
+      "fish-audio-transcribe-1-pro",
+      "fish-audio-transcribe-1-pro-untagged",
+      "fish-audio-transcribe-1",
+      ...Object.keys(FREE_MODELS),
     ]);
+    expect(OPENROUTER_MODELS["fish-audio-transcribe-2-pro-free-untagged"].id).toBe("fish-audio/transcribe-2-pro:free");
+    expect(provider.supportsLanguage("fish-audio-transcribe-1", "auto")).toBe(true);
+    expect(provider.supportsLanguage("fish-audio-transcribe-1", "xx")).toBe(false);
   });
 
-  it("sends the transcription endpoint model, file and the language if set", async () => {
-    const form = createTranscriptionForm(new Uint8Array([1, 2, 3]), "acme/asr:free", "de");
-    expect(form.get("model")).toBe("acme/asr:free");
-    expect(form.get("language")).toBe("de");
-    const file = form.get("file") as File;
-    expect(file.name).toBe("audio.wav");
-    expect([...new Uint8Array(await file.arrayBuffer())]).toEqual([1, 2, 3]);
-    expect(createTranscriptionForm(new Uint8Array([1]), "acme/asr:free", "auto").has("language")).toBe(false);
+  it("hands the free-tier models to OpenRouterFreeTier", async () => {
+    const freeTier = new OpenRouterFreeTier();
+    const transcribe = vi.spyOn(freeTier, "transcribe").mockResolvedValue({ text: "hi", durationMs: 1, cost: 0, model: "m" });
+    const provider = new OpenRouterProvider(undefined, freeTier);
+    const model = Object.keys(FREE_MODELS)[0];
+    for (const key of Object.keys(FREE_MODELS)) expect(OPENROUTER_MODELS[key]).toBeUndefined();
+    expect(provider.supportsLanguage(model, "en")).toBe(freeTier.supportsLanguage(model, "en"));
+    const audio: AudioInput = { filePath: "clip.wav", format: "wav", sampleRate: 16_000, durationSeconds: 1, language: "en" };
+    expect((await provider.transcribe(audio, model)).text).toBe("hi");
+    expect(transcribe).toHaveBeenCalledWith(audio, model, undefined);
   });
 
-  it("scores only the answer, not a reasoning block", () => {
-    expect(chatText({ choices: [{ message: { content: " Hello there. ", reasoning: "The audio says hello." } }] })).toBe(
-      "Hello there."
-    );
-    expect(chatText({ choices: [{ message: { content: "<think>hm</think>\nHello." } }] })).toBe("Hello.");
-    expect(chatText({ choices: [{ message: { content: [{ type: "text", text: "Hi." }] } }] })).toBe("Hi.");
-    expect(chatText({ choices: [{ message: { content: null } }] })).toBe("");
-    expect(() => chatText({ choices: [] })).toThrow(/without a message/);
+  it("builds the plugin's JSON request", () => {
+    const body = JSON.parse(createRequestBody(new Uint8Array([1, 2, 3]), "m4a", "fish-audio/transcribe-1", "de"));
+    expect(body).toEqual({ model: "fish-audio/transcribe-1", input_audio: { data: "AQID", format: "m4a" }, language: "de" });
+    expect(JSON.parse(createRequestBody(new Uint8Array([1]), "wav", "fish-audio/transcribe-1", "auto"))).not.toHaveProperty("language");
   });
 
-  it("tells the daily quota and data-policy refusals from the per-minute limit", () => {
-    expect(isDailyLimit('{"error":{"message":"Rate limit exceeded: free-models-per-day"}}')).toBe(true);
-    expect(isDailyLimit('{"error":{"message":"Rate limit exceeded: free-models-per-min"}}')).toBe(false);
-    expect(isDataPolicyError('{"error":{"message":"No endpoints found matching your data policy"}}')).toBe(true);
+  it("removes speaker tags and cues, and nothing else", () => {
+    expect(removeTags("<|speaker:0|> [composed] Please call me back at 3:30.")).toBe("Please call me back at 3:30.");
+    expect(removeTags("<|speaker:0|>Hallo. <|speaker:1|> Wie geht's? ［笑］【开心】")).toBe("Hallo. Wie geht's?");
+    expect(removeTags("x > 3 and y < 4")).toBe("x > 3 and y < 4");
   });
 
-  it("backs off 10 s doubling to 5 min, or until the reset", () => {
-    expect([1, 2, 3, 4, 5, 6].map((attempt) => retryDelayMs(attempt))).toEqual([10_000, 20_000, 40_000, 80_000, 160_000, 300_000]);
-    expect(retryDelayMs(1, 61_000, 1_000)).toBe(61_000);
+  it("sends WAV again only when the provider refuses the M4A", () => {
+    expect(shouldRetryWithWav(415, "")).toBe(true);
+    expect(shouldRetryWithWav(400, '{"error":{"message":"Provider returned 400"}}')).toBe(true);
+    expect(shouldRetryWithWav(400, '{"error":{"message":"language is invalid"}}')).toBe(false);
+    expect(shouldRetryWithWav(429, "Provider returned 400")).toBe(false);
   });
 
-  it("posts audio LLM clips to chat completions and returns the content at no cost", async () => {
-    const { calls } = stubFetch([() => answer("Hello.")]);
-    const result = await provider().transcribe(audio, "acme-omni-free");
-    expect(result).toMatchObject({ text: "Hello.", cost: 0, model: "acme-omni-free" });
-    const [url, init] = calls()[0] as unknown as [string, RequestInit & { headers: Record<string, string> }];
-    expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
-    expect(init.headers.Authorization).toBe("Bearer test-key");
-    expect(JSON.parse(init.body as string).model).toBe("acme/omni:free");
+  it("waits for the per-minute limit's reset and stops at the daily limit", () => {
+    const body = (kind: string, reset: number) =>
+      JSON.stringify({ error: { message: `Rate limit exceeded: ${kind}. `, code: 429, metadata: { headers: { "X-RateLimit-Reset": String(reset) } } } });
+    expect(rateLimit(body("free-models-per-min", 61_000), 50_000)).toEqual({ daily: false, waitMs: 11_500 });
+    expect(rateLimit(body("free-models-per-min", 40_000), 50_000)).toEqual({ daily: false, waitMs: 1_000 });
+    expect(rateLimit(body("free-models-per-day-high-balance", 99_000), 50_000).daily).toBe(true);
+    expect(rateLimit("Too Many Requests")).toEqual({ daily: false, waitMs: undefined });
   });
 
-  it("posts transcription models to the transcription endpoint", async () => {
-    const { calls } = stubFetch([() => json({ text: " Hallo. " })]);
-    const result = await provider().transcribe({ ...audio, language: "de" }, "acme-asr-free");
-    expect(result.text).toBe("Hallo.");
-    expect(calls()[0][0]).toBe("https://openrouter.ai/api/v1/audio/transcriptions");
-    expect(((calls()[0] as unknown[])[1] as RequestInit & { body: FormData }).body.get("language")).toBe("de");
-  });
+  describe("requests", () => {
+    let dir: string;
+    let audio: AudioInput;
+    let fetchMock: ReturnType<typeof vi.fn>;
+    const ok = (text: string) => new Response(JSON.stringify({ text, usage: { seconds: 2, cost: 0.0002 } }), { status: 200 });
 
-  it("never sends a model that is not free", async () => {
-    const { fetch } = stubFetch([() => answer("Hello.")]);
-    await expect(provider().transcribe(audio, "acme-paid")).rejects.toThrow(/not a free variant/);
-    expect(fetch).not.toHaveBeenCalled();
-  });
+    beforeEach(async () => {
+      dir = await mkdtemp(join(tmpdir(), "openrouter-test-"));
+      await writeFile(join(dir, "clip.wav"), Buffer.from([7, 8, 9]));
+      audio = { filePath: join(dir, "clip.wav"), format: "wav", sampleRate: 16_000, durationSeconds: 2, language: "de" };
+      process.env.OPENROUTER_API_KEY = "test";
+      fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+    });
+    afterEach(async () => {
+      vi.unstubAllGlobals();
+      await rm(dir, { recursive: true, force: true });
+    });
 
-  it("waits for X-RateLimit-Reset after a 429 and sends the clip again", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
-    const reset = Date.now() + 5_000;
-    const { calls } = stubFetch([
-      () => json({ error: { message: "Rate limit exceeded: free-models-per-min" } }, 429, { "X-RateLimit-Reset": String(reset) }),
-      () => answer("Hello."),
-    ]);
-    const pending = provider().transcribe(audio, "acme-omni-free");
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(calls()).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(7_000);
-    expect((await pending).text).toBe("Hello.");
-    expect(calls()).toHaveLength(2);
-  });
+    it("sends one request when a model and its twin ask for the same clip at once", async () => {
+      fetchMock.mockImplementation(async () => ok("<|speaker:0|> Hallo [composed] Welt"));
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      const [tagged, untagged] = await Promise.all([
+        provider.transcribe(audio, "fish-audio-transcribe-1-pro"),
+        provider.transcribe(audio, "fish-audio-transcribe-1-pro-untagged"),
+      ]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(tagged.text).toBe("<|speaker:0|> Hallo [composed] Welt");
+      expect(untagged.text).toBe("Hallo Welt");
+    });
 
-  it("retries 5xx, timeouts, empty answers and upstream errors in a 200, up to five times", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
-    const { calls } = stubFetch([
-      () => json({ error: { message: "overloaded" } }, 503),
-      () => Promise.reject(new DOMException("The operation timed out.", "TimeoutError")),
-      () => answer(""),
-      () => new Response("", { status: 200 }),
-      () => json({ error: { code: 502, message: "Provider returned error" } }),
-      () => answer("Hello."),
-    ]);
-    const pending = provider().transcribe(audio, "acme-omni-free");
-    await vi.advanceTimersByTimeAsync(10 * 60_000);
-    expect((await pending).text).toBe("Hello.");
-    expect(calls()).toHaveLength(RETRIES + 1);
-  });
+    it("requests each run of a clip separately", async () => {
+      fetchMock.mockImplementation(async () => ok("Hallo"));
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      await provider.transcribe({ ...audio, run: 1 }, "fish-audio-transcribe-1");
+      await provider.transcribe({ ...audio, run: 2 }, "fish-audio-transcribe-1");
+      await provider.transcribe({ ...audio, run: 2 }, "fish-audio-transcribe-1");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
 
-  it("gives a clip up after five retries", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
-    const { calls } = stubFetch([() => json({ error: { message: "overloaded" } }, 502)]);
-    const pending = provider().transcribe(audio, "acme-omni-free");
-    const outcome = expect(pending).rejects.toThrow(/OpenRouter 502/);
-    await vi.advanceTimersByTimeAsync(15 * 60_000);
-    await outcome;
-    expect(calls()).toHaveLength(RETRIES + 1);
-  });
+    it("stops only the free models at the free daily limit", async () => {
+      const daily = JSON.stringify({ error: { message: "Rate limit exceeded: free-models-per-day-high-balance. ", code: 429 } });
+      fetchMock.mockImplementationOnce(async () => new Response(daily, { status: 429 })).mockImplementation(async () => ok("Hallo"));
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      await expect(provider.transcribe(audio, "fish-audio-transcribe-2-pro-free")).rejects.toThrow(/daily limit/);
+      await expect(provider.transcribe({ ...audio, language: "en" }, "fish-audio-transcribe-2-pro-free")).rejects.toThrow(/daily limit/);
+      expect((await provider.transcribe(audio, "fish-audio-transcribe-1")).text).toBe("Hallo");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
 
-  it("does not retry a plain 400", async () => {
-    const { calls } = stubFetch([() => json({ error: { message: "bad audio" } }, 400)]);
-    await expect(provider().transcribe(audio, "acme-omni-free")).rejects.toThrow(/OpenRouter 400/);
-    expect(calls()).toHaveLength(1);
-  });
+    it("keeps the shared request for a twin that still waits when the other caller gives up", async () => {
+      let answer: ((response: Response) => void) | undefined;
+      fetchMock.mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise((resolve, reject) => {
+            answer = resolve;
+            init.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+          })
+      );
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      const first = new AbortController();
+      const tagged = provider.transcribe(audio, "fish-audio-transcribe-1-pro", first.signal);
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      const untagged = provider.transcribe(audio, "fish-audio-transcribe-1-pro-untagged", new AbortController().signal);
+      const pending = (provider as unknown as { pending: Map<string, { callers: number }> }).pending;
+      await vi.waitFor(() => expect([...pending.values()][0]?.callers).toBe(2));
+      first.abort();
+      await expect(tagged).rejects.toThrow(/gave up/);
+      answer!(ok("<|speaker:0|> Hallo"));
+      expect((await untagged).text).toBe("Hallo");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
 
-  it("stops at the daily quota without further requests", async () => {
-    const { calls } = stubFetch([() => json({ error: { message: "Rate limit exceeded: free-models-per-day" } }, 429)]);
-    const p = provider();
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/stopped: main key: daily free-model quota/);
-    expect(calls()).toHaveLength(1);
-  });
+    it("sends no request for a clip the runner already gave up on", async () => {
+      fetchMock.mockImplementation(async () => ok("Hallo"));
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      const controller = new AbortController();
+      controller.abort();
+      await expect(provider.transcribe(audio, "fish-audio-transcribe-1", controller.signal)).rejects.toThrow(/gave up/);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
 
-  it("keeps the main key's reserve of 100", async () => {
-    const { fetch, calls } = stubFetch([() => answer("Hello.")], 100);
-    const p = provider();
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/100 requests left, reserve 100/);
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
-    expect(calls()).toHaveLength(0);
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("counts the requests sent since the last quota check", async () => {
-    const { fetch, calls } = stubFetch([() => answer("Hello.")], 102);
-    const p = provider();
-    await p.transcribe(audio, "acme-omni-free");
-    await p.transcribe(audio, "acme-omni-free");
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/100 requests left/);
-    expect(calls()).toHaveLength(2);
-    expect(fetch).toHaveBeenCalledTimes(3);
-  });
-
-  it("goes on with the backup key when the main key reaches its reserve, and uses the backup up", async () => {
-    vi.stubEnv("OPENROUTER_API_KEY_BACKUP", "backup-key");
-    const { calls } = stubFetch([() => answer("Hello.")], { "test-key": 100, "backup-key": 2 });
-    const p = provider();
-    await p.transcribe(audio, "acme-omni-free");
-    await p.transcribe(audio, "acme-omni-free");
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(
-      /main key: daily free-model quota: 100 requests left.*; backup key: daily free-model quota: 0 requests left/
-    );
-    expect(calls().map(([, init]) => keyOf(init as Init))).toEqual(["backup-key", "backup-key"]);
-  });
-
-  it("drops a key whose account refuses audio with a 402", async () => {
-    vi.stubEnv("OPENROUTER_API_KEY_BACKUP", "backup-key");
-    const { calls } = stubFetch(
-      [() => json({ error: { message: "This request requires at least $0.50 in balance for audio.", code: 402 } }, 402)],
-      { "test-key": 0, "backup-key": 50 }
-    );
-    const p = provider();
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/backup key: OpenRouter 402/);
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
-    expect(calls()).toHaveLength(1);
-  });
-
-  it("sends the clip again with the backup key after the main key's daily 429", async () => {
-    vi.stubEnv("OPENROUTER_API_KEY_BACKUP", "backup-key");
-    const { calls } = stubFetch([
-      (key) => (key === "test-key" ? json({ error: { message: "Rate limit exceeded: free-models-per-day" } }, 429) : answer("Hello.")),
-    ]);
-    const p = provider();
-    expect((await p.transcribe(audio, "acme-omni-free")).text).toBe("Hello.");
-    expect((await p.transcribe(audio, "acme-omni-free")).text).toBe("Hello.");
-    expect(calls().map(([, init]) => keyOf(init as Init))).toEqual(["test-key", "backup-key", "backup-key"]);
-  });
-
-  it("asks for the quota at most once a minute", async () => {
-    let now = 1_000_000;
-    const { fetch } = stubFetch([() => answer("Hello.")]);
-    const p = new OpenRouterProvider(CATALOG, new RequestSpacer(1e9), () => now);
-    await p.transcribe(audio, "acme-omni-free");
-    await p.transcribe(audio, "acme-omni-free");
-    now += 60_000;
-    await p.transcribe(audio, "acme-omni-free");
-    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith("/key"))).toHaveLength(2);
-  });
-
-  it("keeps going above the reserve", async () => {
-    const { calls } = stubFetch([() => answer("Hello.")], 101);
-    expect((await provider().transcribe(audio, "acme-omni-free")).text).toBe("Hello.");
-    expect(calls()).toHaveLength(1);
-  });
-
-  it("leaves the account's user id out of error messages", () => {
-    expect(excerpt('{"error":{"message":"Provider returned error","code":502},"user_id":"user_abc"}')).toBe(
-      '{"error":{"message":"Provider returned error","code":502}}'
-    );
-  });
-
-  it("stops at a data-policy refusal", async () => {
-    const { calls } = stubFetch([() => json({ error: { message: "No endpoints found matching your data policy" } }, 404)]);
-    const p = provider();
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/data policy/);
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
-    expect(calls()).toHaveLength(1);
-  });
-
-  it("stops on a 429 whose reset is beyond the run", async () => {
-    const { calls } = stubFetch([
-      () => json({ error: { message: "Rate limit exceeded" } }, 429, { "X-RateLimit-Reset": String(Date.now() + 3_600_000) }),
-    ]);
-    await expect(provider().transcribe(audio, "acme-omni-free")).rejects.toThrow(/resets in/);
-    expect(calls()).toHaveLength(1);
-  });
-
-  it("counts the model as down after ten clips in a row fail, and a success resets the count", async () => {
-    let failing = true;
-    const { calls } = stubFetch([() => (failing ? json({ error: { message: "bad audio" } }, 400) : answer("Hello."))]);
-    const p = provider();
-    for (let i = 0; i < MAX_CONSECUTIVE_FAILURES - 1; i++) await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/400/);
-    failing = false;
-    await p.transcribe(audio, "acme-omni-free");
-    failing = true;
-    for (let i = 0; i < MAX_CONSECUTIVE_FAILURES; i++) await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/400/);
-    const sent = calls().length;
-    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/10 clips in a row failed/);
-    expect(calls()).toHaveLength(sent);
-  });
-
-  it("spaces requests to ten per minute across the process", () => {
-    let now = 0;
-    const spacer = new RequestSpacer(10, () => now);
-    expect([spacer.book(), spacer.book(), spacer.book()]).toEqual([0, 6_000, 12_000]);
+    it("aborts the request in flight when the runner gives up on the clip", async () => {
+      fetchMock.mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true }))
+      );
+      const provider = new OpenRouterProvider(join(dir, "responses"));
+      const controller = new AbortController();
+      const pending = provider.transcribe(audio, "fish-audio-transcribe-1", controller.signal);
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      controller.abort();
+      await expect(pending).rejects.toThrow();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 });

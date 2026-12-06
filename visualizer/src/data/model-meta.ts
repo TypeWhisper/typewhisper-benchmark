@@ -60,10 +60,12 @@ export const PROVIDERS: Record<string, ProviderInfo> = {
   crispasr: { name: "CrispASR", runtime: "CrispASR 0.8.24 (GGUF, Metal)", deployment: "local" },
   deepgram: { name: "Deepgram", runtime: "Deepgram API", deployment: "cloud" },
   elevenlabs: { name: "ElevenLabs", runtime: "ElevenLabs API", deployment: "cloud" },
+  "fish-audio": { name: "Fish Audio", runtime: "Fish Audio API", deployment: "cloud" },
   "gigaam-onnx": { name: "GigaAM", runtime: "ONNX Runtime 1.24.2 (CPU, uv worker)", deployment: "local" },
   fluidaudio: { name: "FluidAudio", runtime: "FluidAudio 0.17.5 (Core ML)", deployment: "local" },
   groq: { name: "Groq", runtime: "Groq API", deployment: "cloud" },
   "kyutai-stt": { name: "Kyutai STT", runtime: "moshi_mlx 0.3.0 (MLX)", deployment: "local" },
+  "microsoft-ai": { name: "Microsoft AI", runtime: "Azure Speech fast transcription", deployment: "cloud" },
   "mlx-audio": { name: "MLX Audio", runtime: "mlx-audio (MLX, Python)", deployment: "local" },
   "mlx-vlm": { name: "MLX-VLM", runtime: "mlx-vlm (MLX, Python)", deployment: "local" },
   needle: { name: "Cactus Needle", runtime: "Needle 3.2.8 (CPU)", deployment: "local" },
@@ -186,6 +188,19 @@ const RUMBLE_NOTE =
   "Reson8's open weights of the Rumble-2-Flash API model, converted to MLX by bench/scripts/convert-rumble-2-flash.py (renamed weights, quantized decoder, BF16 audio encoder) and run through mlx-audio with the model card's default control tokens. TypeWhisper's Qwen3 plugin runs the 8-bit build from Hugging Face once mlx-audio-swift reads its end tokens from the tokenizer.";
 const CRISPASR_CANDIDATE_RUNTIME = "CrispASR 0.8.47 (GGUF, Metal)";
 
+/** MAI-Transcribe on Azure Speech fast transcription, as TypeWhisper engines (Microsoft AI plugin 1.1.0). */
+const microsoftAi = (m: Pick<Entry, "name" | "short" | "languages" | "tw">): Entry => ({
+  org: "Microsoft AI",
+  family: "MAI-Transcribe",
+  license: "Proprietary API",
+  runtime: "Azure Speech fast transcription (West Europe)",
+  deployment: "cloud",
+  trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
+  links: [{ label: "Docs", href: "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe" }],
+  pr: 39,
+  ...m,
+});
+
 /** AssemblyAI Universal-3.5 Pro on its async, Sync and realtime APIs, as TypeWhisper engines (AssemblyAI plugin). */
 const assemblyai = (m: Pick<Entry, "name" | "short" | "languages" | "trainedFor" | "tw" | "links">): Entry => ({
   org: "AssemblyAI",
@@ -207,6 +222,31 @@ const elevenlabs = (m: Pick<Entry, "name" | "short" | "tw" | "links">): Entry =>
   languages: "90+ languages",
   trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
   pr: 35,
+  ...m,
+});
+
+const FISH_TRANSCRIBE_2 = "https://docs.fish.audio/developer-guide/models-pricing/models/transcribe-2";
+const FISH_TRANSCRIBE_1 = "https://docs.fish.audio/developer-guide/models-pricing/models/legacy";
+
+/** Fish Audio's speech-to-text models through its own API, which no TypeWhisper plugin calls yet. */
+const fishAudio = (m: Pick<Entry, "name" | "short" | "family" | "languages" | "tw" | "links">): Entry => ({
+  org: "Fish Audio",
+  license: "Proprietary API",
+  runtime: "Fish Audio API",
+  deployment: "cloud",
+  trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
+  pr: 38,
+  ...m,
+});
+
+/** Fish Audio's models as TypeWhisper's OpenRouter plugin calls them. */
+const fishAudioOpenRouter = (m: Pick<Entry, "name" | "short" | "family" | "languages" | "tw" | "links">): Entry => ({
+  org: "Fish Audio",
+  license: "Proprietary API",
+  runtime: "OpenRouter API",
+  deployment: "cloud",
+  trainedFor: [...EN_DE, "ru", ...ROMANCE, "nl"],
+  pr: 38,
   ...m,
 });
 
@@ -441,6 +481,28 @@ const ENTRIES: Record<string, Entry> = {
       note: "Scribe v2's dictations in Auto mode, streamed while recorded (plugin 1.2.0 and later). $0.22 per audio hour.",
     },
     links: [{ label: "Realtime API", href: "https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime" }],
+  }),
+  "fish-audio:transcribe-2-pro": fishAudio({
+    name: "Transcribe 2 Pro (API)",
+    short: "Fish Transcribe 2 Pro",
+    family: "Transcribe 2",
+    languages: "39 recommended languages",
+    tw: {
+      status: "candidate",
+      note: "POST /v1/asr with the M4A upload of TypeWhisper's cloud plugins, the language as a hint, diarize=false and tag_audio_events=false. $0.06 per audio hour through December 31, 2026, then $0.16.",
+    },
+    links: [{ label: "Model card", href: FISH_TRANSCRIBE_2 }],
+  }),
+  "fish-audio:transcribe-stream-2": fishAudio({
+    name: "Transcribe Stream 2 (realtime)",
+    short: "Fish Transcribe Stream 2",
+    family: "Transcribe 2",
+    languages: "29 labeled languages",
+    tw: {
+      status: "candidate",
+      note: "The realtime WebSocket as a push-to-talk dictation: manual turn detection, drafts on, plain text, the language as a hint, 100 ms audio messages at recording pace, audio_done at the end. The latency is the wait after the audio ends. $0.12 per session hour through December 31, 2026, then $0.26.",
+    },
+    links: [{ label: "Realtime API", href: "https://docs.fish.audio/api-reference/endpoint/websocket/asr-realtime" }],
   }),
   "fluidaudio:bark-3.0-pro": {
     name: "Underdog Bark 3.0 Pro",
@@ -840,6 +902,27 @@ const ENTRIES: Record<string, Entry> = {
     links: [hf("kyutai/stt-2.6b-en-mlx")],
     pr: 10,
   },
+  "microsoft-ai:mai-transcribe-2.5": microsoftAi({
+    name: "MAI-Transcribe-2.5",
+    short: "MAI-Transcribe-2.5",
+    languages: "65 languages with auto-detect",
+    tw: {
+      status: "engine",
+      plugin: "Microsoft AI",
+      note: "Selectable in the plugin when the Speech resource's model catalog lists it. Sent like a dictation: the language as the only locale, clean style, segment timestamps, no diarization, the audio as 16 kHz FLAC. $0.10 per audio hour.",
+    },
+  }),
+  "microsoft-ai:mai-transcribe-2": microsoftAi({
+    name: "MAI-Transcribe-2",
+    short: "MAI-Transcribe-2",
+    languages: "60 languages with auto-detect",
+    tw: {
+      status: "engine",
+      plugin: "Microsoft AI",
+      isDefault: true,
+      note: "The plugin's default model, sent like a dictation: the language as the only locale, clean style, segment timestamps, no diarization, the audio as 16 kHz FLAC. $0.10 per audio hour.",
+    },
+  }),
   "mlx-audio:canary-1b-v2": {
     name: "Canary 1B v2",
     short: "Canary 1B v2",
@@ -1243,6 +1326,58 @@ const ENTRIES: Record<string, Entry> = {
       hf("nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16"),
     ],
   },
+  "openrouter:fish-audio-transcribe-2-pro-free": fishAudioOpenRouter({
+    name: "Transcribe 2 Pro, free (OpenRouter)",
+    short: "Fish T2 Pro (OpenRouter)",
+    family: "Transcribe 2",
+    languages: "39 recommended languages",
+    tw: {
+      status: "engine",
+      plugin: "OpenRouter",
+      note: "fish-audio/transcribe-2-pro:free as the OpenRouter plugin calls it. Fish Audio's Pro models label speakers and audio events by design, so the text starts with a speaker tag (<|speaker:0|>) and can hold cues such as [composed]. The plugin inserts it as is. Free on OpenRouter.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-2-pro:free" }, { label: "Model card", href: FISH_TRANSCRIBE_2 }],
+  }),
+  "openrouter:fish-audio-transcribe-2-pro-free-untagged": fishAudioOpenRouter({
+    name: "Transcribe 2 Pro, free (OpenRouter, tags removed)",
+    short: "Fish T2 Pro OR, no tags",
+    family: "Transcribe 2",
+    languages: "39 recommended languages",
+    tw: { status: "probe", note: "The same OpenRouter answers with speaker tags and bracketed cues removed, the plain text a dictation needs." },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-2-pro:free" }, { label: "Model card", href: FISH_TRANSCRIBE_2 }],
+  }),
+  "openrouter:fish-audio-transcribe-1-pro": fishAudioOpenRouter({
+    name: "Transcribe 1 Pro (OpenRouter)",
+    short: "Fish T1 Pro (OpenRouter)",
+    family: "Transcribe 1",
+    languages: "Language detected automatically",
+    tw: {
+      status: "engine",
+      plugin: "OpenRouter",
+      note: "fish-audio/transcribe-1-pro as the OpenRouter plugin calls it. The model labels speakers and audio events by design, and the plugin inserts the speaker tag and cues as is. $0.36 per audio hour.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1-pro" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
+  }),
+  "openrouter:fish-audio-transcribe-1-pro-untagged": fishAudioOpenRouter({
+    name: "Transcribe 1 Pro (OpenRouter, tags removed)",
+    short: "Fish T1 Pro OR, no tags",
+    family: "Transcribe 1",
+    languages: "Language detected automatically",
+    tw: { status: "probe", note: "The same OpenRouter answers with speaker tags and bracketed cues removed." },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1-pro" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
+  }),
+  "openrouter:fish-audio-transcribe-1": fishAudioOpenRouter({
+    name: "Transcribe 1 (OpenRouter)",
+    short: "Fish T1 (OpenRouter)",
+    family: "Transcribe 1",
+    languages: "Language detected automatically",
+    tw: {
+      status: "engine",
+      plugin: "OpenRouter",
+      note: "fish-audio/transcribe-1 as the OpenRouter plugin calls it; no speaker tags. Deprecated by Fish Audio, retiring on December 31, 2026. $0.36 per audio hour.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
+  }),
   "zoom:zoom-scribe": zoom({
     name: "Zoom Scribe (language model)",
     short: "Zoom Scribe",

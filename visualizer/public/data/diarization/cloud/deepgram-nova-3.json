@@ -1,0 +1,1545 @@
+{
+  "schema": 1,
+  "setId": "diarization-v1",
+  "platform": "cloud",
+  "engineId": "deepgram-nova-3",
+  "engineName": "Deepgram Nova-3",
+  "runtime": "Deepgram API (pre-recorded, /v1/listen)",
+  "model": "nova-3",
+  "shipped": false,
+  "settings": {
+    "model": "nova-3",
+    "diarize_model": "latest",
+    "smart_format": true,
+    "language": "per file, multi for de-en",
+    "turnGapSeconds": 0.5,
+    "pricePerHourUsd": 0.378
+  },
+  "machine": {
+    "model": "Mac17,16",
+    "chip": "Apple M5 Pro",
+    "memoryGb": 48,
+    "os": "macOS 27.2.1",
+    "accelerator": "Deepgram API"
+  },
+  "measuredAt": "2026-12-04T19:50:41.664Z",
+  "prepareMs": 0,
+  "scoring": {
+    "overlap": "included",
+    "collars": [
+      0,
+      0.25
+    ],
+    "references": [
+      "only-words",
+      "forced-alignment",
+      "exact"
+    ]
+  },
+  "summary": {
+    "ami-array": {
+      "files": 16,
+      "failed": 0,
+      "audioSeconds": 32624.3,
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 30713.924,
+            "missed": 9621.811,
+            "falseAlarm": 687.842,
+            "confusion": 3833.313,
+            "der": 0.46047
+          },
+          "collar25": {
+            "total": 23629.124,
+            "missed": 6187.072,
+            "falseAlarm": 184.995,
+            "confusion": 2853.022,
+            "der": 0.39041
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 23930.536,
+            "missed": 5402.821,
+            "falseAlarm": 3252.24,
+            "confusion": 3664.972,
+            "der": 0.51482
+          },
+          "collar25": {
+            "total": 13629.802,
+            "missed": 1678.225,
+            "falseAlarm": 521.955,
+            "confusion": 1894.994,
+            "der": 0.30046
+          }
+        }
+      },
+      "speakerCountAccuracy": 0.0625,
+      "speedFactor": 73.6,
+      "costPerAudioHourUsd": 0.378
+    },
+    "synthetic": {
+      "files": 22,
+      "failed": 0,
+      "audioSeconds": 3851.9,
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 3660.73,
+            "missed": 185.141,
+            "falseAlarm": 63.496,
+            "confusion": 224.598,
+            "der": 0.12927
+          },
+          "collar25": {
+            "total": 3459.23,
+            "missed": 136.066,
+            "falseAlarm": 7.104,
+            "confusion": 207.877,
+            "der": 0.10148
+          }
+        }
+      },
+      "speakerCountAccuracy": 0.5909,
+      "speedFactor": 119.1,
+      "costPerAudioHourUsd": 0.3781
+    }
+  },
+  "items": [
+    {
+      "id": "ami/EN2002a/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2142.709,
+      "processingMs": 14930.3,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 2
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 2530.26,
+            "missed": 1058.78,
+            "falseAlarm": 47.065,
+            "confusion": 501.895,
+            "der": 0.63541
+          },
+          "collar25": {
+            "total": 1732.83,
+            "missed": 615.265,
+            "falseAlarm": 9.415,
+            "confusion": 372.72,
+            "der": 0.57559
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1907.902,
+            "missed": 620.126,
+            "falseAlarm": 230.769,
+            "confusion": 473.54,
+            "der": 0.69418
+          },
+          "collar25": {
+            "total": 876.613,
+            "missed": 164.455,
+            "falseAlarm": 34.437,
+            "confusion": 231.391,
+            "der": 0.49085
+          }
+        }
+      },
+      "costUsd": 0.225
+    },
+    {
+      "id": "ami/EN2002b/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 1786.848,
+      "processingMs": 11761.2,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 6
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 1943.44,
+            "missed": 770.322,
+            "falseAlarm": 43.142,
+            "confusion": 208.273,
+            "der": 0.52574
+          },
+          "collar25": {
+            "total": 1420.77,
+            "missed": 494.542,
+            "falseAlarm": 17.28,
+            "confusion": 126.573,
+            "der": 0.44933
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1434.72,
+            "missed": 410.241,
+            "falseAlarm": 191.781,
+            "confusion": 210.08,
+            "der": 0.56604
+          },
+          "collar25": {
+            "total": 693.031,
+            "missed": 110.84,
+            "falseAlarm": 36.858,
+            "confusion": 65.343,
+            "der": 0.3074
+          }
+        }
+      },
+      "costUsd": 0.1876
+    },
+    {
+      "id": "ami/EN2002c/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2972.256,
+      "processingMs": 11848.9,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 4
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 3343.64,
+            "missed": 1081.415,
+            "falseAlarm": 64.225,
+            "confusion": 218.905,
+            "der": 0.4081
+          },
+          "collar25": {
+            "total": 2624.86,
+            "missed": 752.355,
+            "falseAlarm": 31.085,
+            "confusion": 145.975,
+            "der": 0.35408
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 2450.921,
+            "missed": 481.409,
+            "falseAlarm": 356.938,
+            "confusion": 256.223,
+            "der": 0.4466
+          },
+          "collar25": {
+            "total": 1273.972,
+            "missed": 111.713,
+            "falseAlarm": 63.406,
+            "confusion": 87.869,
+            "der": 0.20643
+          }
+        }
+      },
+      "costUsd": 0.3121
+    },
+    {
+      "id": "ami/EN2002d/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2209.899,
+      "processingMs": 302529.5,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 3
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 2675.89,
+            "missed": 1216.335,
+            "falseAlarm": 40.625,
+            "confusion": 279.555,
+            "der": 0.57421
+          },
+          "collar25": {
+            "total": 1899.33,
+            "missed": 777.525,
+            "falseAlarm": 8.8,
+            "confusion": 184.155,
+            "der": 0.51096
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1955.014,
+            "missed": 666.539,
+            "falseAlarm": 211.705,
+            "confusion": 285.155,
+            "der": 0.59508
+          },
+          "collar25": {
+            "total": 926.774,
+            "missed": 193.794,
+            "falseAlarm": 28.26,
+            "confusion": 111.679,
+            "der": 0.3601
+          }
+        }
+      },
+      "costUsd": 0.232
+    },
+    {
+      "id": "ami/ES2004a/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 1049.355,
+      "processingMs": 8590.4,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 3
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 923.43,
+            "missed": 408.625,
+            "falseAlarm": 10.96,
+            "confusion": 155.565,
+            "der": 0.62284
+          },
+          "collar25": {
+            "total": 663.72,
+            "missed": 253.65,
+            "falseAlarm": 2.71,
+            "confusion": 120.89,
+            "der": 0.56839
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 708.493,
+            "missed": 254.474,
+            "falseAlarm": 71.746,
+            "confusion": 150.719,
+            "der": 0.67317
+          },
+          "collar25": {
+            "total": 379.106,
+            "missed": 93.999,
+            "falseAlarm": 8.716,
+            "confusion": 98.412,
+            "der": 0.53053
+          }
+        }
+      },
+      "costUsd": 0.1102
+    },
+    {
+      "id": "ami/ES2004b/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2345.493,
+      "processingMs": 14042.4,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 4
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 2233.05,
+            "missed": 493.69,
+            "falseAlarm": 31.11,
+            "confusion": 490.615,
+            "der": 0.45472
+          },
+          "collar25": {
+            "total": 1776.44,
+            "missed": 282.28,
+            "falseAlarm": 7.3,
+            "confusion": 435.69,
+            "der": 0.40827
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1804.103,
+            "missed": 254.937,
+            "falseAlarm": 221.304,
+            "confusion": 463.479,
+            "der": 0.52088
+          },
+          "collar25": {
+            "total": 1134.091,
+            "missed": 50.269,
+            "falseAlarm": 27.623,
+            "confusion": 330.028,
+            "der": 0.35969
+          }
+        }
+      },
+      "costUsd": 0.2463
+    },
+    {
+      "id": "ami/ES2004c/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2334.368,
+      "processingMs": 14710.4,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 3
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 2244.47,
+            "missed": 522.915,
+            "falseAlarm": 42.91,
+            "confusion": 357.525,
+            "der": 0.41139
+          },
+          "collar25": {
+            "total": 1771.76,
+            "missed": 319.74,
+            "falseAlarm": 8.625,
+            "confusion": 302.94,
+            "der": 0.35632
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1831.088,
+            "missed": 304.679,
+            "falseAlarm": 238.056,
+            "confusion": 350.074,
+            "der": 0.48758
+          },
+          "collar25": {
+            "total": 1148.541,
+            "missed": 95.966,
+            "falseAlarm": 33.181,
+            "confusion": 243.749,
+            "der": 0.32467
+          }
+        }
+      },
+      "costUsd": 0.2451
+    },
+    {
+      "id": "ami/ES2004d/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2222.291,
+      "processingMs": 10869,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 5
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 2006.77,
+            "missed": 818.095,
+            "falseAlarm": 35.06,
+            "confusion": 102.285,
+            "der": 0.47611
+          },
+          "collar25": {
+            "total": 1451.36,
+            "missed": 512.08,
+            "falseAlarm": 7.045,
+            "confusion": 56.215,
+            "der": 0.39641
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1628.091,
+            "missed": 566.659,
+            "falseAlarm": 162.303,
+            "confusion": 110.281,
+            "der": 0.51548
+          },
+          "collar25": {
+            "total": 935.911,
+            "missed": 256.641,
+            "falseAlarm": 24.217,
+            "confusion": 37.137,
+            "der": 0.33977
+          }
+        }
+      },
+      "costUsd": 0.2333
+    },
+    {
+      "id": "ami/IS1009a/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 838.997,
+      "processingMs": 3070.4,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 3
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 695.9,
+            "missed": 168.34,
+            "falseAlarm": 25.99,
+            "confusion": 53.15,
+            "der": 0.35563
+          },
+          "collar25": {
+            "total": 513.61,
+            "missed": 95.57,
+            "falseAlarm": 10.285,
+            "confusion": 35.84,
+            "der": 0.27588
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 612.897,
+            "missed": 130.593,
+            "falseAlarm": 71.246,
+            "confusion": 50.661,
+            "der": 0.41198
+          },
+          "collar25": {
+            "total": 370.54,
+            "missed": 45.027,
+            "falseAlarm": 16.087,
+            "confusion": 24.651,
+            "der": 0.23146
+          }
+        }
+      },
+      "costUsd": 0.0881
+    },
+    {
+      "id": "ami/IS1009b/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2052.437,
+      "processingMs": 5336.5,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 5
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 1982.97,
+            "missed": 357.29,
+            "falseAlarm": 29.8,
+            "confusion": 104.03,
+            "der": 0.24767
+          },
+          "collar25": {
+            "total": 1584.66,
+            "missed": 195.38,
+            "falseAlarm": 5.725,
+            "confusion": 47.81,
+            "der": 0.15708
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1770.931,
+            "missed": 269.425,
+            "falseAlarm": 153.974,
+            "confusion": 109.864,
+            "der": 0.30112
+          },
+          "collar25": {
+            "total": 1181.094,
+            "missed": 84.519,
+            "falseAlarm": 10.464,
+            "confusion": 35.526,
+            "der": 0.1105
+          }
+        }
+      },
+      "costUsd": 0.2155
+    },
+    {
+      "id": "ami/IS1009c/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 1820.843,
+      "processingMs": 5880,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 5
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 1584.45,
+            "missed": 223.575,
+            "falseAlarm": 41.165,
+            "confusion": 90.68,
+            "der": 0.22432
+          },
+          "collar25": {
+            "total": 1354.26,
+            "missed": 143.35,
+            "falseAlarm": 9.8,
+            "confusion": 48.095,
+            "der": 0.1486
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1400.898,
+            "missed": 152.401,
+            "falseAlarm": 153.543,
+            "confusion": 91.914,
+            "der": 0.284
+          },
+          "collar25": {
+            "total": 993.32,
+            "missed": 49.105,
+            "falseAlarm": 18.964,
+            "confusion": 33.388,
+            "der": 0.10214
+          }
+        }
+      },
+      "costUsd": 0.1912
+    },
+    {
+      "id": "ami/IS1009d/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 1944.661,
+      "processingMs": 14467.4,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 3
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 1738.6,
+            "missed": 389.8,
+            "falseAlarm": 60.915,
+            "confusion": 175.16,
+            "der": 0.35999
+          },
+          "collar25": {
+            "total": 1306.2,
+            "missed": 223.365,
+            "falseAlarm": 14.69,
+            "confusion": 117.37,
+            "der": 0.27211
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1509.893,
+            "missed": 276.7,
+            "falseAlarm": 176.522,
+            "confusion": 169.324,
+            "der": 0.41231
+          },
+          "collar25": {
+            "total": 920.506,
+            "missed": 90.744,
+            "falseAlarm": 30.274,
+            "confusion": 78.41,
+            "der": 0.21665
+          }
+        }
+      },
+      "costUsd": 0.2042
+    },
+    {
+      "id": "ami/TS3003a/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 1505.643,
+      "processingMs": 3898.5,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 2
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 1025.964,
+            "missed": 453.544,
+            "falseAlarm": 24.915,
+            "confusion": 88.1,
+            "der": 0.55222
+          },
+          "collar25": {
+            "total": 854.394,
+            "missed": 350.97,
+            "falseAlarm": 6.525,
+            "confusion": 65.674,
+            "der": 0.49529
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 704.447,
+            "missed": 225.526,
+            "falseAlarm": 118.414,
+            "confusion": 76.65,
+            "der": 0.59705
+          },
+          "collar25": {
+            "total": 404.334,
+            "missed": 91.344,
+            "falseAlarm": 20.416,
+            "confusion": 35.37,
+            "der": 0.36388
+          }
+        }
+      },
+      "costUsd": 0.1581
+    },
+    {
+      "id": "ami/TS3003b/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2210.304,
+      "processingMs": 7708,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 3
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 1820.5,
+            "missed": 366.66,
+            "falseAlarm": 66.835,
+            "confusion": 417.24,
+            "der": 0.46731
+          },
+          "collar25": {
+            "total": 1531.5,
+            "missed": 261.795,
+            "falseAlarm": 14.9,
+            "confusion": 360.87,
+            "der": 0.4163
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1376.236,
+            "missed": 164.922,
+            "falseAlarm": 309.361,
+            "confusion": 358.881,
+            "der": 0.60539
+          },
+          "collar25": {
+            "total": 842.03,
+            "missed": 44.345,
+            "falseAlarm": 55.836,
+            "confusion": 236.678,
+            "der": 0.40006
+          }
+        }
+      },
+      "costUsd": 0.2321
+    },
+    {
+      "id": "ami/TS3003c/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2570,
+      "processingMs": 6205,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 5
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 1894.25,
+            "missed": 566.82,
+            "falseAlarm": 44.435,
+            "confusion": 137.865,
+            "der": 0.39547
+          },
+          "collar25": {
+            "total": 1621.13,
+            "missed": 441.515,
+            "falseAlarm": 9.71,
+            "confusion": 89.525,
+            "der": 0.33356
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1349.562,
+            "missed": 250.026,
+            "falseAlarm": 272.329,
+            "confusion": 114.52,
+            "der": 0.47191
+          },
+          "collar25": {
+            "total": 803.917,
+            "missed": 80.783,
+            "falseAlarm": 50.437,
+            "confusion": 44.621,
+            "der": 0.21873
+          }
+        }
+      },
+      "costUsd": 0.2699
+    },
+    {
+      "id": "ami/TS3003d/array",
+      "group": "ami-array",
+      "language": "en",
+      "audioSeconds": 2618.2,
+      "processingMs": 7301.9,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 3
+      },
+      "scores": {
+        "only-words": {
+          "collar0": {
+            "total": 2070.34,
+            "missed": 725.605,
+            "falseAlarm": 78.69,
+            "confusion": 452.47,
+            "der": 0.60703
+          },
+          "collar25": {
+            "total": 1522.3,
+            "missed": 467.69,
+            "falseAlarm": 21.1,
+            "confusion": 342.68,
+            "der": 0.54619
+          }
+        },
+        "forced-alignment": {
+          "collar0": {
+            "total": 1485.34,
+            "missed": 374.164,
+            "falseAlarm": 312.249,
+            "confusion": 393.607,
+            "der": 0.72712
+          },
+          "collar25": {
+            "total": 746.022,
+            "missed": 114.681,
+            "falseAlarm": 62.779,
+            "confusion": 200.742,
+            "der": 0.50696
+          }
+        }
+      },
+      "costUsd": 0.2749
+    },
+    {
+      "id": "synthetic/de-2sp-45s",
+      "group": "synthetic",
+      "language": "de",
+      "audioSeconds": 58.19,
+      "processingMs": 1521,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 2,
+        "found": 2
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 55.239,
+            "missed": 1.299,
+            "falseAlarm": 0.455,
+            "confusion": 0,
+            "der": 0.03175
+          },
+          "collar25": {
+            "total": 52.239,
+            "missed": 0.762,
+            "falseAlarm": 0,
+            "confusion": 0,
+            "der": 0.01459
+          }
+        }
+      },
+      "costUsd": 0.0061
+    },
+    {
+      "id": "synthetic/de-3sp-240s",
+      "group": "synthetic",
+      "language": "de",
+      "audioSeconds": 252.27,
+      "processingMs": 3113.9,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 4
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 240.609,
+            "missed": 6.566,
+            "falseAlarm": 3.197,
+            "confusion": 35.232,
+            "der": 0.187
+          },
+          "collar25": {
+            "total": 226.109,
+            "missed": 3.641,
+            "falseAlarm": 0.113,
+            "confusion": 34.179,
+            "der": 0.16776
+          }
+        }
+      },
+      "costUsd": 0.0265
+    },
+    {
+      "id": "synthetic/de-3sp-60s",
+      "group": "synthetic",
+      "language": "de",
+      "audioSeconds": 83.373,
+      "processingMs": 860.4,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 4
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 79.575,
+            "missed": 0.765,
+            "falseAlarm": 2.608,
+            "confusion": 6.449,
+            "der": 0.12343
+          },
+          "collar25": {
+            "total": 75.575,
+            "missed": 0.146,
+            "falseAlarm": 0.919,
+            "confusion": 5.129,
+            "der": 0.08196
+          }
+        }
+      },
+      "costUsd": 0.0088
+    },
+    {
+      "id": "synthetic/de-4sp-300s",
+      "group": "synthetic",
+      "language": "de",
+      "audioSeconds": 307.947,
+      "processingMs": 1374.3,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 4
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 289.845,
+            "missed": 7.832,
+            "falseAlarm": 6.138,
+            "confusion": 4.983,
+            "der": 0.06539
+          },
+          "collar25": {
+            "total": 272.345,
+            "missed": 4.79,
+            "falseAlarm": 0.894,
+            "confusion": 3.698,
+            "der": 0.03445
+          }
+        }
+      },
+      "costUsd": 0.0323
+    },
+    {
+      "id": "synthetic/de-6sp-480s",
+      "group": "synthetic",
+      "language": "de",
+      "audioSeconds": 481.336,
+      "processingMs": 1460.1,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 6,
+        "found": 7
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 454.558,
+            "missed": 13.347,
+            "falseAlarm": 8.184,
+            "confusion": 53.321,
+            "der": 0.16467
+          },
+          "collar25": {
+            "total": 427.558,
+            "missed": 9.011,
+            "falseAlarm": 1.188,
+            "confusion": 49.227,
+            "der": 0.13899
+          }
+        }
+      },
+      "costUsd": 0.0505
+    },
+    {
+      "id": "synthetic/de-en-4sp-240s",
+      "group": "synthetic",
+      "language": "de-en",
+      "audioSeconds": 257.651,
+      "processingMs": 2466.3,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 4
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 246.429,
+            "missed": 62.755,
+            "falseAlarm": 4.411,
+            "confusion": 2.74,
+            "der": 0.28368
+          },
+          "collar25": {
+            "total": 233.429,
+            "missed": 58.849,
+            "falseAlarm": 0.774,
+            "confusion": 2.237,
+            "der": 0.26501
+          }
+        }
+      },
+      "costUsd": 0.0271
+    },
+    {
+      "id": "synthetic/en-2sp-45s",
+      "group": "synthetic",
+      "language": "en",
+      "audioSeconds": 63.486,
+      "processingMs": 617.2,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 2,
+        "found": 3
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 60.54,
+            "missed": 1.225,
+            "falseAlarm": 0.846,
+            "confusion": 5.68,
+            "der": 0.12803
+          },
+          "collar25": {
+            "total": 57.54,
+            "missed": 0.212,
+            "falseAlarm": 0,
+            "confusion": 5.554,
+            "der": 0.10021
+          }
+        }
+      },
+      "costUsd": 0.0067
+    },
+    {
+      "id": "synthetic/en-3sp-240s",
+      "group": "synthetic",
+      "language": "en",
+      "audioSeconds": 69.927,
+      "processingMs": 276.3,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 2
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 66.316,
+            "missed": 1.361,
+            "falseAlarm": 0.63,
+            "confusion": 11.829,
+            "der": 0.2084
+          },
+          "collar25": {
+            "total": 62.816,
+            "missed": 0.088,
+            "falseAlarm": 0,
+            "confusion": 11.178,
+            "der": 0.17935
+          }
+        }
+      },
+      "costUsd": 0.0073
+    },
+    {
+      "id": "synthetic/en-3sp-60s",
+      "group": "synthetic",
+      "language": "en",
+      "audioSeconds": 86.76,
+      "processingMs": 568.9,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 3
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 82.336,
+            "missed": 4.139,
+            "falseAlarm": 0.713,
+            "confusion": 5.901,
+            "der": 0.1306
+          },
+          "collar25": {
+            "total": 77.336,
+            "missed": 1.953,
+            "falseAlarm": 0,
+            "confusion": 5.559,
+            "der": 0.09713
+          }
+        }
+      },
+      "costUsd": 0.0091
+    },
+    {
+      "id": "synthetic/en-4sp-300s",
+      "group": "synthetic",
+      "language": "en",
+      "audioSeconds": 307.726,
+      "processingMs": 1340.2,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 4
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 290.793,
+            "missed": 10.144,
+            "falseAlarm": 4.482,
+            "confusion": 10.628,
+            "der": 0.08685
+          },
+          "collar25": {
+            "total": 272.793,
+            "missed": 3.045,
+            "falseAlarm": 0.08,
+            "confusion": 10.054,
+            "der": 0.04831
+          }
+        }
+      },
+      "costUsd": 0.0323
+    },
+    {
+      "id": "synthetic/es-2sp-45s",
+      "group": "synthetic",
+      "language": "es",
+      "audioSeconds": 52.242,
+      "processingMs": 7796.4,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 2,
+        "found": 2
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 49.178,
+            "missed": 0.494,
+            "falseAlarm": 0.596,
+            "confusion": 13.685,
+            "der": 0.30044
+          },
+          "collar25": {
+            "total": 46.178,
+            "missed": 0,
+            "falseAlarm": 0,
+            "confusion": 12.839,
+            "der": 0.27803
+          }
+        }
+      },
+      "costUsd": 0.0055
+    },
+    {
+      "id": "synthetic/es-3sp-240s",
+      "group": "synthetic",
+      "language": "es",
+      "audioSeconds": 74.089,
+      "processingMs": 450.2,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 3
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 70.656,
+            "missed": 2.026,
+            "falseAlarm": 2.274,
+            "confusion": 0,
+            "der": 0.06086
+          },
+          "collar25": {
+            "total": 67.156,
+            "missed": 1.267,
+            "falseAlarm": 1.113,
+            "confusion": 0,
+            "der": 0.03544
+          }
+        }
+      },
+      "costUsd": 0.0078
+    },
+    {
+      "id": "synthetic/es-3sp-60s",
+      "group": "synthetic",
+      "language": "es",
+      "audioSeconds": 63.758,
+      "processingMs": 464.1,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 2
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 60.18,
+            "missed": 1.128,
+            "falseAlarm": 1.451,
+            "confusion": 17.34,
+            "der": 0.33099
+          },
+          "collar25": {
+            "total": 57.18,
+            "missed": 0.069,
+            "falseAlarm": 0,
+            "confusion": 16.48,
+            "der": 0.28942
+          }
+        }
+      },
+      "costUsd": 0.0067
+    },
+    {
+      "id": "synthetic/es-4sp-300s",
+      "group": "synthetic",
+      "language": "es",
+      "audioSeconds": 304.773,
+      "processingMs": 1825.7,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 5
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 291.271,
+            "missed": 15.117,
+            "falseAlarm": 3.606,
+            "confusion": 13.207,
+            "der": 0.10962
+          },
+          "collar25": {
+            "total": 276.271,
+            "missed": 9.778,
+            "falseAlarm": 0.033,
+            "confusion": 12.614,
+            "der": 0.08117
+          }
+        }
+      },
+      "costUsd": 0.032
+    },
+    {
+      "id": "synthetic/fr-2sp-45s",
+      "group": "synthetic",
+      "language": "fr",
+      "audioSeconds": 54.786,
+      "processingMs": 298.3,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 2,
+        "found": 3
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 50.678,
+            "missed": 1.708,
+            "falseAlarm": 0.815,
+            "confusion": 5.04,
+            "der": 0.14924
+          },
+          "collar25": {
+            "total": 47.178,
+            "missed": 0.048,
+            "falseAlarm": 0.011,
+            "confusion": 4.958,
+            "der": 0.10634
+          }
+        }
+      },
+      "costUsd": 0.0058
+    },
+    {
+      "id": "synthetic/fr-3sp-240s",
+      "group": "synthetic",
+      "language": "fr",
+      "audioSeconds": 250.027,
+      "processingMs": 1198.4,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 3
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 236.688,
+            "missed": 6.491,
+            "falseAlarm": 3.758,
+            "confusion": 3.996,
+            "der": 0.06018
+          },
+          "collar25": {
+            "total": 223.188,
+            "missed": 3.424,
+            "falseAlarm": 0.164,
+            "confusion": 3.347,
+            "der": 0.03107
+          }
+        }
+      },
+      "costUsd": 0.0263
+    },
+    {
+      "id": "synthetic/fr-3sp-60s",
+      "group": "synthetic",
+      "language": "fr",
+      "audioSeconds": 83.563,
+      "processingMs": 577.5,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 3
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 78.977,
+            "missed": 1.39,
+            "falseAlarm": 1.121,
+            "confusion": 0,
+            "der": 0.03179
+          },
+          "collar25": {
+            "total": 74.477,
+            "missed": 0.8,
+            "falseAlarm": 0,
+            "confusion": 0,
+            "der": 0.01074
+          }
+        }
+      },
+      "costUsd": 0.0088
+    },
+    {
+      "id": "synthetic/fr-4sp-300s",
+      "group": "synthetic",
+      "language": "fr",
+      "audioSeconds": 303.189,
+      "processingMs": 1805.9,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 4
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 289.883,
+            "missed": 16.234,
+            "falseAlarm": 5.276,
+            "confusion": 5.83,
+            "der": 0.09431
+          },
+          "collar25": {
+            "total": 274.383,
+            "missed": 12.482,
+            "falseAlarm": 0.167,
+            "confusion": 5.33,
+            "der": 0.06553
+          }
+        }
+      },
+      "costUsd": 0.0318
+    },
+    {
+      "id": "synthetic/it-2sp-45s",
+      "group": "synthetic",
+      "language": "it",
+      "audioSeconds": 76.906,
+      "processingMs": 1519.3,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 2,
+        "found": 2
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 73.678,
+            "missed": 3.5,
+            "falseAlarm": 0.628,
+            "confusion": 0,
+            "der": 0.05603
+          },
+          "collar25": {
+            "total": 70.178,
+            "missed": 2.795,
+            "falseAlarm": 0,
+            "confusion": 0,
+            "der": 0.03983
+          }
+        }
+      },
+      "costUsd": 0.0081
+    },
+    {
+      "id": "synthetic/it-3sp-240s",
+      "group": "synthetic",
+      "language": "it",
+      "audioSeconds": 245.67,
+      "processingMs": 982.4,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 3
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 237.193,
+            "missed": 14.413,
+            "falseAlarm": 4.42,
+            "confusion": 1.387,
+            "der": 0.08525
+          },
+          "collar25": {
+            "total": 227.693,
+            "missed": 12.669,
+            "falseAlarm": 0.828,
+            "confusion": 1.125,
+            "der": 0.06422
+          }
+        }
+      },
+      "costUsd": 0.0258
+    },
+    {
+      "id": "synthetic/it-3sp-60s",
+      "group": "synthetic",
+      "language": "it",
+      "audioSeconds": 70.125,
+      "processingMs": 703.3,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 3,
+        "found": 2
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 66.198,
+            "missed": 3.443,
+            "falseAlarm": 2.18,
+            "confusion": 6.647,
+            "der": 0.18535
+          },
+          "collar25": {
+            "total": 62.198,
+            "missed": 3.165,
+            "falseAlarm": 0.191,
+            "confusion": 5.675,
+            "der": 0.1452
+          }
+        }
+      },
+      "costUsd": 0.0074
+    },
+    {
+      "id": "synthetic/it-4sp-300s",
+      "group": "synthetic",
+      "language": "it",
+      "audioSeconds": 304.128,
+      "processingMs": 1118,
+      "peakMemoryMb": null,
+      "speakers": {
+        "reference": 4,
+        "found": 4
+      },
+      "scores": {
+        "exact": {
+          "collar0": {
+            "total": 289.91,
+            "missed": 9.764,
+            "falseAlarm": 5.707,
+            "confusion": 20.703,
+            "der": 0.12478
+          },
+          "collar25": {
+            "total": 275.41,
+            "missed": 7.072,
+            "falseAlarm": 0.629,
+            "confusion": 18.694,
+            "der": 0.09584
+          }
+        }
+      },
+      "costUsd": 0.0319
+    }
+  ]
+}

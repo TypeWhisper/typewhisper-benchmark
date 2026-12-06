@@ -339,7 +339,7 @@ export async function runBenchmark(
     });
 
     try {
-      const audioInfo = await getAudioInfo(audioPath, item.suite.language);
+      const audioInfo = { ...(await getAudioInfo(audioPath, item.suite.language)), run: item.run };
 
       await ensurePrepared(item);
       // A provider's own queue, such as a session-start pace, does not count against the timeout.

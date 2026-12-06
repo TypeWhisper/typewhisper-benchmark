@@ -23,7 +23,9 @@ import { ZoomProvider } from "./zoom.js";
 import { ElevenLabsProvider } from "./elevenlabs.js";
 import { GigaAmOnnxProvider } from "./gigaam-onnx.js";
 import { CohereProvider } from "./cohere.js";
+import { FishAudioProvider } from "./fish-audio.js";
 import { OpenRouterProvider } from "./openrouter.js";
+import { MicrosoftAIProvider } from "./microsoft-ai.js";
 
 const ALL_PROVIDERS: STTProvider[] = [
   new OpenAIProvider(),
@@ -35,7 +37,9 @@ const ALL_PROVIDERS: STTProvider[] = [
   new ZoomProvider(),
   new ElevenLabsProvider(),
   new CohereProvider(),
+  new FishAudioProvider(),
   new OpenRouterProvider(),
+  new MicrosoftAIProvider(),
   new WhisperCppProvider(),
   new AppleSpeechProvider(),
   new SherpaOnnxProvider(),
