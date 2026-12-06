@@ -9,6 +9,7 @@ import {
   isDataPolicyError,
   MAX_CONSECUTIVE_FAILURES,
   modelKey,
+  notFreeReason,
   FREE_MODELS,
   OpenRouterHalt,
   OpenRouterFreeTier,
@@ -28,7 +29,11 @@ const CATALOG: Record<string, OpenRouterModel> = {
   "acme-asr-free": { id: "acme/asr:free", kind: "transcription", languages: ["en", "de"] },
   "acme-omni-free": { id: "acme/omni:free", kind: "audio-llm", languages: ["en"] },
   "acme-paid": { id: "acme/paid", kind: "transcription", languages: ["en"] },
+  "stealth-asr": { id: "stealth/asr", kind: "audio-llm", languages: ["en"], freeByPrice: true },
 };
+
+/** OpenRouter's model list with one model and its prices. */
+const modelList = (id: string, pricing: Record<string, string>) => json({ data: [{ id, pricing }] });
 
 const audio = { filePath: "clip.wav", format: "wav" as const, sampleRate: 16_000, durationSeconds: 3, language: "en" };
 
@@ -46,16 +51,18 @@ const keyOf = (init: Init) => init.headers.Authorization.replace("Bearer ", "");
  */
 function stubFetch(
   responses: Array<(key: string) => Response | Promise<Response>>,
-  remaining: number | Record<string, number> = 900
+  remaining: number | Record<string, number> = 900,
+  models: () => Response = () => modelList("stealth/asr", { prompt: "0", completion: "0" })
 ) {
   let next = 0;
   const fetch = vi.fn(async (url: string, init: Init) => {
     if (url.endsWith("/key")) return quota(typeof remaining === "number" ? remaining : remaining[keyOf(init)]);
+    if (url.includes("/models")) return models();
     const respond = responses[Math.min(next++, responses.length - 1)];
     return respond(keyOf(init));
   });
   vi.stubGlobal("fetch", fetch);
-  const calls = () => fetch.mock.calls.filter(([url]) => !String(url).endsWith("/key"));
+  const calls = () => fetch.mock.calls.filter(([url]) => !String(url).endsWith("/key") && !String(url).includes("/models"));
   return { fetch, calls };
 }
 
@@ -88,8 +95,9 @@ describe("OpenRouterFreeTier", () => {
   it("runs every model under its id with / and : replaced, and only free variants", () => {
     for (const [key, entry] of Object.entries(FREE_MODELS)) {
       expect(modelKey(entry.id)).toBe(key);
-      expect(entry.id.endsWith(":free")).toBe(true);
+      expect(entry.id.endsWith(":free") || entry.freeByPrice).toBe(true);
     }
+    expect(resolveModel("stealth-asr", CATALOG).id).toBe("stealth/asr");
     expect(resolveModel("acme-asr-free", CATALOG).id).toBe("acme/asr:free");
     expect(() => resolveModel("acme-paid", CATALOG)).toThrow(/not a free variant/);
     expect(() => resolveModel("unknown", CATALOG)).toThrow(/Unknown OpenRouter model/);
@@ -104,6 +112,12 @@ describe("OpenRouterFreeTier", () => {
     const nemotron = "nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free";
     expect(new OpenRouterFreeTier().supportsLanguage(nemotron, "en")).toBe(true);
     expect(new OpenRouterFreeTier().supportsLanguage(nemotron, "de")).toBe(false);
+  });
+
+  it("asks a model that requires reasoning for the least, without the reasoning text", () => {
+    const body = JSON.parse(createChatBody(new Uint8Array([1]), "stealth/asr", "minimal"));
+    expect(body.reasoning).toEqual({ effort: "minimal", exclude: true });
+    expect(body.max_tokens).toBe(8192);
   });
 
   it("sends audio LLMs the clip as input_audio with reasoning off", () => {
@@ -332,6 +346,31 @@ describe("OpenRouterFreeTier", () => {
     const sent = calls().length;
     await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/10 clips in a row failed/);
     expect(calls()).toHaveLength(sent);
+  });
+
+  it("runs a model without :free only while every price in the model list is 0, checked once", async () => {
+    const { fetch, calls } = stubFetch([() => answer("Hello.")]);
+    const p = provider();
+    expect((await p.transcribe(audio, "stealth-asr")).text).toBe("Hello.");
+    await p.transcribe(audio, "stealth-asr");
+    expect(fetch.mock.calls.filter(([url]) => String(url).includes("/models"))).toHaveLength(1);
+    expect(calls()).toHaveLength(2);
+  });
+
+  it("stops without a request when a model without :free has a price, is gone, or the list fails", async () => {
+    for (const models of [
+      () => modelList("stealth/asr", { prompt: "0", completion: "0.000001" }),
+      () => modelList("other/model", { prompt: "0" }),
+      () => json({ error: { message: "down" } }, 503),
+    ]) {
+      const { calls } = stubFetch([() => answer("Hello.")], 900, models);
+      const p = provider();
+      await expect(p.transcribe(audio, "stealth-asr")).rejects.toThrow(OpenRouterHalt);
+      await expect(p.transcribe(audio, "stealth-asr")).rejects.toThrow(OpenRouterHalt);
+      expect(calls()).toHaveLength(0);
+    }
+    expect(notFreeReason({ data: [{ id: "a/b", pricing: { prompt: "0", completion: "0.1" } }] }, "a/b")).toMatch(/completion 0.1/);
+    expect(notFreeReason({ data: [{ id: "a/b", pricing: { prompt: "0", audio: "0" } }] }, "a/b")).toBeUndefined();
   });
 
   it("spaces requests to ten per minute across the process", () => {

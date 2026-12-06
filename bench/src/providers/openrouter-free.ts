@@ -10,11 +10,21 @@ const API_URL = "https://openrouter.ai/api/v1";
 export type OpenRouterKind = "transcription" | "audio-llm";
 
 export interface OpenRouterModel {
-  /** The id OpenRouter receives. Only free variants (`:free`) are run. */
+  /** The id OpenRouter receives. Only free variants (`:free`) are run, or a model with `freeByPrice`. */
   id: string;
   kind: OpenRouterKind;
-  /** Suite languages the model supports, by its model card. */
+  /** Suite languages the model supports, by its model card (`auto` when it detects the language itself). */
   languages: string[];
+  /**
+   * A model without a `:free` variant that costs nothing for now, such as a stealth model (`stealth/…`). It runs only
+   * while every price in OpenRouter's model list is 0, checked once per run before its first request.
+   */
+  freeByPrice?: boolean;
+  /**
+   * For a model that refuses to turn reasoning off: the lowest effort it takes. Only the answer is scored, and the
+   * token limit grows by the reasoning budget.
+   */
+  minReasoning?: "minimal" | "low";
 }
 
 /**
@@ -35,12 +45,29 @@ export function modelKey(id: string): string {
   return id.replace(/[/:]/g, "-");
 }
 
-/** The OpenRouter id of a benchmark model; throws for unknown models and for anything but a free variant. */
+/**
+ * The OpenRouter id of a benchmark model; throws for unknown models and for anything but a free variant or a model
+ * marked `freeByPrice`, whose prices the provider checks before it sends a request.
+ */
 export function resolveModel(model: string, models: Record<string, OpenRouterModel> = FREE_MODELS): OpenRouterModel {
   const entry = models[model];
   if (!entry) throw new Error(`Unknown OpenRouter model: ${model}`);
-  if (!entry.id.endsWith(":free")) throw new Error(`OpenRouter model ${entry.id} is not a free variant (:free)`);
+  if (!entry.id.endsWith(":free") && !entry.freeByPrice) {
+    throw new Error(`OpenRouter model ${entry.id} is not a free variant (:free)`);
+  }
   return entry;
+}
+
+/** Why the model list does not show `id` as free, or undefined when every price it lists is 0. */
+export function notFreeReason(list: unknown, id: string): string | undefined {
+  const data = (list as { data?: Array<{ id?: string; pricing?: Record<string, unknown> }> })?.data;
+  const model = Array.isArray(data) ? data.find((m) => m?.id === id) : undefined;
+  if (!model) return `${id} is not in OpenRouter's model list`;
+  const prices = Object.entries(model.pricing ?? {});
+  if (prices.length === 0) return `${id} has no prices in OpenRouter's model list`;
+  const paid = prices.filter(([, value]) => Number(value) !== 0);
+  if (paid.length > 0) return `${id} is no longer free: ${paid.map(([key, value]) => `${key} ${String(value)}`).join(", ")}`;
+  return undefined;
 }
 
 /** The ASR instruction for audio LLMs: the model card's "Transcribe this audio.", held to the bare transcript. */
@@ -49,9 +76,9 @@ export const TRANSCRIBE_PROMPT =
 
 /**
  * A chat completion with the clip as base64 WAV and the instruction. Reasoning is off (the model card recommends
- * non-thinking mode for ASR) and decoding greedy.
+ * non-thinking mode for ASR), or at `minReasoning` for a model that requires it, and decoding greedy.
  */
-export function createChatBody(wav: Uint8Array, modelId: string): string {
+export function createChatBody(wav: Uint8Array, modelId: string, minReasoning?: OpenRouterModel["minReasoning"]): string {
   return JSON.stringify({
     model: modelId,
     messages: [
@@ -63,9 +90,9 @@ export function createChatBody(wav: Uint8Array, modelId: string): string {
         ],
       },
     ],
-    reasoning: { enabled: false },
+    reasoning: minReasoning ? { effort: minReasoning, exclude: true } : { enabled: false },
     temperature: 0,
-    max_tokens: 2048,
+    max_tokens: minReasoning ? 8192 : 2048,
   });
 }
 
@@ -218,6 +245,8 @@ export class OpenRouterFreeTier implements STTProvider {
   private consecutiveFailures = 0;
   private halted?: string;
   private slots?: KeySlot[];
+  /** Price checks of `freeByPrice` models, one per run: undefined when free, else the reason. */
+  private priceChecks = new Map<string, Promise<string | undefined>>();
 
   constructor(
     private readonly catalog: Record<string, OpenRouterModel> = FREE_MODELS,
@@ -248,6 +277,18 @@ export class OpenRouterFreeTier implements STTProvider {
   async transcribe(audio: AudioInput, model: string, signal?: AbortSignal): Promise<TranscriptionResult> {
     if (this.halted) throw new OpenRouterHalt(`OpenRouter stopped: ${this.halted}`);
     const entry = resolveModel(model, this.catalog);
+    if (entry.freeByPrice) {
+      let check = this.priceChecks.get(entry.id);
+      if (!check) {
+        check = this.fetchPriceCheck(entry.id);
+        this.priceChecks.set(entry.id, check);
+      }
+      const reason = await check;
+      if (reason) {
+        this.halted ??= reason;
+        throw new OpenRouterHalt(`OpenRouter stopped: ${reason}`);
+      }
+    }
     const wav = await encodeWav(audio.filePath);
     try {
       const result = await this.withRetries(wav, entry, audio.language, signal);
@@ -303,6 +344,17 @@ export class OpenRouterFreeTier implements STTProvider {
         console.log(`OpenRouter: retrying in ${Math.round(wait / 1000)} s (${error.message.slice(0, 200)})`);
         await sleep(wait, signal);
       }
+    }
+  }
+
+  /** Whether OpenRouter's model list shows every price of `id` as 0; a failed check counts as not free. */
+  private async fetchPriceCheck(id: string): Promise<string | undefined> {
+    try {
+      const res = await fetch(`${API_URL}/models?output_modalities=all`, { signal: AbortSignal.timeout(60_000) });
+      if (!res.ok) return `the model list answered ${res.status}, so ${id} may not be free`;
+      return notFreeReason(await res.json(), id);
+    } catch (error) {
+      return `the model list failed (${error instanceof Error ? error.message : String(error)}), so ${id} may not be free`;
     }
   }
 
@@ -369,7 +421,7 @@ export class OpenRouterFreeTier implements STTProvider {
         headers: transcription
           ? { Authorization: `Bearer ${key}` }
           : { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: transcription ? createTranscriptionForm(wav, entry.id, language) : createChatBody(wav, entry.id),
+        body: transcription ? createTranscriptionForm(wav, entry.id, language) : createChatBody(wav, entry.id, entry.minReasoning),
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
       body = await res.text();
