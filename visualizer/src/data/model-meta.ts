@@ -605,6 +605,7 @@ const ENTRIES: Record<string, Entry> = {
       { label: "Docs", href: "https://docs.cohere.com/docs/transcribe" },
       hf("CohereLabs/cohere-transcribe-2.0"),
     ],
+    pr: 42,
   },
   "cohere:cohere-transcribe-2.0-nano": {
     name: "Cohere Transcribe 2 Nano (API)",
@@ -626,6 +627,7 @@ const ENTRIES: Record<string, Entry> = {
       { label: "Docs", href: "https://docs.cohere.com/docs/transcribe" },
       hf("CohereLabs/cohere-transcribe-2.0-nano"),
     ],
+    pr: 42,
   },
   "crispasr:fun-asr-mlt-nano-f16": {
     name: "Fun-ASR-MLT-Nano-2512 (F16)",
