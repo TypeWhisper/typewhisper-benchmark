@@ -155,6 +155,23 @@ describe("speed", () => {
   it("ranks higher speed first", () => {
     expect(betterFirst(speed())).toBe("desc");
   });
+
+  it("adds a column for the MacBook Pro once it has runs, read from its own entries", () => {
+    expect(buildColumns(withSpeed, state({})).some((column) => column.id === "speed-m1")).toBe(false);
+    const withLaptop: Summary = {
+      ...withSpeed,
+      speedBy: { "macbook-pro-m1-pro": { "fluidaudio:parakeet-ultra": { x: 61.2, short: 90, medium: 120, long: 180, clips: 30 } } },
+    };
+    const ids = buildColumns(withLaptop, state({ lang: "en" })).map((column) => column.id);
+    expect(ids.slice(-2)).toEqual(["speed", "speed-m1"]);
+    const laptop = buildColumns(withLaptop, state({})).find((column) => column.id === "speed-m1")!;
+    expect(laptop).toMatchObject({ metric: "speed", kind: "speed", machine: "macbook-pro-m1-pro", label: "Speed M1" });
+    expect(laptop.help).toContain("MacBook Pro (M1 Pro, 16 GB)");
+    expect(columnValue(withLaptop, "fluidaudio:parakeet-ultra", laptop).v).toBe(61.2);
+    expect(columnValue(withLaptop, "fluidaudio:parakeet-ultra", speed()).v).toBe(173.6);
+    expect(columnValue(withLaptop, "acme:parakeet-tdt-0.6b", laptop).v).toBeNull();
+    expect(betterFirst(laptop)).toBe("desc");
+  });
 });
 
 describe("model metadata", () => {

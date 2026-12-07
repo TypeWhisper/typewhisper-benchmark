@@ -32,8 +32,9 @@ export function SpeedCaveat() {
     <p className="note max-w-3xl">
       Time per clip comes from the accuracy runs and is measured inside each runtime: the FluidAudio and MLX workers
       time the model call, whisper.cpp starts whisper-cli for every clip, and CrispASR and the cloud APIs include an
-      HTTP round trip (cloud: over the internet). Read those gaps as rough orders of magnitude. The Speed column is
-      the controlled comparison: local models only, timed one at a time on the same Mac mini.
+      HTTP round trip (cloud: over the internet). Read those gaps as rough orders of magnitude. The Speed columns are
+      the controlled comparison: local models only, timed one at a time on the same Mac mini (Speed M5) and, where
+      measured, on a MacBook Pro with an M1 Pro (Speed M1).
     </p>
   );
 }

@@ -54,7 +54,7 @@ export interface Cell {
   tn?: number;
 }
 
-/** A local model's speed run on the reference Mac mini (bench/speed/speed-set.json). */
+/** A local model's speed run on a published machine (bench/speed/speed-set.json). */
 export interface SpeedInfo {
   /** Speed factor: audio seconds transcribed per second of processing. */
   x: number;
@@ -79,8 +79,10 @@ export interface Summary {
   suites: Record<string, SuiteInfo>;
   models: Record<string, ModelRun>;
   cells: Record<string, Record<string, Cell>>;
-  /** Speed runs by model id; only local models that were measured. */
+  /** Speed runs on the reference Mac mini by model id; only local models that were measured. */
   speed?: Record<string, SpeedInfo>;
+  /** Speed runs on the other published machines: machine id -> model id -> run. */
+  speedBy?: Record<string, Record<string, SpeedInfo>>;
 }
 
 export const ClipStatus = { Ok: 0, Error: 1, Skipped: 2 } as const;

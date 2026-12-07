@@ -8,8 +8,12 @@ import {
   foreignProcesses,
   isBenchProcess,
   isReferenceMachine,
+  laptopPowerProblem,
   loadSpeedSet,
+  parsePowerSource,
+  publishedMachine,
   sameMachine,
+  SPEED_LAPTOP_RESULTS_DIR,
   SPEED_OTHER_RESULTS_DIR,
   SPEED_RESULTS_DIR,
   speedResultsDir,
@@ -227,5 +231,34 @@ describe("isReferenceMachine", () => {
     expect(speedResultsDir({ model: "Mac17,16", chip: "Apple M5 Pro", memoryGb: 48 }, 1)).toBe(SPEED_OTHER_RESULTS_DIR);
     expect(sameMachine(laptop, { ...laptop })).toBe(true);
     expect(sameMachine(laptop, { ...laptop, chip: "Apple M5 Max" })).toBe(false);
+  });
+});
+
+describe("published machines", () => {
+  const miniM5 = { model: "Mac17,16", chip: "Apple M5 Pro", memoryGb: 48 };
+  const macbookM1 = { model: "MacBookPro18,3", chip: "Apple M1 Pro", memoryGb: 16 };
+
+  it("publishes the MacBook Pro M1 Pro next to the reference Mac mini, each in its own folder", () => {
+    expect(publishedMachine(miniM5)?.id).toBe("mac-mini-m5-pro");
+    expect(publishedMachine(macbookM1)?.id).toBe("macbook-pro-m1-pro");
+    expect(publishedMachine({ ...macbookM1, memoryGb: 32 })).toBeUndefined();
+    expect(speedResultsDir(macbookM1)).toBe(SPEED_LAPTOP_RESULTS_DIR);
+    expect(speedResultsDir(macbookM1, 1)).toBe(SPEED_OTHER_RESULTS_DIR);
+    expect(SPEED_LAPTOP_RESULTS_DIR).not.toBe(SPEED_RESULTS_DIR);
+    // Only the Mac mini is the reference for the headline speed.
+    expect(isReferenceMachine(macbookM1)).toBe(false);
+  });
+
+  it("reads the power source from pmset", () => {
+    expect(parsePowerSource("Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t100%; charged;")).toBe("ac");
+    expect(parsePowerSource("Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t80%; discharging;")).toBe("battery");
+    expect(parsePowerSource("")).toBeNull();
+  });
+
+  it("lets a laptop measure only on the power adapter with Low Power Mode off", () => {
+    expect(laptopPowerProblem({ power: "ac", lowPowerMode: false })).toBeNull();
+    expect(laptopPowerProblem({ power: "battery", lowPowerMode: false })).toBe("running on battery");
+    expect(laptopPowerProblem({ power: "ac", lowPowerMode: true })).toBe("Low Power Mode is on");
+    expect(laptopPowerProblem({ power: null, lowPowerMode: false })).toBe("power source unknown");
   });
 });

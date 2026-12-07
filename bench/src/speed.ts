@@ -1,7 +1,7 @@
 /**
  * Speed benchmark for local models.
  *
- * Every model transcribes the same fixed clip set (speed/speed-set.json) on the reference machine,
+ * Every model transcribes the same fixed clip set (speed/speed-set.json) on a published machine,
  * one model and one clip at a time: load the model, warm it up, then time several passes over the
  * set. The headline number is the speed factor, audio seconds transcribed per second of processing
  * (higher is better), from the median time of each clip over the passes.
@@ -31,6 +31,8 @@ const BENCH_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const SPEED_SCHEMA = 1;
 export const SPEED_SET_PATH = join(BENCH_ROOT, "speed", "speed-set.json");
 export const SPEED_RESULTS_DIR = join(BENCH_ROOT, "..", "visualizer", "public", "data", "speed");
+/** Published runs of the MacBook Pro (M1 Pro, 16 GB), next to the reference machine's. */
+export const SPEED_LAPTOP_RESULTS_DIR = join(BENCH_ROOT, "..", "visualizer", "public", "data", "speed-macbook-pro-m1-pro");
 /** Runs on other machines go here, so they never replace a published result. */
 export const SPEED_OTHER_RESULTS_DIR = join(BENCH_ROOT, "results", "speed");
 /**
@@ -39,8 +41,37 @@ export const SPEED_OTHER_RESULTS_DIR = join(BENCH_ROOT, "results", "speed");
  */
 export const SPEED_LOCK_PORT = 47_913;
 
-/** The machine all published speeds come from: the Mac mini (M5 Pro, 48 GB). */
+/** The machine the headline speeds come from: the Mac mini (M5 Pro, 48 GB). */
 export const REFERENCE_MACHINE = { model: "Mac17,16", chip: "Apple M5 Pro", memoryGb: 48 } as const;
+
+export interface SpeedMachine {
+  id: string;
+  label: string;
+  model: string;
+  chip: string;
+  memoryGb: number;
+  /** Where its published runs go. */
+  dir: string;
+  /** Laptops publish only on the power adapter with Low Power Mode off. */
+  laptop: boolean;
+}
+
+/**
+ * Machines whose runs are published, each in its own folder (keep in sync with
+ * visualizer/scripts/build-data.mjs). The MacBook Pro shows what an older laptop gets.
+ */
+export const SPEED_MACHINES: readonly SpeedMachine[] = [
+  { id: "mac-mini-m5-pro", label: "Mac mini (M5 Pro, 48 GB)", ...REFERENCE_MACHINE, dir: SPEED_RESULTS_DIR, laptop: false },
+  {
+    id: "macbook-pro-m1-pro",
+    label: "MacBook Pro (M1 Pro, 16 GB)",
+    model: "MacBookPro18,3",
+    chip: "Apple M1 Pro",
+    memoryGb: 16,
+    dir: SPEED_LAPTOP_RESULTS_DIR,
+    laptop: true,
+  },
+];
 
 export type SpeedBucket = "short" | "medium" | "long";
 export const SPEED_BUCKETS: SpeedBucket[] = ["short", "medium", "long"];
@@ -68,6 +99,8 @@ export interface MachineInfo {
   cores: number;
   os: string;
   lowPowerMode: boolean | null;
+  /** Power source when the run started; null when pmset does not say. */
+  power?: "ac" | "battery" | null;
 }
 
 export interface SpeedClipResult {
@@ -207,15 +240,39 @@ export function isReferenceMachine(machine: MachineIdentity): boolean {
   return sameMachine(machine, REFERENCE_MACHINE);
 }
 
+/** The published machine this is, if any. */
+export function publishedMachine(machine: MachineIdentity): SpeedMachine | undefined {
+  return SPEED_MACHINES.find((published) => sameMachine(machine, published));
+}
+
 /** Published speeds always come from this many timed passes. */
 export const PUBLISHED_PASSES = 3;
 
 /**
- * Where a run reads and writes its results. Only runs on the reference machine with the published
+ * Where a run reads and writes its results. Only runs on a published machine with the published
  * number of passes go to the visualizer, so a quick one-pass check never replaces a published result.
  */
 export function speedResultsDir(machine: MachineIdentity, passes = PUBLISHED_PASSES): string {
-  return isReferenceMachine(machine) && passes === PUBLISHED_PASSES ? SPEED_RESULTS_DIR : SPEED_OTHER_RESULTS_DIR;
+  const published = publishedMachine(machine);
+  return published && passes === PUBLISHED_PASSES ? published.dir : SPEED_OTHER_RESULTS_DIR;
+}
+
+/** "ac" or "battery" from `pmset -g batt`, null when it names neither. */
+export function parsePowerSource(output: string): MachineInfo["power"] {
+  const source = output.match(/drawing from '([^']+)'/)?.[1];
+  if (source === "AC Power") return "ac";
+  if (source === "Battery Power") return "battery";
+  return null;
+}
+
+/**
+ * Why a published laptop cannot measure right now, or null when it can: on battery or in Low Power
+ * Mode an Apple silicon laptop can run slower, so its published speeds come from the power adapter.
+ */
+export function laptopPowerProblem(machine: Pick<MachineInfo, "power" | "lowPowerMode">): string | null {
+  if (machine.power !== "ac") return machine.power === "battery" ? "running on battery" : "power source unknown";
+  if (machine.lowPowerMode) return "Low Power Mode is on";
+  return null;
 }
 
 /** Commands of other benchmark runs or model workers that would compete for the machine. */
@@ -278,13 +335,14 @@ async function run(file: string, args: string[]): Promise<string> {
 }
 
 export async function machineInfo(): Promise<MachineInfo> {
-  const [model, chip, memory, cores, os, power] = await Promise.all([
+  const [model, chip, memory, cores, os, power, battery] = await Promise.all([
     run("sysctl", ["-n", "hw.model"]),
     run("sysctl", ["-n", "machdep.cpu.brand_string"]),
     run("sysctl", ["-n", "hw.memsize"]),
     run("sysctl", ["-n", "hw.ncpu"]),
     run("sw_vers", ["-productVersion"]),
     run("pmset", ["-g"]),
+    run("pmset", ["-g", "batt"]),
   ]);
   // Laptops report lowpowermode; desktops powermode (0 automatic, 1 low power, 2 high power).
   const lowPower = power.match(/\b(?:lowpowermode|powermode)\s+(\d)/);
@@ -295,6 +353,7 @@ export async function machineInfo(): Promise<MachineInfo> {
     cores: Number(cores),
     os: os ? `macOS ${os}` : "",
     lowPowerMode: lowPower ? lowPower[1] === "1" : null,
+    power: parsePowerSource(battery),
   };
 }
 

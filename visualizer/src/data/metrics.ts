@@ -7,7 +7,8 @@
  * - Punct <lang>: punctuation score on punctuation-formatting-<lang>.
  * - Digits <lang>: share of number-formatting-<lang> clips whose numbers all appear verbatim, as whole numbers.
  * - ms/clip and RTF: mean over all ok clips of the model, every suite.
- * - Speed: speed factor from the separate speed run of local models on the reference Mac mini
+ * - Speed: speed factor from the separate speed run of local models on the reference Mac mini, and on a
+ *   MacBook Pro (M1 Pro) as an older laptop
  *   (audio seconds per second of processing, one model and one clip at a time).
  */
 import type { AppState, Dir, Lang, Origin, Tier } from "../lib/url-state";
@@ -157,6 +158,8 @@ export interface Column {
   /** scoped: follows tier/category/audio filters; fixed: one suite; all: every clip of the model; speed: the speed run. */
   kind: "scoped" | "fixed" | "all" | "speed";
   help: string;
+  /** Speed columns of a machine other than the reference Mac mini: its id in summary.speedBy. */
+  machine?: string;
 }
 
 function scopeText(scope: Scope): string {
@@ -195,8 +198,15 @@ const DIGITS_HELP = (lang: string) =>
 const MS_HELP =
   "Mean time per clip over all of the model's clips. Measured inside each runtime (cloud APIs include the network), so compare across runtimes with care. Lower is better.";
 const RTF_HELP = "Real-time factor: processing time divided by audio length, over all clips. Lower is better.";
-const SPEED_HELP =
-  "Speed factor: seconds of audio transcribed per second, on a fixed set of 30 English clips (3-20 s), measured on a Mac mini (M5 Pro, 48 GB) one model and one clip at a time. Local models only. Higher is better.";
+/** Machines with published speed runs besides the reference Mac mini (visualizer/scripts/build-data.mjs). */
+export const SPEED_MACHINES: Record<string, { label: string; columnId: string; columnLabel: string }> = {
+  "macbook-pro-m1-pro": { label: "MacBook Pro (M1 Pro, 16 GB)", columnId: "speed-m1", columnLabel: "Speed M1" },
+};
+export const SPEED_REFERENCE_LABEL = "Mac mini (M5 Pro, 48 GB)";
+
+const speedHelp = (machine: string) =>
+  `Speed factor: seconds of audio transcribed per second, on a fixed set of 30 English clips (3-20 s), measured on a ${machine} one model and one clip at a time. Local models only. Higher is better.`;
+const SPEED_HELP = speedHelp(SPEED_REFERENCE_LABEL);
 const PRICE_HELP = "API cost per hour of audio, from the costs the runner recorded. Local models cost nothing to run.";
 
 export function msColumn(): Column {
@@ -208,7 +218,28 @@ export function rtfColumn(): Column {
 }
 
 export function speedColumn(): Column {
-  return { id: "speed", metric: "speed", lang: null, label: "Speed", suites: [], kind: "speed", help: SPEED_HELP };
+  return { id: "speed", metric: "speed", lang: null, label: "Speed M5", suites: [], kind: "speed", help: SPEED_HELP };
+}
+
+/** Speed columns of the other published machines that have runs, e.g. the MacBook Pro M1 Pro. */
+export function machineSpeedColumns(summary: Summary): Column[] {
+  return Object.entries(SPEED_MACHINES)
+    .filter(([machine]) => Object.keys(summary.speedBy?.[machine] ?? {}).length > 0)
+    .map(([machine, info]) => ({
+      id: info.columnId,
+      metric: "speed" as const,
+      lang: null,
+      label: info.columnLabel,
+      suites: [],
+      kind: "speed" as const,
+      help: speedHelp(info.label),
+      machine,
+    }));
+}
+
+/** Name of the machine behind a speed column. */
+export function speedMachineLabel(column: Column): string {
+  return column.machine ? (SPEED_MACHINES[column.machine]?.label ?? column.machine) : SPEED_REFERENCE_LABEL;
 }
 
 /** Chart axis for a unit: times and speed factors span orders of magnitude. */
@@ -246,7 +277,7 @@ export function buildColumns(summary: Summary, state: Pick<AppState, "lang" | "t
         columns.push(fixedColumn(`digits-${lang}`, "digits", lang, `Digits ${langLabel(lang)}`, numberSuite(lang), DIGITS_HELP(lang)));
       }
     }
-    columns.push(msColumn(), speedColumn());
+    columns.push(msColumn(), speedColumn(), ...machineSpeedColumns(summary));
     return columns;
   }
 
@@ -256,7 +287,7 @@ export function buildColumns(summary: Summary, state: Pick<AppState, "lang" | "t
   if (has(punctSuite(lang))) columns.push(fixedColumn("punct", "punct", lang, "Punct", punctSuite(lang), PUNCT_HELP(lang)));
   if (lang === "en" && has(CV_EN)) columns.push(fixedColumn("fmt", "fmt", "en", "CV fmt", CV_EN, FMT_HELP));
   if (has(numberSuite(lang))) columns.push(fixedColumn("digits", "digits", lang, "Digits", numberSuite(lang), DIGITS_HELP(lang)));
-  columns.push(msColumn(), rtfColumn(), speedColumn());
+  columns.push(msColumn(), rtfColumn(), speedColumn(), ...machineSpeedColumns(summary));
   return columns;
 }
 
@@ -340,8 +371,8 @@ export function pool(cells: Record<string, Cell> | undefined, suites: string[], 
   return { v: n > 0 ? sum / n : null, n };
 }
 
-function speedValue(summary: Summary, modelId: string): Value {
-  const speed = summary.speed?.[modelId];
+function speedValue(summary: Summary, modelId: string, machine?: string): Value {
+  const speed = machine ? summary.speedBy?.[machine]?.[modelId] : summary.speed?.[modelId];
   const value: Value = { v: speed?.x ?? null, n: speed?.clips ?? 0, missing: [], skipped: false, outside: false };
   if (speed) {
     const times = (["short", "medium", "long"] as const)
@@ -356,7 +387,7 @@ function speedValue(summary: Summary, modelId: string): Value {
 }
 
 export function columnValue(summary: Summary, modelId: string, column: Column, meta = modelMeta(modelId)): Value {
-  if (column.kind === "speed") return speedValue(summary, modelId);
+  if (column.kind === "speed") return speedValue(summary, modelId, column.machine);
   const cells = summary.cells[modelId] ?? {};
   const suites = column.kind === "all" ? Object.keys(cells) : column.suites;
   const missing: string[] = [];
