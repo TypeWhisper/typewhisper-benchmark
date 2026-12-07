@@ -187,6 +187,7 @@ const SOV_NOTE =
 const RUMBLE_NOTE =
   "Reson8's open weights of the Rumble-2-Flash API model, converted to MLX by bench/scripts/convert-rumble-2-flash.py (renamed weights, quantized decoder, BF16 audio encoder) and run through mlx-audio with the model card's default control tokens. TypeWhisper's Qwen3 plugin runs the 8-bit build from Hugging Face once mlx-audio-swift reads its end tokens from the tokenizer.";
 const CRISPASR_CANDIDATE_RUNTIME = "CrispASR 0.8.47 (GGUF, Metal)";
+const CRISPASR_TRANSCRIBE_2_RUNTIME = "CrispASR 0.8.57 (GGUF, Metal)";
 
 /** MAI-Transcribe on Azure Speech fast transcription, as TypeWhisper engines (Microsoft AI plugin 1.1.0). */
 const microsoftAi = (m: Pick<Entry, "name" | "short" | "languages" | "tw">): Entry => ({
@@ -546,7 +547,11 @@ const ENTRIES: Record<string, Entry> = {
     license: "Apache 2.0",
     languages: "14 languages, no Russian, no auto-detect",
     trainedFor: [...EN_DE, ...ROMANCE, "nl"],
-    tw: { status: "engine", plugin: "Cohere Transcribe (Local)", isDefault: true, note: "The plugin's default quantization." },
+    tw: {
+      status: "engine",
+      plugin: "Cohere Transcribe (Local)",
+      note: "The default quantization of 03-2026, which the plugin keeps for installs that chose it.",
+    },
     pr: 10,
   },
   "crispasr:cohere-transcribe-q8_0": {
@@ -561,6 +566,59 @@ const ENTRIES: Record<string, Entry> = {
     trainedFor: [...EN_DE, ...ROMANCE, "nl"],
     tw: { status: "engine", plugin: "Cohere Transcribe (Local)" },
     pr: 10,
+  },
+  "crispasr:cohere-transcribe-2.0-q5_k": {
+    name: "Cohere Transcribe 2 (Q5_K)",
+    short: "Cohere Transcribe 2 Q5_K",
+    org: "Cohere",
+    family: "Cohere Transcribe",
+    params: "2B",
+    size: "1.52 GB",
+    quant: "Q5_K",
+    license: "Apache 2.0",
+    runtime: CRISPASR_TRANSCRIBE_2_RUNTIME,
+    languages: "14 languages, no Russian, auto-detect",
+    trainedFor: [...EN_DE, ...ROMANCE, "nl"],
+    tw: {
+      status: "engine",
+      plugin: "Cohere Transcribe (Local)",
+      isDefault: true,
+      note: "The plugin's default for new installs: CrispASR's cohere_v2 backend with the clean transcript mode, no VAD, and the dictation language or auto when none is set.",
+    },
+    links: [hf("CohereLabs/cohere-transcribe-2.0"), hf("cstr/cohere-transcribe-2.0-GGUF")],
+    pr: 43,
+  },
+  "crispasr:cohere-transcribe-2.0-q8_0": {
+    name: "Cohere Transcribe 2 (Q8_0)",
+    short: "Cohere Transcribe 2 Q8_0",
+    org: "Cohere",
+    family: "Cohere Transcribe",
+    params: "2B",
+    size: "2.31 GB",
+    quant: "Q8_0",
+    license: "Apache 2.0",
+    runtime: CRISPASR_TRANSCRIBE_2_RUNTIME,
+    languages: "14 languages, no Russian, auto-detect",
+    trainedFor: [...EN_DE, ...ROMANCE, "nl"],
+    tw: { status: "engine", plugin: "Cohere Transcribe (Local)", note: "Selectable in the plugin, run like Q5_K." },
+    links: [hf("CohereLabs/cohere-transcribe-2.0"), hf("cstr/cohere-transcribe-2.0-GGUF")],
+    pr: 43,
+  },
+  "crispasr:cohere-transcribe-2.0-nano-q8_0": {
+    name: "Cohere Transcribe 2 Nano (Q8_0)",
+    short: "Cohere T2 Nano Q8_0",
+    org: "Cohere",
+    family: "Cohere Transcribe",
+    params: "0.5B",
+    size: "505 MB",
+    quant: "Q8_0",
+    license: "Apache 2.0",
+    runtime: CRISPASR_TRANSCRIBE_2_RUNTIME,
+    languages: "14 languages, no Russian, auto-detect",
+    trainedFor: [...EN_DE, ...ROMANCE, "nl"],
+    tw: { status: "engine", plugin: "Cohere Transcribe (Local)", note: "Selectable in the plugin, run like Transcribe 2." },
+    links: [hf("CohereLabs/cohere-transcribe-2.0-nano"), hf("cstr/cohere-transcribe-2.0-nano-GGUF")],
+    pr: 43,
   },
   "cohere:cohere-transcribe-03-2026": {
     name: "Cohere Transcribe 03-2026 (API)",

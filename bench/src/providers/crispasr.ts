@@ -14,6 +14,8 @@ const WARMUP_CLIP = fileURLToPath(new URL("../../audio/samples-en/clean-01.wav",
 export const RUNTIME_RELATIVE_PATH = "runtime/crispasr-macos/crispasr";
 /** The newer CrispASR release that runs the candidates (download-crispasr-candidates.sh). */
 export const CANDIDATE_RUNTIME_RELATIVE_PATH = "runtime-0.8.47/crispasr-macos/crispasr";
+/** The first CrispASR release with Cohere Transcribe 2 (download-crispasr-models.sh). */
+export const TRANSCRIBE_2_RUNTIME_RELATIVE_PATH = "runtime-0.8.57/crispasr-macos/crispasr";
 export const VAD_FILE = "ggml-silero-v6.2.0.bin";
 
 interface CrispAsrModel {
@@ -25,6 +27,11 @@ interface CrispAsrModel {
    * no padding, and the suite language ("auto" on the auto-detect suite) with every request.
    */
   candidate?: boolean;
+  /**
+   * Cohere Transcribe 2 as the Cohere Transcribe (Local) plugin runs it: CrispASR 0.8.57, the clean
+   * transcript mode, no VAD and no padding, with word timestamps requested.
+   */
+  transcribe2?: boolean;
 }
 
 // Languages for multilingual candidates: all suite languages plus auto-detect.
@@ -36,10 +43,32 @@ const ENGLISH_PLUS_DOCUMENTED = ["en", "de", "ru"];
 // Cohere Transcribe takes no auto-detect; TypeWhisper's plugin lists these 14 languages.
 export const COHERE_LANGUAGES = ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "el", "ar", "ja", "zh", "vi", "ko"];
 
-// Same GGUF files TypeWhisper's Cohere Transcribe (Local) plugin downloads; q5_0 is its default.
+// Transcribe 2 and Transcribe 2 Nano detect the language themselves, so they also run the auto-detect suite.
+const TRANSCRIBE_2_LANGUAGES = [...COHERE_LANGUAGES, "auto"];
+
+// Same GGUF files TypeWhisper's Cohere Transcribe (Local) plugin downloads; q5_0 was the default for
+// 03-2026, Transcribe 2 Q5_K is the default for new installs.
 export const CRISPASR_MODELS: Record<string, CrispAsrModel> = {
   "cohere-transcribe-q5_0": { backend: "cohere", file: "cohere-transcribe-q5_0.gguf", languages: COHERE_LANGUAGES },
   "cohere-transcribe-q8_0": { backend: "cohere", file: "cohere-transcribe-q8_0.gguf", languages: COHERE_LANGUAGES },
+  "cohere-transcribe-2.0-q5_k": {
+    backend: "cohere_v2",
+    file: "cohere-transcribe-2-q5_k.gguf",
+    languages: TRANSCRIBE_2_LANGUAGES,
+    transcribe2: true,
+  },
+  "cohere-transcribe-2.0-q8_0": {
+    backend: "cohere_v2",
+    file: "cohere-transcribe-2-q8_0.gguf",
+    languages: TRANSCRIBE_2_LANGUAGES,
+    transcribe2: true,
+  },
+  "cohere-transcribe-2.0-nano-q8_0": {
+    backend: "cohere_v2",
+    file: "cohere-transcribe-2-nano-q8_0.gguf",
+    languages: TRANSCRIBE_2_LANGUAGES,
+    transcribe2: true,
+  },
   // Candidates, as GGUF conversions by CrispASR's author (cstr/*-GGUF), at pinned revisions.
   // Hojo-ASR-Multi-V1 (Apache 2.0): Qwen3-Omni audio tower + Qwen3-4B; de, fr, it, pt, es, ru and more,
   // but not Dutch.
@@ -140,9 +169,11 @@ export function hasCrispAsrModelFiles(
   const entry = CRISPASR_MODELS[model];
   if (!entry) return false;
   const base = getCrispAsrModelsBasePath(env);
-  const files = entry.candidate
-    ? [CANDIDATE_RUNTIME_RELATIVE_PATH, entry.file]
-    : [RUNTIME_RELATIVE_PATH, VAD_FILE, entry.file];
+  const files = entry.transcribe2
+    ? [TRANSCRIBE_2_RUNTIME_RELATIVE_PATH, entry.file]
+    : entry.candidate
+      ? [CANDIDATE_RUNTIME_RELATIVE_PATH, entry.file]
+      : [RUNTIME_RELATIVE_PATH, VAD_FILE, entry.file];
   return files.every((file) => fileExists(join(base, file)));
 }
 
@@ -161,6 +192,19 @@ export function serverArguments(model: string, port: number, base: string): stri
       "--port", String(port),
       "--threads", "8",
       "--gpu-backend", "metal",
+    ];
+  }
+  if (entry.transcribe2) {
+    return [
+      "--server",
+      "--backend", entry.backend,
+      "--model", join(base, entry.file),
+      "--host", "127.0.0.1",
+      "--port", String(port),
+      "--language", "en",
+      "--threads", "8",
+      "--gpu-backend", "metal",
+      "--transcript-mode", "clean",
     ];
   }
   return [
@@ -216,7 +260,7 @@ function freePort(): Promise<number> {
 
 /**
  * GGUF models through CrispASR's OpenAI-compatible server, started the way TypeWhisper's
- * Cohere Transcribe (Local) plugin starts it (Silero VAD, Metal). Timing is the HTTP round trip
+ * Cohere Transcribe (Local) plugin starts it (Metal; Silero VAD for 03-2026 only). Timing is the HTTP round trip
  * over loopback and excludes starting the server, loading the model and one warm-up request.
  */
 interface RunningServer {
@@ -303,7 +347,11 @@ export class CrispAsrProvider implements STTProvider {
       const port = await freePort();
       const baseUrl = `http://127.0.0.1:${port}`;
       server.baseUrl = baseUrl;
-      const runtime = entry.candidate ? CANDIDATE_RUNTIME_RELATIVE_PATH : RUNTIME_RELATIVE_PATH;
+      const runtime = entry.transcribe2
+        ? TRANSCRIBE_2_RUNTIME_RELATIVE_PATH
+        : entry.candidate
+          ? CANDIDATE_RUNTIME_RELATIVE_PATH
+          : RUNTIME_RELATIVE_PATH;
       child = spawn(join(base, runtime), serverArguments(model, port, base), {
         stdio: ["ignore", "pipe", "pipe"],
         env: { ...process.env, CRISPASR_API_KEYS: this.apiKey, CRISPASR_CACHE_DIR: join(base, "cache") },
@@ -353,12 +401,17 @@ export class CrispAsrProvider implements STTProvider {
     language: string,
     signal?: AbortSignal,
   ): Promise<string> {
+    const entry = CRISPASR_MODELS[model];
     const raw = await readFile(filePath);
-    const wav = CRISPASR_MODELS[model]?.candidate ? raw : padWavToOneSecond(raw);
+    const wav = entry?.candidate || entry?.transcribe2 ? raw : padWavToOneSecond(raw);
     const form = new FormData();
     form.append("file", new Blob([new Uint8Array(wav)], { type: "audio/wav" }), basename(filePath));
     form.append("model", model);
     form.append("response_format", "verbose_json");
+    if (entry?.transcribe2) {
+      form.append("timestamp_granularities[]", "word");
+      form.append("timestamp_granularities[]", "segment");
+    }
     form.append("language", language);
     const res = await fetch(`${baseUrl}/v1/audio/transcriptions`, {
       method: "POST",
