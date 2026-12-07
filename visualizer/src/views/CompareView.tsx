@@ -52,12 +52,12 @@ const PRESETS: Preset[] = [
   {
     label: "TypeWhisper's local defaults",
     description: "The default model of the Parakeet, Cohere and Granite plugins",
-    models: ["fluidaudio:parakeet-ultra", "crispasr:cohere-transcribe-q5_0", "mlx-audio:granite-speech-5.0-470m-turboctc"],
+    models: ["fluidaudio:parakeet-ultra", "crispasr:cohere-transcribe-2.0-q5_k", "mlx-audio:granite-speech-5.0-470m-turboctc"],
   },
   {
     label: "German dictation",
-    description: "Parakeet Ultra, Cohere, Granite 5.0 2B and Whisper large-v3-turbo on German",
-    models: ["fluidaudio:parakeet-ultra", "crispasr:cohere-transcribe-q5_0", "mlx-audio:granite-speech-5.0-2b", "whisper-cpp:large-v3-turbo"],
+    description: "Parakeet Ultra, Cohere Transcribe 2, Granite 5.0 2B and Whisper large-v3-turbo on German",
+    models: ["fluidaudio:parakeet-ultra", "crispasr:cohere-transcribe-2.0-q5_k", "mlx-audio:granite-speech-5.0-2b", "whisper-cpp:large-v3-turbo"],
     lang: "de",
   },
   {
