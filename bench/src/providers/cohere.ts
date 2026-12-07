@@ -9,8 +9,14 @@ const execFileAsync = promisify(execFile);
 /** The endpoint TypeWhisper's Cohere plugin posts to (docs.cohere.com/v2/reference/create-audio-transcription). */
 const API_URL = "https://api.cohere.com/v2/audio/transcriptions";
 
-/** The model TypeWhisper's Cohere plugin sends. */
-export const DEFAULT_COHERE_MODEL = "cohere-transcribe-03-2026";
+/** The model TypeWhisper's Cohere plugin sends unless the user picks another. */
+export const DEFAULT_COHERE_MODEL = "cohere-transcribe-2.0";
+
+/**
+ * Transcribe 2 and 2 Nano: they detect the spoken language themselves (`language=auto`) and, like the plugin, get
+ * `transcript_mode=clean`, which drops fillers. 03-2026 needs a language and rejects the mode.
+ */
+export const TRANSCRIBE_2_MODELS = new Set(["cohere-transcribe-2.0", "cohere-transcribe-2.0-nano"]);
 
 const RETRIES = 5;
 /**
@@ -34,7 +40,7 @@ export function cohereModels(env: NodeJS.ProcessEnv = process.env): string[] {
 
 /**
  * The languages to send: `COHERE_TRANSCRIBE_LANGUAGES` (comma-separated ISO 639-1 codes) or the 14 languages of
- * Cohere Transcribe. The API has no language detection, so the auto-detect suite is never run.
+ * Cohere Transcribe. The auto-detect suite runs only for `TRANSCRIBE_2_MODELS`.
  */
 export function cohereLanguages(env: NodeJS.ProcessEnv = process.env): Set<string> {
   const codes = (env.COHERE_TRANSCRIBE_LANGUAGES ?? "")
@@ -44,11 +50,12 @@ export function cohereLanguages(env: NodeJS.ProcessEnv = process.env): Set<strin
   return new Set(codes.length > 0 ? codes : COHERE_LANGUAGES);
 }
 
-/** The plugin's multipart form: `model`, `language` and the clip as `audio.wav`. */
+/** The plugin's multipart form: `model`, `language`, the transcript mode for Transcribe 2 and the clip as `audio.wav`. */
 export function createCohereForm(wav: Uint8Array, model: string, language: string): FormData {
   const form = new FormData();
   form.append("model", model);
   form.append("language", language);
+  if (TRANSCRIBE_2_MODELS.has(model)) form.append("transcript_mode", "clean");
   form.append("file", new Blob([new Uint8Array(wav)], { type: "audio/wav" }), "audio.wav");
   return form;
 }
@@ -147,7 +154,8 @@ export function retryDelayMs(attempt: number, retryAfter?: number): number {
 
 /**
  * Cohere Transcribe through Cohere's API, as TypeWhisper's Cohere plugin calls it: one multipart `POST` per clip
- * with the model, the suite language and the clip as 16 kHz WAV. `durationMs` is the request, without the WAV
+ * with the model, the suite language ("auto" on the auto-detect suite), `transcript_mode=clean` for Transcribe 2 and the
+ * clip as 16 kHz WAV. `durationMs` is the request, without the WAV
  * conversion. A request without an answer after 15 s is sent again at once; a 429 or server error is retried after
  * a pause (Retry-After when given, else 5 s doubling to 60 s), unless the runner's timeout has aborted the clip
  * by then. `COHERE_REQUESTS_PER_MINUTE` spaces requests evenly
@@ -181,7 +189,8 @@ export class CohereProvider implements STTProvider {
   }
 
   supportsLanguage(model: string, language: string): boolean {
-    return this.models.includes(model) && this.languages.has(language);
+    if (!this.models.includes(model)) return false;
+    return language === "auto" ? TRANSCRIBE_2_MODELS.has(model) : this.languages.has(language);
   }
 
   async beforeTranscribe(audio: AudioInput): Promise<void> {
