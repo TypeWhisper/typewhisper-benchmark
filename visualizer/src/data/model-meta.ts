@@ -586,6 +586,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "The plugin's default for new installs: CrispASR's cohere_v2 backend with the clean transcript mode, no VAD, and the dictation language or auto when none is set.",
     },
     links: [hf("CohereLabs/cohere-transcribe-2.0"), hf("cstr/cohere-transcribe-2.0-GGUF")],
+    pr: 43,
   },
   "crispasr:cohere-transcribe-2.0-q8_0": {
     name: "Cohere Transcribe 2 (Q8_0)",
@@ -601,6 +602,7 @@ const ENTRIES: Record<string, Entry> = {
     trainedFor: [...EN_DE, ...ROMANCE, "nl"],
     tw: { status: "engine", plugin: "Cohere Transcribe (Local)", note: "Selectable in the plugin, run like Q5_K." },
     links: [hf("CohereLabs/cohere-transcribe-2.0"), hf("cstr/cohere-transcribe-2.0-GGUF")],
+    pr: 43,
   },
   "crispasr:cohere-transcribe-2.0-nano-q8_0": {
     name: "Cohere Transcribe 2 Nano (Q8_0)",
@@ -616,6 +618,7 @@ const ENTRIES: Record<string, Entry> = {
     trainedFor: [...EN_DE, ...ROMANCE, "nl"],
     tw: { status: "engine", plugin: "Cohere Transcribe (Local)", note: "Selectable in the plugin, run like Transcribe 2." },
     links: [hf("CohereLabs/cohere-transcribe-2.0-nano"), hf("cstr/cohere-transcribe-2.0-nano-GGUF")],
+    pr: 43,
   },
   "cohere:cohere-transcribe-03-2026": {
     name: "Cohere Transcribe 03-2026 (API)",
