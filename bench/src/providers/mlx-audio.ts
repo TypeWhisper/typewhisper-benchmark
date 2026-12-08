@@ -32,6 +32,8 @@ interface MlxModel {
   options?: Record<string, string | number>;
   /** Removes speaker labels ("Speaker 0:") that speaker-attributing models put before each turn */
   stripSpeakerLabels?: boolean;
+  /** Removes the emotion, delivery, emphasis, pause and accent markup of Kitten ASR's enhanced models */
+  stripKittenMarkup?: boolean;
   /** Runs in the worker on the unreleased mlx-audio commit (mlx-audio-next-worker.py) */
   next?: boolean;
   languages: string[];
@@ -43,6 +45,22 @@ interface MlxModel {
  */
 export function stripSpeakerLabels(text: string): string {
   return text.replace(/Speaker \d+:\s*/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The transcript without Kitten ASR's inline markup, after kittenml's plain_text(): tags such as
+ * "[Sad]", "[/Sad]", "[Pause_medium]" and "[Accent='british-english']" go, and so do the emphasis
+ * parentheses. kittenml turns only the non-verbal events it knows into a space and deletes the other
+ * tags; its list lacks Inhale, Pant, Exhale and Clear_throat from the model card, which would join
+ * the words around them, so every tag becomes a space here.
+ */
+export function stripKittenMarkup(text: string): string {
+  return text
+    .replace(/\[\/?[^[\]=]+(?:=[^\]]+)?\]/g, " ")
+    .replace(/\({1,3}|\){1,3}/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\s+([,.;:!?])/g, "$1");
 }
 
 // Granite Speech's documented instruction for punctuated, truecased transcripts.
@@ -94,6 +112,12 @@ const QWEN3_LANGUAGES: Record<string, string> = {
 export const RUMBLE_REVISION = "a0c34287229103b706c670d70791683e34379732";
 // The control tokens Rumble-2-Flash's chat template puts first in the system prompt by default.
 export const RUMBLE_CONTROL_TOKENS = "<digits><nofiller><verbatim>";
+
+// The KittenML/kitten-asr-medium-enhanced revision scripts/convert-kitten-asr.py sets up.
+export const KITTEN_REVISION = "f29a5f182e92c172315e1f306fdf29b2a615c3ce";
+// The prompt Kitten ASR's enhanced models were fine-tuned behind (kittenml's reference_context()),
+// without a reference transcript, as for audio-only transcription.
+export const KITTEN_PROMPT = "Reference Transcript: \nEnriched Transcript:";
 
 // SOV-Transcribe-1's languages; it has no Russian.
 const SOV_LANGUAGES = ["en", "de", "fr", "es", "it", "pt", "nl", "auto"];
@@ -281,6 +305,20 @@ export const MLX_MODELS: Record<string, MlxModel> = {
     options: { system_prompt: RUMBLE_CONTROL_TOKENS },
     languages: [...Object.keys(QWEN3_LANGUAGES), "auto"],
   },
+  // KittenML's Kitten ASR Medium Enhanced (released 2026-11-25, no licence on the model card): Qwen3-ASR
+  // 1.7B fine-tuned to mark emotion, delivery, emphasis, pauses, non-verbal sounds and the accent inline.
+  // scripts/convert-kitten-asr.py gives its unchanged BF16 weights Qwen3-ASR's model types under
+  // models/kitten/. It gets the prompt it was fine-tuned with and the suite language, as kittenml's
+  // language argument does; the markup is stripped. The model card lists English, Spanish, German,
+  // Italian, French and Russian.
+  "kitten-asr-medium-enhanced": {
+    repo: fileURLToPath(new URL("../../../models/kitten/kitten-asr-medium-enhanced-bf16", import.meta.url)),
+    revision: KITTEN_REVISION,
+    language: "name",
+    options: { system_prompt: KITTEN_PROMPT },
+    stripKittenMarkup: true,
+    languages: ["en", "de", "ru", "fr", "es", "it", "auto"],
+  },
 };
 
 /**
@@ -403,9 +441,11 @@ export class MlxAudioProvider implements STTProvider {
       : await this.request(payload);
     if (res.error) throw new Error(String(res.error));
 
-    const text = (res.text ?? "").trim();
+    let text = (res.text ?? "").trim();
+    if (entry.stripSpeakerLabels) text = stripSpeakerLabels(text);
+    if (entry.stripKittenMarkup) text = stripKittenMarkup(text);
     return {
-      text: entry.stripSpeakerLabels ? stripSpeakerLabels(text) : text,
+      text,
       durationMs: Math.round(res.durationMs ?? 0),
       cost: 0,
       model,
