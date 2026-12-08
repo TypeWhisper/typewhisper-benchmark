@@ -38,10 +38,10 @@ const PARAMS: Array<[string, string, string]> = [
 
 const EXAMPLES: Array<{ label: string; to: (s: AppState) => AppState }> = [
   {
-    label: "Parakeet Ultra vs. Cohere Transcribe vs. Granite 5.0 2B on German, ordered by WER",
+    label: "Parakeet Ultra vs. Cohere Transcribe 2 vs. Granite 5.0 2B on German, ordered by WER",
     to: () =>
       withView({ ...DEFAULT_STATE }, "compare", {
-        models: ["fluidaudio:parakeet-ultra", "crispasr:cohere-transcribe-q5_0", "mlx-audio:granite-speech-5.0-2b"],
+        models: ["fluidaudio:parakeet-ultra", "crispasr:cohere-transcribe-2.0-q5_k", "mlx-audio:granite-speech-5.0-2b"],
         lang: "de",
         sort: "wer",
       }),

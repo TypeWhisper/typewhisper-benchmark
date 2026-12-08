@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  KITTEN_PROMPT,
   MLX_MODELS,
   MlxAudioProvider,
   generateOptions,
   germanMedicineTerms,
   nemotronTranscribePrompt,
   sovTranscribePrompt,
+  stripKittenMarkup,
   stripSpeakerLabels,
 } from "./mlx-audio.js";
 
@@ -38,6 +40,7 @@ describe("MlxAudioProvider", () => {
       "rumble-2-flash-8bit-plugin",
       "rumble-2-flash-4bit",
       "rumble-2-flash-bf16",
+      "kitten-asr-medium-enhanced",
     ]);
   });
 
@@ -92,6 +95,52 @@ describe("MlxAudioProvider", () => {
     expect(provider.supportsLanguage("rumble-2-flash-4bit", "auto")).toBe(true);
     expect(provider.supportsLanguage("rumble-2-flash-4bit", "ru")).toBe(true);
     expect(MLX_MODELS["rumble-2-flash-bf16"].repo).toMatch(/\/models\/rumble\/rumble-2-flash-bf16$/);
+  });
+
+  it("gives Kitten ASR its fine-tuning prompt and the suite language, and no language name for auto", () => {
+    expect(KITTEN_PROMPT).toBe("Reference Transcript: \nEnriched Transcript:");
+    expect(generateOptions("kitten-asr-medium-enhanced", "de")).toEqual({
+      system_prompt: KITTEN_PROMPT,
+      language: "German",
+    });
+    expect(generateOptions("kitten-asr-medium-enhanced", "auto").language).toBeUndefined();
+    const provider = new MlxAudioProvider();
+    for (const language of ["en", "de", "ru", "fr", "es", "it", "auto"]) {
+      expect(provider.supportsLanguage("kitten-asr-medium-enhanced", language)).toBe(true);
+    }
+    expect(provider.supportsLanguage("kitten-asr-medium-enhanced", "pt")).toBe(false);
+    expect(provider.supportsLanguage("kitten-asr-medium-enhanced", "nl")).toBe(false);
+    expect(MLX_MODELS["kitten-asr-medium-enhanced"].repo).toMatch(
+      /\/models\/kitten\/kitten-asr-medium-enhanced-bf16$/
+    );
+  });
+
+  it("strips Kitten ASR's markup the way kittenml's plain_text does", () => {
+    expect(
+      stripKittenMarkup(
+        "[Sad][Whispering]I'm (sorry), but I ((couldn't)) stop (thinking) about those (poor) (students).[/Whispering][/Sad] [Accent='american-english']"
+      )
+    ).toBe("I'm sorry, but I couldn't stop thinking about those poor students.");
+    expect(stripKittenMarkup("[Happy]hello (there)[/Happy]")).toBe("hello there");
+    expect(stripKittenMarkup("Well [Pause_medium], (((no))) [Sigh].")).toBe("Well, no.");
+    // Events kittenml's list misses still separate the words around them.
+    expect(stripKittenMarkup("one[Inhale]two[Clear_throat]three")).toBe("one two three");
+    expect(stripKittenMarkup("Der schnelle braune Fuchs. [Accent=german]")).toBe("Der schnelle braune Fuchs.");
+    expect(stripKittenMarkup("No markup here.")).toBe("No markup here.");
+  });
+
+  it("returns Kitten ASR's transcript without the markup", async () => {
+    const provider = new MlxAudioProvider();
+    (provider as any).request = async () => ({
+      text: "[Calm]Artificial intelligence is (transforming) work.[/Calm] [Accent='american-english']",
+      durationMs: 12.4,
+    });
+    const result = await provider.transcribe(
+      { filePath: "/tmp/clip.wav", format: "wav", sampleRate: 16000, durationSeconds: 3, language: "en" },
+      "kitten-asr-medium-enhanced"
+    );
+    expect(result.text).toBe("Artificial intelligence is transforming work.");
+    expect(result.durationMs).toBe(12);
   });
 
   it("names the suite language in Nemotron 3.5 Transcribe's prompt", () => {
