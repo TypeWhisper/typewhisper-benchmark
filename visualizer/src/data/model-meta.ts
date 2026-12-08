@@ -1364,6 +1364,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "A Qwen3-ASR 1.7B fine-tune that marks emotion, delivery, emphasis, pauses, non-verbal sounds and the accent inline. bench/scripts/convert-kitten-asr.py gives its unchanged BF16 weights Qwen3-ASR's model types for mlx-audio; it runs with the prompt it was fine-tuned with and the suite language, and the markup is stripped as kittenml's plain_text does.",
     },
     links: [hf("KittenML/kitten-asr-medium-enhanced")],
+    pr: 46,
   },
   "mlx-audio:voxtral-mini-4b-realtime-4bit": {
     name: "Voxtral Mini 4B Realtime (4-bit)",
