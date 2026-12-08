@@ -7,6 +7,7 @@
  *   ../bench/tests/<suiteId>.json                    references (groundTruth) for transcripts and Digits
  *
  *   public/data/speed/<providerId>_<model>.json     speed runs of local models, written by `npm run bench -- speed`
+ *   public/data/speed-<machine>/<providerId>_<model>.json  the same on the other published machines (SPEED_MACHINES)
  *   public/data/diarization/<platform>/<engine>.json diarization reports, written by `npm run bench -- diarization-score`
  *
  * Output (gitignored, regenerated on every build and dev start):
@@ -206,17 +207,26 @@ export function finalizeCell(acc) {
   return cell;
 }
 
-/** Speeds are published only from this machine, so they stay comparable (bench/src/speed.ts). */
-export const SPEED_REFERENCE = { model: "Mac17,16", chip: "Apple M5 Pro", memoryGb: 48 };
+/**
+ * Machines whose speed runs are published, each from its own folder under public/data (keep in sync
+ * with bench/src/speed.ts). The first is the reference behind the headline speed; the MacBook Pro
+ * shows what an older laptop gets.
+ */
+export const SPEED_MACHINES = [
+  { id: "mac-mini-m5-pro", dir: "speed", model: "Mac17,16", chip: "Apple M5 Pro", memoryGb: 48 },
+  { id: "macbook-pro-m1-pro", dir: "speed-macbook-pro-m1-pro", model: "MacBookPro18,3", chip: "Apple M1 Pro", memoryGb: 16 },
+];
+/** Headline speeds come only from this machine, so they stay comparable. */
+export const SPEED_REFERENCE = SPEED_MACHINES[0];
 /** ...and only from the published clip set and number of passes. */
 export const SPEED_METHOD = { set: "speed-en-v1", passes: 3 };
 
-/** The compact speed entry of summary.json, or null for a run that is not a published measurement. */
-export function speedEntry(report) {
+/** The compact speed entry of summary.json, or null for a run that is not a published measurement on `published`. */
+export function speedEntry(report, published = SPEED_REFERENCE) {
   const machine = report?.machine;
   const summary = report?.summary;
   if (!summary?.speedFactor || !machine) return null;
-  if (machine.model !== SPEED_REFERENCE.model || machine.chip !== SPEED_REFERENCE.chip || machine.memoryGb !== SPEED_REFERENCE.memoryGb) {
+  if (machine.model !== published.model || machine.chip !== published.chip || machine.memoryGb !== published.memoryGb) {
     return null;
   }
   if (report.speedSet?.id !== SPEED_METHOD.set || report.settings?.passes !== SPEED_METHOD.passes) return null;
@@ -234,7 +244,7 @@ export function speedEntry(report) {
   return entry;
 }
 
-function loadSpeed(speedDir, models) {
+function loadSpeed(speedDir, models, published = SPEED_REFERENCE) {
   const speed = {};
   if (!speedDir || !existsSync(speedDir)) return speed;
   for (const file of readdirSync(speedDir).filter((name) => name.endsWith(".json")).sort()) {
@@ -249,9 +259,9 @@ function loadSpeed(speedDir, models) {
       continue;
     }
     const modelId = `${report.providerId}:${report.model}`;
-    const entry = speedEntry(report);
+    const entry = speedEntry(report, published);
     if (!entry) {
-      console.warn(`build-data: skipped speed file ${file}, not measured on the reference machine with set ${SPEED_METHOD.set} and ${SPEED_METHOD.passes} passes`);
+      console.warn(`build-data: skipped speed file ${published.dir}/${file}, not measured on ${published.id} with set ${SPEED_METHOD.set} and ${SPEED_METHOD.passes} passes`);
     } else if (!models[modelId]) {
       console.warn(`build-data: skipped speed file ${file}, ${modelId} has no accuracy results`);
     } else {
@@ -287,7 +297,10 @@ function loadReferences(testsDir) {
 
 const STATUS_CODE = { ok: 0, err: 1, skip: 2 };
 
-export function buildData({ resultsDir, testsDir, speedDir }) {
+/**
+ * speedDir holds the reference machine's speed runs; speedDirs the other published machines' by id.
+ */
+export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {} }) {
   const suiteDefinitions = loadReferences(testsDir);
   const referenceById = new Map();
   for (const suite of suiteDefinitions.values()) {
@@ -432,7 +445,12 @@ export function buildData({ resultsDir, testsDir, speedDir }) {
   }
 
   const speed = loadSpeed(speedDir, models);
-  const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed };
+  const speedBy = {};
+  for (const published of SPEED_MACHINES.slice(1)) {
+    const entries = loadSpeed(speedDirs[published.id], models, published);
+    if (Object.keys(entries).length) speedBy[published.id] = entries;
+  }
+  const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed, speedBy };
   // The clip files are fetched with this version as their cache key, so their content counts too.
   const version = createHash("sha1").update(JSON.stringify(body)).update(JSON.stringify(clipFiles)).digest("hex").slice(0, 10);
   const summary = { ...body, version, generatedAt: new Date().toISOString() };
@@ -492,8 +510,8 @@ export function buildDiarization(diarizationDir) {
   return { schema: 1, reports };
 }
 
-export function writeData({ resultsDir, testsDir, speedDir, diarizationDir, outDir }) {
-  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir });
+export function writeData({ resultsDir, testsDir, speedDir, speedDirs, diarizationDir, outDir }) {
+  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs });
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "clips"), { recursive: true });
   writeFileSync(join(outDir, "summary.json"), JSON.stringify(summary));
@@ -512,14 +530,17 @@ if (isMain) {
   const { summary, fileCount, clipFileCount, diarizationReports } = writeData({
     resultsDir: join(root, "public", "data", "results"),
     testsDir: join(root, "..", "bench", "tests"),
-    speedDir: join(root, "public", "data", "speed"),
+    speedDir: join(root, "public", "data", SPEED_REFERENCE.dir),
+    speedDirs: Object.fromEntries(SPEED_MACHINES.slice(1).map((published) => [published.id, join(root, "public", "data", published.dir)])),
     diarizationDir: join(root, "public", "data", "diarization"),
     outDir: join(root, "public", "data", "generated"),
   });
   const size = Buffer.byteLength(JSON.stringify(summary));
   console.log(
     `build-data: ${fileCount} result files -> ${Object.keys(summary.models).length} models, ` +
-      `${Object.keys(summary.suites).length} suites, ${Object.keys(summary.speed).length} speeds; summary.json ${(size / 1024).toFixed(0)} KB, ` +
+      `${Object.keys(summary.suites).length} suites, ${Object.keys(summary.speed).length} speeds` +
+      Object.entries(summary.speedBy).map(([id, entries]) => ` (+${Object.keys(entries).length} on ${id})`).join("") +
+      `; summary.json ${(size / 1024).toFixed(0)} KB, ` +
       `${clipFileCount} clip files, ${diarizationReports} diarization reports (version ${summary.version})`
   );
 }

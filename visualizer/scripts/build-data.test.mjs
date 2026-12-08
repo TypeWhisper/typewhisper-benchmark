@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SPEED_REFERENCE, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus } from "./build-data.mjs";
+import { SPEED_MACHINES, SPEED_REFERENCE, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus } from "./build-data.mjs";
 
 describe("Digits metric", () => {
   it("takes whitespace tokens with a digit, without trailing punctuation", () => {
@@ -143,6 +143,32 @@ describe("buildData", () => {
     expect(summary.speed).toEqual({
       "acme:fast": { x: 173.6, short: 38.8, medium: 55, long: 79.7, clips: 30, passes: 3, spread: 0.02, at: "2026-10-29" },
     });
+  });
+
+  it("keeps the laptop's speed runs apart from the reference machine's", () => {
+    const dirs = fixture();
+    const speedDir = join(dirs.resultsDir, "..", "speed");
+    const laptopDir = join(dirs.resultsDir, "..", "speed-macbook-pro-m1-pro");
+    mkdirSync(speedDir);
+    mkdirSync(laptopDir);
+    const laptop = SPEED_MACHINES.find((machine) => machine.id === "macbook-pro-m1-pro");
+    const report = (machine, speedFactor) => ({
+      providerId: "acme", model: "fast", language: "en", measuredAt: "2026-12-07T21:00:00.000Z",
+      speedSet: { id: "speed-en-v1", clips: 30 }, settings: { passes: 3 }, machine,
+      summary: { speedFactor, passSpread: 0.03, buckets: { short: { medianMs: 90 }, medium: { medianMs: 120 }, long: { medianMs: 180 } } },
+    });
+    writeFileSync(join(speedDir, "acme_fast.json"), JSON.stringify(report(SPEED_REFERENCE, 173.6)));
+    writeFileSync(join(laptopDir, "acme_fast.json"), JSON.stringify(report(laptop, 61.2)));
+    // A reference run copied into the laptop folder does not count as a laptop run.
+    writeFileSync(join(laptopDir, "acme_other.json"), JSON.stringify(report(SPEED_REFERENCE, 99)));
+    const { summary } = buildData({ ...dirs, speedDir, speedDirs: { [laptop.id]: laptopDir } });
+    expect(summary.speed["acme:fast"].x).toBe(173.6);
+    expect(summary.speedBy).toEqual({
+      "macbook-pro-m1-pro": {
+        "acme:fast": { x: 61.2, short: 90, medium: 120, long: 180, clips: 30, passes: 3, spread: 0.03, at: "2026-12-07" },
+      },
+    });
+    expect(buildData({ ...dirs, speedDir }).summary.speedBy).toEqual({});
   });
 });
 

@@ -8,7 +8,7 @@ import { rescoreResultFiles } from "./rescore.js";
 import {
   acquireSpeedLock,
   describeHolder,
-  isReferenceMachine,
+  laptopPowerProblem,
   loadSpeedSet,
   machineInfo,
   measureModel,
@@ -18,9 +18,10 @@ import {
   speedLockHolder,
   speedResultsDir,
   PUBLISHED_PASSES,
+  publishedMachine,
+  SPEED_MACHINES,
   SPEED_OTHER_RESULTS_DIR,
   writeSpeedReport,
-  REFERENCE_MACHINE,
 } from "./speed.js";
 import { loadAllSuites, loadSuite } from "./suite-loader.js";
 import { writeDiarizationSet } from "./diarization/build-set.js";
@@ -270,7 +271,7 @@ program
 
 program
   .command("speed")
-  .description("Measure the speed of local models, one model and one clip at a time, on the reference machine")
+  .description("Measure the speed of local models, one model and one clip at a time, on a published machine")
   .option("-p, --provider <id>", "Only this provider (default: every available local provider)")
   .option("-m, --model <names...>", "Only these models (requires --provider)")
   .option("--passes <number>", "Timed passes over the clip set", "3")
@@ -281,24 +282,32 @@ program
   .option("--settle <seconds>", "Pause before each model once the machine is idle", "5")
   .option("--rerun", "Measure models that already have a speed result for this set and machine")
   .option("--force", "Measure even when the machine does not become idle")
-  .option("--allow-other-machine", "Measure on a machine other than the reference Mac mini")
+  .option("--allow-other-machine", "Measure on a machine whose speeds are not published")
   .action(async (opts) => {
     console.log(chalk.bold("\nTypeWhisper STT speed benchmark\n"));
     const machine = await machineInfo();
     const machineLabel = `${machine.model} · ${machine.chip} · ${machine.memoryGb} GB · ${machine.os}`;
-    if (!isReferenceMachine(machine)) {
-      const reference = `${REFERENCE_MACHINE.model} · ${REFERENCE_MACHINE.chip} · ${REFERENCE_MACHINE.memoryGb} GB`;
+    const published = publishedMachine(machine);
+    if (!published) {
+      const machines = SPEED_MACHINES.map((known) => `${known.model} · ${known.chip} · ${known.memoryGb} GB`).join(" or ");
       if (!opts.allowOtherMachine) {
-        console.log(chalk.red(`This is ${machineLabel}; published speeds come from ${reference}. Pass --allow-other-machine to measure anyway.`));
+        console.log(chalk.red(`This is ${machineLabel}; published speeds come from ${machines}. Pass --allow-other-machine to measure anyway.`));
         process.exit(1);
       }
-      console.log(chalk.yellow(`Not the reference machine (${reference}); results go to ${SPEED_OTHER_RESULTS_DIR}, not the visualizer.`));
+      console.log(chalk.yellow(`Not a published machine (${machines}); results go to ${SPEED_OTHER_RESULTS_DIR}, not the visualizer.`));
     }
     const passes = Math.max(1, parseInt(opts.passes) || PUBLISHED_PASSES);
     if (passes !== PUBLISHED_PASSES) {
       console.log(chalk.yellow(`Published speeds use ${PUBLISHED_PASSES} passes; results go to ${SPEED_OTHER_RESULTS_DIR}, not the visualizer.`));
     }
     const resultsDir = speedResultsDir(machine, passes);
+    // A published laptop measures on the power adapter with Low Power Mode off, before and after every model.
+    const checkPower = Boolean(published?.laptop) && resultsDir === published?.dir;
+    const powerProblem = checkPower ? laptopPowerProblem(machine) : null;
+    if (powerProblem) {
+      console.log(chalk.red(`${published!.label}: ${powerProblem}. Published laptop speeds are measured on the power adapter with Low Power Mode off.`));
+      process.exit(1);
+    }
     if (machine.lowPowerMode) console.log(chalk.yellow("Low Power Mode is on; speeds will be lower."));
 
     let providers = (await getAvailableProviders()).filter((provider) => provider.type !== "cloud");
@@ -376,6 +385,10 @@ program
         const started = Date.now();
         let lastPrint = 0;
         try {
+          if (checkPower) {
+            const problem = laptopPowerProblem(await machineInfo());
+            if (problem) throw new Error(`${problem} before the measurement`);
+          }
           const report = await measureModel(provider, model, set, {
             passes,
             warmupClips: Math.max(0, parseInt(opts.warmup) || 0),
@@ -396,6 +409,10 @@ program
               }
             },
           });
+          if (checkPower) {
+            const problem = laptopPowerProblem(await machineInfo());
+            if (problem) throw new Error(`${problem} after the measurement; result not saved`);
+          }
           await writeSpeedReport(resultsDir, report);
           const { summary } = report;
           const wer = summary.wer != null ? `, WER ${(summary.wer * 100).toFixed(1)}%` : "";
