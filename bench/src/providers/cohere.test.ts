@@ -7,6 +7,7 @@ import {
   createCohereForm,
   DEFAULT_COHERE_MODEL,
   isMonthlyLimit,
+  TRANSCRIBE_2_MODELS,
   RequestSpacer,
   retryDelayMs,
   wavHeader,
@@ -20,8 +21,17 @@ describe("CohereProvider", () => {
     expect(provider.models).toEqual([DEFAULT_COHERE_MODEL]);
     expect(provider.supportsLanguage(DEFAULT_COHERE_MODEL, "nl")).toBe(true);
     expect(provider.supportsLanguage(DEFAULT_COHERE_MODEL, "ru")).toBe(false);
-    expect(provider.supportsLanguage(DEFAULT_COHERE_MODEL, "auto")).toBe(false);
     expect(provider.supportsLanguage("other-model", "en")).toBe(false);
+  });
+
+  it("sends the auto-detect suite only to the models that detect the language", () => {
+    const provider = new CohereProvider({ COHERE_TRANSCRIBE_MODELS: "cohere-transcribe-2.0,cohere-transcribe-2.0-nano,cohere-transcribe-03-2026" });
+    expect([...TRANSCRIBE_2_MODELS]).toEqual(["cohere-transcribe-2.0", "cohere-transcribe-2.0-nano"]);
+    expect(provider.supportsLanguage("cohere-transcribe-2.0", "auto")).toBe(true);
+    expect(provider.supportsLanguage("cohere-transcribe-2.0-nano", "auto")).toBe(true);
+    expect(provider.supportsLanguage("cohere-transcribe-03-2026", "auto")).toBe(false);
+    expect(provider.supportsLanguage("cohere-transcribe-03-2026", "de")).toBe(true);
+    expect(new CohereProvider({ COHERE_TRANSCRIBE_MODELS: "cohere-transcribe-2.0" }).supportsLanguage("cohere-transcribe-2.0-nano", "auto")).toBe(false);
   });
 
   it("takes model ids and languages from the environment", () => {
@@ -48,6 +58,12 @@ describe("CohereProvider", () => {
     expect(file.name).toBe("audio.wav");
     expect(file.type).toBe("audio/wav");
     expect([...new Uint8Array(await file.arrayBuffer())]).toEqual([1, 2, 3]);
+  });
+
+  it("asks Transcribe 2 for the clean transcript and leaves 03-2026 without a mode", () => {
+    expect(createCohereForm(new Uint8Array([1]), "cohere-transcribe-2.0", "de").get("transcript_mode")).toBe("clean");
+    expect(createCohereForm(new Uint8Array([1]), "cohere-transcribe-2.0-nano", "auto").get("transcript_mode")).toBe("clean");
+    expect(createCohereForm(new Uint8Array([1]), "cohere-transcribe-03-2026", "de").get("transcript_mode")).toBeNull();
   });
 
   it("retries the per-minute limit but not the monthly trial cap", () => {

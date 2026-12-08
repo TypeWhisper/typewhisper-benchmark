@@ -32,6 +32,9 @@ describe("CrispAsrProvider", () => {
     expect(provider.models).toEqual([
       "cohere-transcribe-q5_0",
       "cohere-transcribe-q8_0",
+      "cohere-transcribe-2.0-q5_k",
+      "cohere-transcribe-2.0-q8_0",
+      "cohere-transcribe-2.0-nano-q8_0",
       "hojo-asr-multi-v1-f16",
       "fun-asr-mlt-nano-f16",
       "canary-qwen-2.5b-q8_0",
@@ -75,6 +78,28 @@ describe("CrispAsrProvider", () => {
     expect(args).toContain("--require-vad");
     expect(args.slice(args.indexOf("--backend"), args.indexOf("--backend") + 2)).toEqual(["--backend", "cohere"]);
     expect(args).toContain("/m/cohere-transcribe-q5_0.gguf");
+  });
+
+  it("runs Transcribe 2 on its 14 languages and the auto-detect suite", () => {
+    const provider = new CrispAsrProvider();
+    for (const model of ["cohere-transcribe-2.0-q5_k", "cohere-transcribe-2.0-nano-q8_0"]) {
+      expect(provider.supportsLanguage(model, "de")).toBe(true);
+      expect(provider.supportsLanguage(model, "auto")).toBe(true);
+      expect(provider.supportsLanguage(model, "ru")).toBe(false);
+    }
+  });
+
+  it("starts Transcribe 2 the way the plugin does: cohere_v2, clean, no VAD", () => {
+    const args = serverArguments("cohere-transcribe-2.0-q5_k", 4321, "/m");
+    expect(args.slice(args.indexOf("--backend"), args.indexOf("--backend") + 2)).toEqual(["--backend", "cohere_v2"]);
+    expect(args.slice(args.indexOf("--transcript-mode"), args.indexOf("--transcript-mode") + 2)).toEqual([
+      "--transcript-mode",
+      "clean",
+    ]);
+    expect(args).toContain("/m/cohere-transcribe-2-q5_k.gguf");
+    expect(args).not.toContain("--vad");
+    expect(hasCrispAsrModelFiles("cohere-transcribe-2.0-q5_k", {}, (p) => !p.endsWith(VAD_FILE))).toBe(true);
+    expect(hasCrispAsrModelFiles("cohere-transcribe-2.0-q5_k", {}, (p) => !p.includes("runtime-0.8.57"))).toBe(false);
   });
 
   it("needs the runtime, the VAD model and the GGUF file", () => {
