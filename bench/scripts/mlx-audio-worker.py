@@ -19,7 +19,16 @@ import json
 import sys
 import time
 
+import mlx.core as mx
 from mlx_audio.stt.utils import load
+
+# MLX keeps freed buffers in a cache that may grow up to its memory limit, about 11 GB on a
+# 16 GB Mac. There the worker pushes the rest of the system into swap and the timed passes drift
+# apart by up to 2x (Canary 1B v2 on an M1 Pro). Capped at 512 MB, the speed of models that never
+# hit the limit stays within 2 %. TypeWhisper's Granite plugin clears its MLX cache after every
+# transcription for the same reason. The other MLX workers use the same cap.
+MLX_CACHE_LIMIT_BYTES = 512 * 1024 * 1024
+mx.set_cache_limit(MLX_CACHE_LIMIT_BYTES)
 
 cache = {}
 
@@ -34,12 +43,7 @@ def model_for(repo, revision):
 def unload(repo, revision):
     cache.pop((repo, revision), None)
     gc.collect()
-    try:
-        import mlx.core as mx
-
-        mx.clear_cache()
-    except Exception:  # older MLX: the memory is reused by the next model anyway
-        pass
+    mx.clear_cache()
 
 
 def handle(req):

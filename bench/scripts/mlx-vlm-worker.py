@@ -19,8 +19,12 @@ import json
 import sys
 import time
 
+import mlx.core as mx
 from mlx_vlm import generate, load
 from mlx_vlm.prompt_utils import apply_chat_template
+
+# Caps MLX's buffer cache so a 16 GB Mac does not swap; see mlx-audio-worker.py.
+mx.set_cache_limit(512 * 1024 * 1024)
 
 cache = {}
 
