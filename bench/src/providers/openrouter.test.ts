@@ -4,6 +4,7 @@ import { join } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AudioInput } from "../types.js";
 import { createRequestBody, OPENROUTER_MODELS, OpenRouterProvider, rateLimit, removeTags, shouldRetryWithWav } from "./openrouter.js";
+import { FREE_MODELS, OpenRouterFreeTier } from "./openrouter-free.js";
 
 vi.mock("./assemblyai.js", () => ({ encodeUpload: async () => Buffer.from([1, 2, 3]) }));
 
@@ -18,10 +19,23 @@ describe("OpenRouterProvider", () => {
       "fish-audio-transcribe-1-pro",
       "fish-audio-transcribe-1-pro-untagged",
       "fish-audio-transcribe-1",
+      ...Object.keys(FREE_MODELS),
     ]);
     expect(OPENROUTER_MODELS["fish-audio-transcribe-2-pro-free-untagged"].id).toBe("fish-audio/transcribe-2-pro:free");
     expect(provider.supportsLanguage("fish-audio-transcribe-1", "auto")).toBe(true);
     expect(provider.supportsLanguage("fish-audio-transcribe-1", "xx")).toBe(false);
+  });
+
+  it("hands the free-tier models to OpenRouterFreeTier", async () => {
+    const freeTier = new OpenRouterFreeTier();
+    const transcribe = vi.spyOn(freeTier, "transcribe").mockResolvedValue({ text: "hi", durationMs: 1, cost: 0, model: "m" });
+    const provider = new OpenRouterProvider(undefined, freeTier);
+    const model = Object.keys(FREE_MODELS)[0];
+    for (const key of Object.keys(FREE_MODELS)) expect(OPENROUTER_MODELS[key]).toBeUndefined();
+    expect(provider.supportsLanguage(model, "en")).toBe(freeTier.supportsLanguage(model, "en"));
+    const audio: AudioInput = { filePath: "clip.wav", format: "wav", sampleRate: 16_000, durationSeconds: 1, language: "en" };
+    expect((await provider.transcribe(audio, model)).text).toBe("hi");
+    expect(transcribe).toHaveBeenCalledWith(audio, model, undefined);
   });
 
   it("builds the plugin's JSON request", () => {

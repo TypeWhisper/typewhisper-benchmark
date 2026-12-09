@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 import type { STTProvider, AudioInput, TranscriptionResult } from "../types.js";
 import { encodeUpload } from "./assemblyai.js";
+import { FREE_MODELS, OpenRouterFreeTier } from "./openrouter-free.js";
 
 const TRANSCRIPTION_URL = "https://openrouter.ai/api/v1/audio/transcriptions";
 
@@ -138,14 +139,16 @@ const GAVE_UP = "OpenRouter: the runner gave up on this clip";
  * is the response's `text`, which the plugin inserts as is. `durationMs` is that request, `cost` OpenRouter's
  * `usage.cost`.
  *
- * Only Fish Audio's models for now. An `-untagged` model reuses the response of its twin for the same clip and run
- * (waiting for it if it is still in flight) and removes the speaker tags and cues.
+ * Fish Audio's models here; the free models of `FREE_MODELS` go to `OpenRouterFreeTier` instead. An `-untagged`
+ * model reuses the response of its twin for the same clip and run (waiting for it if it is still in flight) and
+ * removes the speaker tags and cues.
  */
 export class OpenRouterProvider implements STTProvider {
   id = "openrouter";
   name = "OpenRouter";
   type = "cloud" as const;
-  models = Object.keys(OPENROUTER_MODELS);
+  /** Fish Audio's models, then the free models of the multi-day free-tier runs (`openrouter-free.ts`). */
+  models = [...Object.keys(OPENROUTER_MODELS), ...Object.keys(FREE_MODELS)];
 
   private retries = 0;
   private rateLimitWaits = 0;
@@ -157,19 +160,24 @@ export class OpenRouterProvider implements STTProvider {
   private reused = 0;
   private disposed = false;
 
-  /** `responseDir` only changes for tests. */
-  constructor(private readonly responseDir = RESPONSE_DIR) {}
+  /** `responseDir` and `freeTier` only change for tests. */
+  constructor(
+    private readonly responseDir = RESPONSE_DIR,
+    private readonly freeTier = new OpenRouterFreeTier()
+  ) {}
 
   async isAvailable(): Promise<boolean> {
     return !!process.env.OPENROUTER_API_KEY;
   }
 
   supportsLanguage(model: string, language: string): boolean {
+    if (FREE_MODELS[model]) return this.freeTier.supportsLanguage(model, language);
     return !!OPENROUTER_MODELS[model] && (language === "auto" || FISH_LANGUAGES.has(language));
   }
 
   dispose(): void {
     this.disposed = true;
+    this.freeTier.dispose();
     if (this.retries > 0) console.log(`OpenRouter: ${this.retries} request(s) retried`);
     if (this.rateLimitWaits > 0) console.log(`OpenRouter: waited ${this.rateLimitWaits} time(s) for the per-minute limit`);
     for (const [quota, message] of this.dailyLimits) console.log(`OpenRouter: stopped ${quota} at the daily limit (${message})`);
@@ -178,6 +186,7 @@ export class OpenRouterProvider implements STTProvider {
   }
 
   async transcribe(audio: AudioInput, model: string, signal?: AbortSignal): Promise<TranscriptionResult> {
+    if (FREE_MODELS[model]) return this.freeTier.transcribe(audio, model, signal);
     const entry = OPENROUTER_MODELS[model];
     if (!entry) throw new Error(`Unknown OpenRouter model '${model}'`);
 

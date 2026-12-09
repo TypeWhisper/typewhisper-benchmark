@@ -1445,6 +1445,26 @@ const ENTRIES: Record<string, Entry> = {
     languages: "About 100 languages",
     tw: { status: "engine", plugin: "OpenAI" },
   },
+  "openrouter:nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free": {
+    name: "Nemotron 3 Nano Omni 30B-A3B (OpenRouter, free)",
+    short: "Nemotron 3 Nano Omni",
+    org: "NVIDIA",
+    family: "Nemotron",
+    params: "31B (3B active)",
+    license: "NVIDIA Open Model Agreement",
+    runtime: "OpenRouter API (free tier)",
+    deployment: "cloud",
+    languages: "English only",
+    trainedFor: EN,
+    tw: {
+      status: "candidate",
+      note: "An omni LLM with audio input, run for free through OpenRouter (nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free): one chat request per clip with the 16 kHz WAV and a transcription instruction, reasoning off. Free-tier results can change.",
+    },
+    links: [
+      { label: "OpenRouter", href: "https://openrouter.ai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" },
+      hf("nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16"),
+    ],
+  },
   "openrouter:fish-audio-transcribe-2-pro-free": fishAudioOpenRouter({
     name: "Transcribe 2 Pro, free (OpenRouter)",
     short: "Fish T2 Pro (OpenRouter)",
