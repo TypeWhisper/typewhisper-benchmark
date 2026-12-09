@@ -38,6 +38,14 @@ export const FREE_MODELS: Record<string, OpenRouterModel> = {
     kind: "audio-llm",
     languages: ["en"],
   },
+  // OpenRouter's card names no languages; the multilingual suites were kept after a probe clip per language.
+  // Reasoning is mandatory (default effort max), so it runs at the lowest effort.
+  "meta-muse-ember-1.1-free": {
+    id: "meta/muse-ember-1.1:free",
+    kind: "audio-llm",
+    languages: ["de", "en", "fr", "es", "nl", "it", "pt", "ru", "auto"],
+    minReasoning: "minimal",
+  },
 };
 
 /** The benchmark's model name for an OpenRouter id. */

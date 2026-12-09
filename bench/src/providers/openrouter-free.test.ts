@@ -112,6 +112,11 @@ describe("OpenRouterFreeTier", () => {
     const nemotron = "nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free";
     expect(new OpenRouterFreeTier().supportsLanguage(nemotron, "en")).toBe(true);
     expect(new OpenRouterFreeTier().supportsLanguage(nemotron, "de")).toBe(false);
+    const muse = "meta-muse-ember-1.1-free";
+    expect(modelKey("meta/muse-ember-1.1:free")).toBe(muse);
+    expect(resolveModel(muse).minReasoning).toBe("minimal");
+    expect(new OpenRouterFreeTier().supportsLanguage(muse, "ru")).toBe(true);
+    expect(new OpenRouterFreeTier().supportsLanguage(muse, "auto")).toBe(true);
   });
 
   it("asks a model that requires reasoning for the least, without the reasoning text", () => {

@@ -1447,6 +1447,21 @@ const ENTRIES: Record<string, Entry> = {
       hf("nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16"),
     ],
   },
+  "openrouter:meta-muse-ember-1.1-free": {
+    name: "Muse Ember 1.1 (OpenRouter, free)",
+    short: "Muse Ember 1.1",
+    org: "Meta",
+    family: "Muse",
+    license: "Proprietary API",
+    runtime: "OpenRouter API (free tier)",
+    deployment: "cloud",
+    languages: "Not stated on the model card; runs on all suite languages with auto-detect",
+    tw: {
+      status: "candidate",
+      note: "A closed multimodal LLM with audio input, run for free through OpenRouter (meta/muse-ember-1.1:free): one chat request per clip with the 16 kHz WAV and a transcription instruction, reasoning at its lowest effort (minimal), as the model requires it. Free-tier results can change.",
+    },
+    links: [{ label: "OpenRouter", href: "https://openrouter.ai/meta/muse-ember-1.1:free" }],
+  },
   "openrouter:fish-audio-transcribe-2-pro-free": fishAudioOpenRouter({
     name: "Transcribe 2 Pro, free (OpenRouter)",
     short: "Fish T2 Pro (OpenRouter)",
