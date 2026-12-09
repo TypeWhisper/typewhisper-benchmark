@@ -32,6 +32,12 @@ MEDICAL_DE_REPO="hohmannc1/parakeet-medical-de-coreml"
 MEDICAL_DE_REVISION="1fd6b396b51a46a1315249ab545c965cac15c11f"
 MEDICAL_DE_ZIP="parakeet-medical-de-coreml-fp16.zip"
 MEDICAL_DE_SHA256="131e79dcd57e40b9b149e0e6621c1c9fadb815f1df1d10ad1f24c675f2008210"
+# FluidInference's Core ML export of Cohere Transcribe 2.0 Nano (Apache 2.0): the INT8 encoder and
+# FP16 decoder from `q8`, in the `x * x` re-exports FluidAudio #1243 loads. These three files run
+# on the Neural Engine and skip the word timestamp head.
+COHERE_NANO_REPO="FluidInference/cohere-transcribe-2.0-nano-coreml"
+COHERE_NANO_REVISION="98f452ae43451bd13c66d9a9ef697f439c5e8a61"
+COHERE_NANO_FILES="cohere_encoder_v3.mlmodelc cohere_decoder_cache_external_v4.mlmodelc vocab.json"
 
 mkdir -p "$STAGING_DIR"
 
@@ -162,6 +168,26 @@ else
   mv "$staging" "$target"
   rm -rf "$download"
   echo "=> Done: Parakeet Medical DE"
+fi
+
+target="$MODELS_DIR/cohere-transcribe-2.0-nano-q8"
+if [ -d "$target" ]; then
+  echo "=> Skipping Cohere Transcribe 2.0 Nano, Core ML (already exists)"
+else
+  echo "=> Downloading Cohere Transcribe 2.0 Nano, Core ML q8 (~500 MB) ..."
+  download="$STAGING_DIR/cohere-transcribe-2.0-nano.download"   # kept between runs so downloads resume
+  staging="$STAGING_DIR/cohere-transcribe-2.0-nano-q8"
+  includes=()
+  for name in $COHERE_NANO_FILES; do includes+=(--include "q8/$name" --include "q8/$name/*" --include "q8/$name/**"); done
+  $HF download "$COHERE_NANO_REPO" --revision "$COHERE_NANO_REVISION" --local-dir "$download" \
+    "${includes[@]}" --include "README.md"
+  rm -rf "$staging"
+  mkdir -p "$staging"
+  for name in $COHERE_NANO_FILES; do cp -R "$download/q8/$name" "$staging/"; done
+  cp "$download/README.md" "$staging/"   # carries the Apache 2.0 license header
+  mv "$staging" "$target"
+  rm -rf "$download"
+  echo "=> Done: Cohere Transcribe 2.0 Nano, Core ML"
 fi
 
 rmdir "$STAGING_DIR" 2>/dev/null || true

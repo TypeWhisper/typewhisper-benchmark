@@ -8,7 +8,11 @@ let package = Package(
     name: "FluidAudioNextWorker",
     platforms: [.macOS(.v15)],
     dependencies: [
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.0", traits: ["Diarizer"]),
+        .package(
+            url: "https://github.com/FluidInference/FluidAudio.git",
+            revision: "4f2da071b5c4d2fd948676163fb55a4a78e5de3c",
+            traits: ["Diarizer"]
+        ),
     ],
     targets: [
         .executableTarget(
