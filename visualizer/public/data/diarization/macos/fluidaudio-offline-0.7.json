@@ -4,21 +4,22 @@
   "platform": "macos",
   "engineId": "fluidaudio-offline-0.7",
   "engineName": "FluidAudio offline diarizer (TypeWhisper today)",
-  "runtime": "FluidAudio 0.17.5",
+  "runtime": "FluidAudio 0.18.7",
   "model": "pyannote community-1 segmentation and embeddings, VBx clustering",
   "shipped": true,
   "settings": {
     "clusteringThreshold": 0.7,
-    "dropUnbackedSegments": true
+    "dropUnbackedSegments": true,
+    "exclusiveSegments": true
   },
   "machine": {
     "model": "Mac17,16",
     "chip": "Apple M5 Pro",
     "memoryGb": 48,
-    "os": "macOS 27.2"
+    "os": "macOS 27.2.1"
   },
-  "measuredAt": "2026-11-10T22:00:49.310Z",
-  "prepareMs": 843.5,
+  "measuredAt": "2026-12-14T14:35:59.909Z",
+  "prepareMs": 849.8,
   "scoring": {
     "overlap": "included",
     "collars": [
@@ -40,38 +41,38 @@
         "only-words": {
           "collar0": {
             "total": 30713.924,
-            "missed": 6220.603,
-            "falseAlarm": 724.45,
-            "confusion": 1389.933,
-            "der": 0.27137
+            "missed": 6219.646,
+            "falseAlarm": 722.031,
+            "confusion": 1555.24,
+            "der": 0.27665
           },
           "collar25": {
             "total": 23629.124,
-            "missed": 3345.674,
-            "falseAlarm": 313.63,
-            "confusion": 782.079,
-            "der": 0.18796
+            "missed": 3344.268,
+            "falseAlarm": 310.863,
+            "confusion": 937.63,
+            "der": 0.19437
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 23930.536,
-            "missed": 3233.92,
-            "falseAlarm": 4521.155,
-            "confusion": 1852.671,
-            "der": 0.40148
+            "missed": 3233.59,
+            "falseAlarm": 4519.363,
+            "confusion": 1989.495,
+            "der": 0.40711
           },
           "collar25": {
             "total": 13629.802,
-            "missed": 704.843,
-            "falseAlarm": 1150.74,
-            "confusion": 551.423,
-            "der": 0.1766
+            "missed": 704.377,
+            "falseAlarm": 1148.203,
+            "confusion": 647.289,
+            "der": 0.18341
           }
         }
       },
-      "speakerCountAccuracy": 0.75,
-      "speedFactor": 292.9
+      "speakerCountAccuracy": 0.6875,
+      "speedFactor": 337.5
     },
     "ami-headset": {
       "files": 16,
@@ -81,38 +82,38 @@
         "only-words": {
           "collar0": {
             "total": 30713.924,
-            "missed": 5940.799,
+            "missed": 5940.561,
             "falseAlarm": 683.958,
-            "confusion": 852.658,
-            "der": 0.24345
+            "confusion": 849.679,
+            "der": 0.24335
           },
           "collar25": {
             "total": 23629.124,
-            "missed": 3097.228,
+            "missed": 3097.143,
             "falseAlarm": 291.241,
-            "confusion": 387.893,
-            "der": 0.15982
+            "confusion": 385.639,
+            "der": 0.15972
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 23930.536,
-            "missed": 3128.354,
+            "missed": 3128.116,
             "falseAlarm": 4654.901,
-            "confusion": 1449.448,
-            "der": 0.38581
+            "confusion": 1446.229,
+            "der": 0.38567
           },
           "collar25": {
             "total": 13629.802,
             "missed": 661.403,
             "falseAlarm": 1232.23,
-            "confusion": 316.387,
-            "der": 0.16215
+            "confusion": 315.164,
+            "der": 0.16206
           }
         }
       },
-      "speakerCountAccuracy": 0.8125,
-      "speedFactor": 291.5
+      "speakerCountAccuracy": 0.9375,
+      "speedFactor": 335.6
     },
     "synthetic": {
       "files": 22,
@@ -122,22 +123,22 @@
         "exact": {
           "collar0": {
             "total": 3660.73,
-            "missed": 228.58,
-            "falseAlarm": 23.956,
-            "confusion": 73.58,
-            "der": 0.08908
+            "missed": 229.215,
+            "falseAlarm": 23.862,
+            "confusion": 95.626,
+            "der": 0.09526
           },
           "collar25": {
             "total": 3459.23,
-            "missed": 161.438,
+            "missed": 162.087,
             "falseAlarm": 0.018,
-            "confusion": 67.653,
-            "der": 0.06623
+            "confusion": 88.492,
+            "der": 0.07244
           }
         }
       },
       "speakerCountAccuracy": 0.8636,
-      "speedFactor": 227.8
+      "speedFactor": 254.9
     }
   },
   "items": [
@@ -146,43 +147,43 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2142.709,
-      "processingMs": 7873.5,
+      "processingMs": 6809.3,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
-        "found": 5
+        "found": 4
       },
       "scores": {
         "only-words": {
           "collar0": {
             "total": 2530.26,
-            "missed": 781.244,
+            "missed": 779.377,
             "falseAlarm": 23.275,
-            "confusion": 133.588,
-            "der": 0.37076
+            "confusion": 128.566,
+            "der": 0.36803
           },
           "collar25": {
             "total": 1732.83,
-            "missed": 413.963,
+            "missed": 412.271,
             "falseAlarm": 4.851,
-            "confusion": 67.448,
-            "der": 0.28062
+            "confusion": 64.88,
+            "der": 0.27816
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 1907.902,
-            "missed": 418.248,
-            "falseAlarm": 282.637,
-            "confusion": 204.416,
-            "der": 0.4745
+            "missed": 417.07,
+            "falseAlarm": 283.326,
+            "confusion": 201.973,
+            "der": 0.47296
           },
           "collar25": {
             "total": 876.613,
-            "missed": 88.646,
-            "falseAlarm": 57.686,
-            "confusion": 49.066,
-            "der": 0.2229
+            "missed": 88.178,
+            "falseAlarm": 57.916,
+            "confusion": 48.194,
+            "der": 0.22163
           }
         }
       }
@@ -192,7 +193,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 1786.848,
-      "processingMs": 6123.2,
+      "processingMs": 5412.6,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -203,32 +204,32 @@
           "collar0": {
             "total": 1943.44,
             "missed": 546.497,
-            "falseAlarm": 39.008,
-            "confusion": 95.478,
-            "der": 0.3504
+            "falseAlarm": 37.48,
+            "confusion": 95.327,
+            "der": 0.34954
           },
           "collar25": {
             "total": 1420.77,
             "missed": 326.034,
-            "falseAlarm": 19.937,
-            "confusion": 49.71,
-            "der": 0.2785
+            "falseAlarm": 18.409,
+            "confusion": 48.882,
+            "der": 0.27684
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 1434.72,
             "missed": 267.293,
-            "falseAlarm": 268.524,
-            "confusion": 154.604,
-            "der": 0.48122
+            "falseAlarm": 266.996,
+            "confusion": 155.423,
+            "der": 0.48073
           },
           "collar25": {
             "total": 693.031,
             "missed": 62.995,
-            "falseAlarm": 76.626,
-            "confusion": 37.521,
-            "der": 0.2556
+            "falseAlarm": 75.098,
+            "confusion": 37.719,
+            "der": 0.25369
           }
         }
       }
@@ -238,7 +239,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2972.256,
-      "processingMs": 10909.8,
+      "processingMs": 9709.6,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
@@ -284,7 +285,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2209.899,
-      "processingMs": 8096,
+      "processingMs": 7069.8,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -330,7 +331,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 1049.355,
-      "processingMs": 3458.6,
+      "processingMs": 3098.9,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -341,32 +342,32 @@
           "collar0": {
             "total": 923.43,
             "missed": 214.977,
-            "falseAlarm": 27.203,
-            "confusion": 26.601,
-            "der": 0.29107
+            "falseAlarm": 25.964,
+            "confusion": 27.115,
+            "der": 0.29028
           },
           "collar25": {
             "total": 663.72,
             "missed": 103.852,
-            "falseAlarm": 14.736,
-            "confusion": 10.768,
-            "der": 0.1949
+            "falseAlarm": 13.497,
+            "confusion": 10.888,
+            "der": 0.19321
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 708.493,
             "missed": 110.85,
-            "falseAlarm": 138.013,
-            "confusion": 46.115,
-            "der": 0.41635
+            "falseAlarm": 136.774,
+            "confusion": 46.631,
+            "der": 0.41533
           },
           "collar25": {
             "total": 379.106,
             "missed": 21.423,
-            "falseAlarm": 39.061,
+            "falseAlarm": 37.822,
             "confusion": 9.723,
-            "der": 0.18519
+            "der": 0.18192
           }
         }
       }
@@ -376,7 +377,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2345.493,
-      "processingMs": 8090.8,
+      "processingMs": 7077.9,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -386,10 +387,10 @@
         "only-words": {
           "collar0": {
             "total": 2233.05,
-            "missed": 287.28,
-            "falseAlarm": 74.636,
-            "confusion": 50.298,
-            "der": 0.1846
+            "missed": 287.263,
+            "falseAlarm": 74.721,
+            "confusion": 50.315,
+            "der": 0.18463
           },
           "collar25": {
             "total": 1776.44,
@@ -402,10 +403,10 @@
         "forced-alignment": {
           "collar0": {
             "total": 1804.103,
-            "missed": 158.338,
-            "falseAlarm": 374.641,
-            "confusion": 71.312,
-            "der": 0.33495
+            "missed": 158.321,
+            "falseAlarm": 374.726,
+            "confusion": 71.329,
+            "der": 0.335
           },
           "collar25": {
             "total": 1134.091,
@@ -422,7 +423,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2334.368,
-      "processingMs": 8195.3,
+      "processingMs": 7138.7,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -432,33 +433,33 @@
         "only-words": {
           "collar0": {
             "total": 2244.47,
-            "missed": 283.601,
-            "falseAlarm": 72.575,
-            "confusion": 56.547,
-            "der": 0.18388
+            "missed": 284.538,
+            "falseAlarm": 72.391,
+            "confusion": 58.466,
+            "der": 0.18507
           },
           "collar25": {
             "total": 1771.76,
-            "missed": 117.004,
+            "missed": 117.411,
             "falseAlarm": 31.077,
-            "confusion": 27.055,
-            "der": 0.09885
+            "confusion": 28.413,
+            "der": 0.09984
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 1831.088,
-            "missed": 168.634,
-            "falseAlarm": 370.99,
-            "confusion": 92.525,
-            "der": 0.34523
+            "missed": 169.551,
+            "falseAlarm": 370.786,
+            "confusion": 94.365,
+            "der": 0.34663
           },
           "collar25": {
             "total": 1148.541,
-            "missed": 33.336,
+            "missed": 33.576,
             "falseAlarm": 97.911,
-            "confusion": 23.854,
-            "der": 0.13504
+            "confusion": 25.092,
+            "der": 0.13633
           }
         }
       }
@@ -468,7 +469,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2222.291,
-      "processingMs": 7487.7,
+      "processingMs": 6478.9,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -478,33 +479,33 @@
         "only-words": {
           "collar0": {
             "total": 2006.77,
-            "missed": 427.891,
-            "falseAlarm": 53.619,
-            "confusion": 87.907,
-            "der": 0.28375
+            "missed": 426.337,
+            "falseAlarm": 54.17,
+            "confusion": 87.107,
+            "der": 0.28285
           },
           "collar25": {
             "total": 1451.36,
-            "missed": 197.143,
+            "missed": 196.583,
             "falseAlarm": 18.859,
-            "confusion": 43.516,
-            "der": 0.17881
+            "confusion": 42.879,
+            "der": 0.17799
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 1628.091,
-            "missed": 259.033,
-            "falseAlarm": 263.44,
-            "confusion": 130.511,
-            "der": 0.40107
+            "missed": 257.737,
+            "falseAlarm": 264.249,
+            "confusion": 129.516,
+            "der": 0.40016
           },
           "collar25": {
             "total": 935.911,
-            "missed": 68.655,
+            "missed": 68.098,
             "falseAlarm": 67.147,
-            "confusion": 37.864,
-            "der": 0.18556
+            "confusion": 37.138,
+            "der": 0.18419
           }
         }
       }
@@ -514,11 +515,11 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 838.997,
-      "processingMs": 2877,
+      "processingMs": 2413.2,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
-        "found": 4
+        "found": 3
       },
       "scores": {
         "only-words": {
@@ -526,15 +527,15 @@
             "total": 695.9,
             "missed": 117.116,
             "falseAlarm": 26.042,
-            "confusion": 35.343,
-            "der": 0.2565
+            "confusion": 60.127,
+            "der": 0.29212
           },
           "collar25": {
             "total": 513.61,
             "missed": 54.106,
             "falseAlarm": 11.148,
-            "confusion": 15.822,
-            "der": 0.15786
+            "confusion": 38.432,
+            "der": 0.20188
           }
         },
         "forced-alignment": {
@@ -542,15 +543,15 @@
             "total": 612.897,
             "missed": 97.775,
             "falseAlarm": 89.704,
-            "confusion": 37.656,
-            "der": 0.36733
+            "confusion": 59.827,
+            "der": 0.4035
           },
           "collar25": {
             "total": 370.54,
             "missed": 31.819,
             "falseAlarm": 23.806,
-            "confusion": 10.491,
-            "der": 0.17843
+            "confusion": 26.568,
+            "der": 0.22182
           }
         }
       }
@@ -560,7 +561,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2052.437,
-      "processingMs": 6643.4,
+      "processingMs": 5761.6,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -606,7 +607,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 1820.843,
-      "processingMs": 5965.8,
+      "processingMs": 5138.7,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -652,7 +653,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 1944.661,
-      "processingMs": 6783.9,
+      "processingMs": 5839.3,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -698,7 +699,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 1505.643,
-      "processingMs": 4390.5,
+      "processingMs": 3826.9,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -710,15 +711,15 @@
             "total": 1025.964,
             "missed": 190.602,
             "falseAlarm": 23.608,
-            "confusion": 59.859,
-            "der": 0.26713
+            "confusion": 59.02,
+            "der": 0.26632
           },
           "collar25": {
             "total": 854.394,
             "missed": 116.701,
             "falseAlarm": 7.769,
-            "confusion": 39.915,
-            "der": 0.1924
+            "confusion": 39.895,
+            "der": 0.19238
           }
         },
         "forced-alignment": {
@@ -726,15 +727,15 @@
             "total": 704.447,
             "missed": 68.753,
             "falseAlarm": 223.276,
-            "confusion": 61.237,
-            "der": 0.50148
+            "confusion": 60.337,
+            "der": 0.5002
           },
           "collar25": {
             "total": 404.334,
             "missed": 11.25,
             "falseAlarm": 66.745,
-            "confusion": 24.767,
-            "der": 0.25415
+            "confusion": 24.751,
+            "der": 0.25411
           }
         }
       }
@@ -744,43 +745,43 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2210.304,
-      "processingMs": 7536.3,
+      "processingMs": 6367.2,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
-        "found": 4
+        "found": 3
       },
       "scores": {
         "only-words": {
           "collar0": {
             "total": 1820.5,
-            "missed": 167.1,
-            "falseAlarm": 77.698,
-            "confusion": 41.813,
-            "der": 0.15744
+            "missed": 168.729,
+            "falseAlarm": 77.594,
+            "confusion": 186.087,
+            "der": 0.23752
           },
           "collar25": {
             "total": 1531.5,
-            "missed": 70.3,
+            "missed": 70.751,
             "falseAlarm": 34.655,
-            "confusion": 18.46,
-            "der": 0.08058
+            "confusion": 153.787,
+            "der": 0.16924
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 1376.236,
-            "missed": 77.697,
-            "falseAlarm": 432.559,
-            "confusion": 43.458,
-            "der": 0.40234
+            "missed": 78.974,
+            "falseAlarm": 432.103,
+            "confusion": 157.443,
+            "der": 0.48576
           },
           "collar25": {
             "total": 842.03,
-            "missed": 10.042,
+            "missed": 10.091,
             "falseAlarm": 124.742,
-            "confusion": 9.861,
-            "der": 0.17178
+            "confusion": 88.605,
+            "der": 0.26536
           }
         }
       }
@@ -790,7 +791,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2570,
-      "processingMs": 8024.5,
+      "processingMs": 6823.2,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -800,33 +801,33 @@
         "only-words": {
           "collar0": {
             "total": 1894.25,
-            "missed": 272.996,
+            "missed": 272.809,
             "falseAlarm": 53.888,
-            "confusion": 38.02,
-            "der": 0.19264
+            "confusion": 35.497,
+            "der": 0.19121
           },
           "collar25": {
             "total": 1621.13,
             "missed": 171.658,
             "falseAlarm": 21.45,
-            "confusion": 17.433,
-            "der": 0.12987
+            "confusion": 15.763,
+            "der": 0.12884
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 1349.562,
-            "missed": 92.13,
-            "falseAlarm": 417.71,
-            "confusion": 47.979,
-            "der": 0.41333
+            "missed": 91.995,
+            "falseAlarm": 417.762,
+            "confusion": 46.647,
+            "der": 0.41228
           },
           "collar25": {
             "total": 803.917,
             "missed": 15.365,
             "falseAlarm": 120.985,
-            "confusion": 11.13,
-            "der": 0.18345
+            "confusion": 10.68,
+            "der": 0.18289
           }
         }
       }
@@ -836,7 +837,7 @@
       "group": "ami-array",
       "language": "en",
       "audioSeconds": 2618.2,
-      "processingMs": 8931.5,
+      "processingMs": 7704.6,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -846,33 +847,33 @@
         "only-words": {
           "collar0": {
             "total": 2070.34,
-            "missed": 509.447,
+            "missed": 509.549,
             "falseAlarm": 49.498,
-            "confusion": 247.668,
-            "der": 0.3896
+            "confusion": 250.802,
+            "der": 0.39117
           },
           "collar25": {
             "total": 1522.3,
-            "missed": 271.697,
+            "missed": 271.685,
             "falseAlarm": 15.986,
-            "confusion": 177.213,
-            "der": 0.30539
+            "confusion": 179.072,
+            "der": 0.3066
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 1485.34,
-            "missed": 227.883,
+            "missed": 227.985,
             "falseAlarm": 352.934,
-            "confusion": 225.185,
-            "der": 0.54264
+            "confusion": 228.331,
+            "der": 0.54482
           },
           "collar25": {
             "total": 746.022,
-            "missed": 39.221,
+            "missed": 39.491,
             "falseAlarm": 87.487,
-            "confusion": 100.395,
-            "der": 0.30442
+            "confusion": 102.068,
+            "der": 0.30702
           }
         }
       }
@@ -882,7 +883,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2142.709,
-      "processingMs": 8015,
+      "processingMs": 6852.8,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -892,10 +893,10 @@
         "only-words": {
           "collar0": {
             "total": 2530.26,
-            "missed": 764.662,
+            "missed": 764.509,
             "falseAlarm": 25.241,
             "confusion": 105.066,
-            "der": 0.35371
+            "der": 0.35365
           },
           "collar25": {
             "total": 1732.83,
@@ -908,10 +909,10 @@
         "forced-alignment": {
           "collar0": {
             "total": 1907.902,
-            "missed": 413.442,
+            "missed": 413.289,
             "falseAlarm": 296.379,
             "confusion": 185.506,
-            "der": 0.46927
+            "der": 0.46919
           },
           "collar25": {
             "total": 876.613,
@@ -928,11 +929,11 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 1786.848,
-      "processingMs": 6370.9,
+      "processingMs": 5467.2,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
-        "found": 5
+        "found": 4
       },
       "scores": {
         "only-words": {
@@ -940,15 +941,15 @@
             "total": 1943.44,
             "missed": 536.604,
             "falseAlarm": 30.078,
-            "confusion": 79.429,
-            "der": 0.33246
+            "confusion": 77.137,
+            "der": 0.33128
           },
           "collar25": {
             "total": 1420.77,
             "missed": 314.239,
             "falseAlarm": 13.596,
-            "confusion": 41.32,
-            "der": 0.25983
+            "confusion": 39.316,
+            "der": 0.25842
           }
         },
         "forced-alignment": {
@@ -956,15 +957,15 @@
             "total": 1434.72,
             "missed": 264.606,
             "falseAlarm": 266.8,
-            "confusion": 145.456,
-            "der": 0.47177
+            "confusion": 142.904,
+            "der": 0.46999
           },
           "collar25": {
             "total": 693.031,
             "missed": 59.399,
             "falseAlarm": 76.236,
-            "confusion": 35.092,
-            "der": 0.24635
+            "confusion": 34.105,
+            "der": 0.24492
           }
         }
       }
@@ -974,7 +975,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2972.256,
-      "processingMs": 11142.8,
+      "processingMs": 9584,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
@@ -1020,7 +1021,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2209.899,
-      "processingMs": 7929.9,
+      "processingMs": 7026.7,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1066,7 +1067,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 1049.355,
-      "processingMs": 3556.1,
+      "processingMs": 3060.3,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1112,7 +1113,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2345.493,
-      "processingMs": 8142.2,
+      "processingMs": 7010.7,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1158,7 +1159,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2334.368,
-      "processingMs": 8219.1,
+      "processingMs": 7176.7,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1204,43 +1205,43 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2222.291,
-      "processingMs": 7617.7,
+      "processingMs": 6589.1,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
-        "found": 5
+        "found": 4
       },
       "scores": {
         "only-words": {
           "collar0": {
             "total": 2006.77,
-            "missed": 386.773,
+            "missed": 386.688,
             "falseAlarm": 59.752,
-            "confusion": 77.189,
-            "der": 0.26097
+            "confusion": 76.502,
+            "der": 0.26059
           },
           "collar25": {
             "total": 1451.36,
-            "missed": 168.128,
+            "missed": 168.043,
             "falseAlarm": 24.356,
-            "confusion": 36.049,
-            "der": 0.15746
+            "confusion": 35.799,
+            "der": 0.15723
           }
         },
         "forced-alignment": {
           "collar0": {
             "total": 1628.091,
-            "missed": 228.593,
+            "missed": 228.508,
             "falseAlarm": 280.251,
-            "confusion": 117.649,
-            "der": 0.3848
+            "confusion": 116.982,
+            "der": 0.38434
           },
           "collar25": {
             "total": 935.911,
             "missed": 53.018,
             "falseAlarm": 78.021,
-            "confusion": 28.994,
-            "der": 0.17099
+            "confusion": 28.758,
+            "der": 0.17074
           }
         }
       }
@@ -1250,7 +1251,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 838.833,
-      "processingMs": 2825.2,
+      "processingMs": 2404.7,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1296,7 +1297,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2052.333,
-      "processingMs": 6787.3,
+      "processingMs": 5888.2,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1342,7 +1343,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 1820.833,
-      "processingMs": 5997.9,
+      "processingMs": 5237.9,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1388,7 +1389,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 1944.5,
-      "processingMs": 6640.6,
+      "processingMs": 5875.8,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1434,7 +1435,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 1505.643,
-      "processingMs": 4517.7,
+      "processingMs": 3873,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1480,7 +1481,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2210.304,
-      "processingMs": 7358.9,
+      "processingMs": 6498.6,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1526,7 +1527,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2570,
-      "processingMs": 8087.1,
+      "processingMs": 7026.9,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1572,7 +1573,7 @@
       "group": "ami-headset",
       "language": "en",
       "audioSeconds": 2618.2,
-      "processingMs": 8699.5,
+      "processingMs": 7650.7,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1618,7 +1619,7 @@
       "group": "synthetic",
       "language": "de",
       "audioSeconds": 58.19,
-      "processingMs": 356.9,
+      "processingMs": 322.3,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 2,
@@ -1648,27 +1649,27 @@
       "group": "synthetic",
       "language": "de",
       "audioSeconds": 252.27,
-      "processingMs": 1118.1,
+      "processingMs": 953.8,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
-        "found": 4
+        "found": 3
       },
       "scores": {
         "exact": {
           "collar0": {
             "total": 240.609,
-            "missed": 3.546,
+            "missed": 3.529,
             "falseAlarm": 2.105,
-            "confusion": 8.658,
-            "der": 0.05947
+            "confusion": 5.263,
+            "der": 0.04529
           },
           "collar25": {
             "total": 226.109,
-            "missed": 0.178,
+            "missed": 0.161,
             "falseAlarm": 0.018,
-            "confusion": 8.158,
-            "der": 0.03695
+            "confusion": 4.763,
+            "der": 0.02186
           }
         }
       }
@@ -1678,7 +1679,7 @@
       "group": "synthetic",
       "language": "de",
       "audioSeconds": 83.373,
-      "processingMs": 431.7,
+      "processingMs": 372.8,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
@@ -1688,17 +1689,17 @@
         "exact": {
           "collar0": {
             "total": 79.575,
-            "missed": 1.953,
-            "falseAlarm": 1.088,
-            "confusion": 3.4,
-            "der": 0.08094
+            "missed": 2.447,
+            "falseAlarm": 1.022,
+            "confusion": 0,
+            "der": 0.04359
           },
           "collar25": {
             "total": 75.575,
-            "missed": 1.011,
+            "missed": 1.255,
             "falseAlarm": 0,
-            "confusion": 2.9,
-            "der": 0.05175
+            "confusion": 0,
+            "der": 0.01661
           }
         }
       }
@@ -1708,7 +1709,7 @@
       "group": "synthetic",
       "language": "de",
       "audioSeconds": 307.947,
-      "processingMs": 1246.5,
+      "processingMs": 1130.5,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1718,10 +1719,10 @@
         "exact": {
           "collar0": {
             "total": 289.845,
-            "missed": 14.427,
+            "missed": 14.41,
             "falseAlarm": 2.003,
             "confusion": 4.704,
-            "der": 0.07291
+            "der": 0.07286
           },
           "collar25": {
             "total": 272.345,
@@ -1738,7 +1739,7 @@
       "group": "synthetic",
       "language": "de",
       "audioSeconds": 481.336,
-      "processingMs": 1921.9,
+      "processingMs": 1743.7,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 6,
@@ -1748,17 +1749,17 @@
         "exact": {
           "collar0": {
             "total": 454.558,
-            "missed": 32.968,
+            "missed": 33.681,
             "falseAlarm": 3.333,
-            "confusion": 7.184,
-            "der": 0.09566
+            "confusion": 7.438,
+            "der": 0.09779
           },
           "collar25": {
             "total": 427.558,
-            "missed": 22.684,
+            "missed": 23.414,
             "falseAlarm": 0,
-            "confusion": 6.718,
-            "der": 0.06877
+            "confusion": 6.972,
+            "der": 0.07107
           }
         }
       }
@@ -1768,7 +1769,7 @@
       "group": "synthetic",
       "language": "de-en",
       "audioSeconds": 257.651,
-      "processingMs": 980.6,
+      "processingMs": 907.6,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1778,17 +1779,17 @@
         "exact": {
           "collar0": {
             "total": 246.429,
-            "missed": 26.276,
+            "missed": 26.242,
             "falseAlarm": 0.966,
-            "confusion": 5.541,
-            "der": 0.13303
+            "confusion": 4.555,
+            "der": 0.12889
           },
           "collar25": {
             "total": 233.429,
-            "missed": 20.333,
+            "missed": 20.299,
             "falseAlarm": 0,
-            "confusion": 5.169,
-            "der": 0.10925
+            "confusion": 3.974,
+            "der": 0.10398
           }
         }
       }
@@ -1798,27 +1799,27 @@
       "group": "synthetic",
       "language": "en",
       "audioSeconds": 63.486,
-      "processingMs": 338.7,
+      "processingMs": 318.6,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 2,
-        "found": 3
+        "found": 2
       },
       "scores": {
         "exact": {
           "collar0": {
             "total": 60.54,
-            "missed": 3.52,
+            "missed": 2.484,
             "falseAlarm": 0.381,
-            "confusion": 10.9,
-            "der": 0.24448
+            "confusion": 5.772,
+            "der": 0.14267
           },
           "collar25": {
             "total": 57.54,
-            "missed": 2.636,
+            "missed": 1.6,
             "falseAlarm": 0,
-            "confusion": 10.403,
-            "der": 0.22661
+            "confusion": 5.578,
+            "der": 0.12475
           }
         }
       }
@@ -1828,7 +1829,7 @@
       "group": "synthetic",
       "language": "en",
       "audioSeconds": 69.927,
-      "processingMs": 368.7,
+      "processingMs": 337.3,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
@@ -1858,27 +1859,27 @@
       "group": "synthetic",
       "language": "en",
       "audioSeconds": 86.76,
-      "processingMs": 456.5,
+      "processingMs": 405.8,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
-        "found": 3
+        "found": 2
       },
       "scores": {
         "exact": {
           "collar0": {
             "total": 82.336,
-            "missed": 5.668,
-            "falseAlarm": 0.462,
-            "confusion": 1.239,
-            "der": 0.0895
+            "missed": 7.511,
+            "falseAlarm": 0.404,
+            "confusion": 16.317,
+            "der": 0.29431
           },
           "collar25": {
             "total": 77.336,
-            "missed": 3.636,
+            "missed": 5.229,
             "falseAlarm": 0,
-            "confusion": 1.239,
-            "der": 0.06304
+            "confusion": 15.484,
+            "der": 0.26783
           }
         }
       }
@@ -1888,7 +1889,7 @@
       "group": "synthetic",
       "language": "en",
       "audioSeconds": 307.726,
-      "processingMs": 1290.9,
+      "processingMs": 1118.5,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -1918,7 +1919,7 @@
       "group": "synthetic",
       "language": "es",
       "audioSeconds": 52.242,
-      "processingMs": 316.7,
+      "processingMs": 293.9,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 2,
@@ -1948,7 +1949,7 @@
       "group": "synthetic",
       "language": "es",
       "audioSeconds": 74.089,
-      "processingMs": 426.4,
+      "processingMs": 350,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
@@ -1978,27 +1979,27 @@
       "group": "synthetic",
       "language": "es",
       "audioSeconds": 63.758,
-      "processingMs": 361.4,
+      "processingMs": 336.5,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
-        "found": 3
+        "found": 2
       },
       "scores": {
         "exact": {
           "collar0": {
             "total": 60.18,
-            "missed": 1.302,
+            "missed": 1.251,
             "falseAlarm": 0.238,
-            "confusion": 0,
-            "der": 0.02559
+            "confusion": 17.378,
+            "der": 0.31351
           },
           "collar25": {
             "total": 57.18,
             "missed": 0.129,
             "falseAlarm": 0,
-            "confusion": 0,
-            "der": 0.00226
+            "confusion": 16.48,
+            "der": 0.29047
           }
         }
       }
@@ -2008,7 +2009,7 @@
       "group": "synthetic",
       "language": "es",
       "audioSeconds": 304.773,
-      "processingMs": 1242.1,
+      "processingMs": 1105.7,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -2018,17 +2019,17 @@
         "exact": {
           "collar0": {
             "total": 291.271,
-            "missed": 22.932,
+            "missed": 22.949,
             "falseAlarm": 1.812,
-            "confusion": 2.095,
-            "der": 0.09214
+            "confusion": 5.423,
+            "der": 0.10363
           },
           "collar25": {
             "total": 276.271,
-            "missed": 17.565,
+            "missed": 17.582,
             "falseAlarm": 0,
-            "confusion": 1.845,
-            "der": 0.07026
+            "confusion": 5.173,
+            "der": 0.08236
           }
         }
       }
@@ -2038,7 +2039,7 @@
       "group": "synthetic",
       "language": "fr",
       "audioSeconds": 54.786,
-      "processingMs": 344.1,
+      "processingMs": 326.3,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 2,
@@ -2068,7 +2069,7 @@
       "group": "synthetic",
       "language": "fr",
       "audioSeconds": 250.027,
-      "processingMs": 1005.7,
+      "processingMs": 906.2,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
@@ -2078,16 +2079,16 @@
         "exact": {
           "collar0": {
             "total": 236.688,
-            "missed": 17.983,
-            "falseAlarm": 1.5,
-            "confusion": 3.449,
-            "der": 0.09689
+            "missed": 17.419,
+            "falseAlarm": 1.53,
+            "confusion": 4.013,
+            "der": 0.09701
           },
           "collar25": {
             "total": 223.188,
-            "missed": 13.723,
+            "missed": 13.409,
             "falseAlarm": 0,
-            "confusion": 2.846,
+            "confusion": 3.16,
             "der": 0.07424
           }
         }
@@ -2098,7 +2099,7 @@
       "group": "synthetic",
       "language": "fr",
       "audioSeconds": 83.563,
-      "processingMs": 431.8,
+      "processingMs": 388.1,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
@@ -2108,10 +2109,10 @@
         "exact": {
           "collar0": {
             "total": 78.977,
-            "missed": 7.068,
+            "missed": 7.051,
             "falseAlarm": 0.842,
             "confusion": 3.665,
-            "der": 0.14656
+            "der": 0.14635
           },
           "collar25": {
             "total": 74.477,
@@ -2128,7 +2129,7 @@
       "group": "synthetic",
       "language": "fr",
       "audioSeconds": 303.189,
-      "processingMs": 1160,
+      "processingMs": 1045.9,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -2158,7 +2159,7 @@
       "group": "synthetic",
       "language": "it",
       "audioSeconds": 76.906,
-      "processingMs": 406.6,
+      "processingMs": 365.1,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 2,
@@ -2170,15 +2171,15 @@
             "total": 73.678,
             "missed": 0.543,
             "falseAlarm": 0.361,
-            "confusion": 1.647,
-            "der": 0.03462
+            "confusion": 0,
+            "der": 0.01227
           },
           "collar25": {
             "total": 70.178,
             "missed": 0,
             "falseAlarm": 0,
-            "confusion": 1.467,
-            "der": 0.0209
+            "confusion": 0,
+            "der": 0
           }
         }
       }
@@ -2188,7 +2189,7 @@
       "group": "synthetic",
       "language": "it",
       "audioSeconds": 245.67,
-      "processingMs": 987.4,
+      "processingMs": 881.5,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
@@ -2218,7 +2219,7 @@
       "group": "synthetic",
       "language": "it",
       "audioSeconds": 70.125,
-      "processingMs": 391.5,
+      "processingMs": 341.6,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 3,
@@ -2248,7 +2249,7 @@
       "group": "synthetic",
       "language": "it",
       "audioSeconds": 304.128,
-      "processingMs": 1323.7,
+      "processingMs": 1157.6,
       "peakMemoryMb": null,
       "speakers": {
         "reference": 4,
@@ -2258,17 +2259,17 @@
         "exact": {
           "collar0": {
             "total": 289.91,
-            "missed": 6.442,
+            "missed": 5.746,
             "falseAlarm": 2.2,
             "confusion": 5.042,
-            "der": 0.0472
+            "der": 0.0448
           },
           "collar25": {
             "total": 275.41,
-            "missed": 2.457,
+            "missed": 1.923,
             "falseAlarm": 0,
             "confusion": 4.975,
-            "der": 0.02699
+            "der": 0.02505
           }
         }
       }

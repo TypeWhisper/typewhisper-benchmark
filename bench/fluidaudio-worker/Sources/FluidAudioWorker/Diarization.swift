@@ -1,7 +1,7 @@
 // Speaker diarization the way TypeWhisper's Speaker Detection plugin (macOS) and
 // SpeakerDiarizationService (iOS) run it: FluidAudio's offline diarizer (pyannote community-1
-// segmentation and embeddings, VBx clustering) with clustering threshold 0.7, and without the
-// segments no speaker embedding voted for (quality 0).
+// segmentation and embeddings, VBx clustering) with clustering threshold 0.7, one speaker per
+// stretch, and without the segments no speaker embedding voted for (quality 0).
 //
 //   -> {"id": 1, "model": "offline-diarizer", "load": true}
 //   -> {"id": 2, "model": "offline-diarizer", "diarize": "/abs/meeting.wav", "threshold": 0.7}
@@ -21,7 +21,10 @@ func handleOfflineDiarizer(_ request: Request) async throws -> [String: Any] {
     if request.load == true { return ["loaded": true] }
     guard let file = request.diarize else { throw Failure("request has no 'diarize'") }
 
-    let config = OfflineDiarizerConfig(clusteringThreshold: request.threshold ?? 0.7)
+    var config = OfflineDiarizerConfig(clusteringThreshold: request.threshold ?? 0.7)
+    // Since 0.18.2 FluidAudio returns overlapping segments by default. The plugin asks for one
+    // speaker per stretch, as 0.17.5 returned them, because it gives each word to one turn.
+    config.exclusiveSegments = request.overlapping != true
     let manager = OfflineDiarizerManager(config: config)
     manager.initialize(models: models)
 

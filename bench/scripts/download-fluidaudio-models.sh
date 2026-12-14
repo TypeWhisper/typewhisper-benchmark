@@ -53,7 +53,7 @@ else
   rm -rf "$staging"
   mkdir -p "$staging"
   cp -R "$download"/*.mlmodelc "$download"/*.json "$download/LICENSE" "$download/NOTICE" "$staging/"
-  # FluidAudio 0.17.5 loads v3-family joints under this name. This joint has no top-K
+  # FluidAudio loads v3-family joints under this name. This joint has no top-K
   # outputs, which FluidAudio only reads when a language hint is passed (the worker passes none).
   cp -R "$staging/JointDecision.mlmodelc" "$staging/JointDecisionv3.mlmodelc"
   mv "$staging" "$target"
