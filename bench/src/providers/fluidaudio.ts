@@ -16,8 +16,8 @@ const DEFAULT_MODELS_BASE_PATH = fileURLToPath(
 );
 const WORKER_PACKAGE = fileURLToPath(new URL("../../fluidaudio-worker", import.meta.url));
 const WORKER_BINARY = join(WORKER_PACKAGE, ".build", "release", "FluidAudioWorker");
-// Models that need a newer FluidAudio than TypeWhisper ships run in a second worker package
-// (FluidAudio's main branch at the commit of #1243, pinned in its Package.swift).
+// Models first measured on a FluidAudio newer than the apps shipped run in a second worker
+// package, pinned to FluidAudio's main branch at the commit of #1243 (see its Package.swift).
 const NEXT_WORKER_PACKAGE = fileURLToPath(new URL("../../fluidaudio-next-worker", import.meta.url));
 const NEXT_WORKER_BINARY = join(NEXT_WORKER_PACKAGE, ".build", "release", "FluidAudioNextWorker");
 const NEXT_TIMEOUTS = { prepareMs: 30 * 60_000, transcribeMs: 110_000 };
@@ -48,7 +48,7 @@ export interface FluidAudioModel {
   languages: string[] | null;
 }
 
-// Same runtime TypeWhisper's Parakeet plugin uses (FluidAudio 0.17.5 on the Neural Engine).
+// Same runtime TypeWhisper's Parakeet plugin uses (FluidAudio 0.18.7 on the Neural Engine).
 export const FLUIDAUDIO_MODELS: Record<string, FluidAudioModel> = {
   "parakeet-tdt-0.6b-v3": { official: "v3", languages: null },
   "parakeet-tdt-0.6b-v2": { official: "v2", languages: ["en"] },
@@ -131,7 +131,7 @@ export const LOCAL_MODEL_FILES = [
   "parakeet_vocab.json",
 ];
 
-/** Files the worker loads from a Nemotron streaming folder (FluidAudio 0.17.5 names). */
+/** Files the worker loads from a Nemotron streaming folder (FluidAudio 0.18.7 names). */
 export const NEMOTRON_MODEL_FILES = [
   "encoder.mlmodelc",
   "decoder.mlmodelc",

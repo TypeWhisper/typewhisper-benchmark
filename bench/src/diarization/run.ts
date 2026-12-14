@@ -26,8 +26,8 @@ import {
 const execFileAsync = promisify(execFile);
 const WORKERS = {
   app: {
-    label: "FluidAudio 0.17.5",
-    runtime: "FluidAudio 0.17.5",
+    label: "FluidAudio 0.18.7",
+    runtime: "FluidAudio 0.18.7",
     package: fileURLToPath(new URL("../../fluidaudio-worker", import.meta.url)),
     binary: "FluidAudioWorker",
   },
@@ -68,7 +68,7 @@ export const MAC_DIARIZATION_ENGINES: MacDiarizationEngine[] = [
     model: "pyannote community-1 segmentation and embeddings, VBx clustering",
     shipped: true,
     request: { model: "offline-diarizer", threshold: 0.7 },
-    settings: { clusteringThreshold: 0.7, dropUnbackedSegments: true },
+    settings: { clusteringThreshold: 0.7, dropUnbackedSegments: true, exclusiveSegments: true },
   },
   nemotron("offline", "30.4 s latency, GPU, recorded files"),
   nemotron("fast128", "10.56 s latency"),

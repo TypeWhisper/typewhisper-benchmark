@@ -62,7 +62,7 @@ export const PROVIDERS: Record<string, ProviderInfo> = {
   elevenlabs: { name: "ElevenLabs", runtime: "ElevenLabs API", deployment: "cloud" },
   "fish-audio": { name: "Fish Audio", runtime: "Fish Audio API", deployment: "cloud" },
   "gigaam-onnx": { name: "GigaAM", runtime: "ONNX Runtime 1.24.2 (CPU, uv worker)", deployment: "local" },
-  fluidaudio: { name: "FluidAudio", runtime: "FluidAudio 0.17.5 (Core ML)", deployment: "local" },
+  fluidaudio: { name: "FluidAudio", runtime: "FluidAudio 0.18.7 (Core ML)", deployment: "local" },
   groq: { name: "Groq", runtime: "Groq API", deployment: "cloud" },
   "kyutai-stt": { name: "Kyutai STT", runtime: "moshi_mlx 0.3.0 (MLX)", deployment: "local" },
   "microsoft-ai": { name: "Microsoft AI", runtime: "Azure Speech fast transcription", deployment: "cloud" },
@@ -950,7 +950,7 @@ const ENTRIES: Record<string, Entry> = {
     org: "primeline",
     size: "~1.2 GB",
     quant: "fp16",
-    runtime: "FluidAudio 0.17.5 (Core ML)",
+    runtime: "FluidAudio 0.18.7 (Core ML)",
     languages: "German",
     trainedFor: ["de"],
     tw: {
@@ -967,7 +967,7 @@ const ENTRIES: Record<string, Entry> = {
     size: "~1.1 GB",
     quant: "fp16",
     license: "Apache 2.0",
-    runtime: "FluidAudio 0.17.5 (Core ML)",
+    runtime: "FluidAudio 0.18.7 (Core ML)",
     languages: "German (medical)",
     trainedFor: ["de"],
     tw: {
