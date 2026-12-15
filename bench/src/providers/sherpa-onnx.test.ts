@@ -86,3 +86,19 @@ describe("SherpaOnnxProvider TranscribePsy2", () => {
     }
   });
 });
+
+describe("SherpaOnnxProvider TranscribePsy2-250M-EU-sub", () => {
+  it("runs its seven suite languages and auto-detect, but not Russian", () => {
+    const provider = new SherpaOnnxProvider();
+    for (const language of ["en", "de", "fr", "es", "it", "pt", "nl", "auto"]) {
+      expect(provider.supportsLanguage("transcribepsy2-250m-eu-sub", language)).toBe(true);
+    }
+    expect(provider.supportsLanguage("transcribepsy2-250m-eu-sub", "ru")).toBe(false);
+  });
+
+  it("keeps auto-detect off for models with a language list without it", () => {
+    const provider = new SherpaOnnxProvider();
+    expect(provider.supportsLanguage("kroko-asr-xl-en", "auto")).toBe(false);
+    expect(provider.supportsLanguage("gigaam-v3-ctc", "auto")).toBe(false);
+  });
+});
