@@ -96,6 +96,13 @@ onnx.save(onnx.load(path), path + ".tmp", save_as_external_data=False)
   fi
 done
 
+# TranscribePsy2-0.6B (Tether, Apache 2.0), a fine-tune of Parakeet TDT 0.6B v3: a community int8
+# export in the layout of the Parakeet build above (~670 MB)
+REVISION="baa9bdcd8521cbe1f3885c204c16646502872a74" download_model \
+  "mujoosmanovic/sherpa-onnx-transcribepsy2-0.6b-int8" \
+  "transcribepsy2-0.6b-int8" \
+  encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt README.md
+
 # Canary 180M Flash (~207 MB)
 download_model \
   "csukuangfj/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8" \

@@ -88,6 +88,20 @@ const MODEL_REGISTRY: Record<string, ModelEntry> = {
     modelType: "nemo_transducer",
     languages: null,
   },
+  // Tether's TranscribePsy2-0.6B, a fine-tune of Parakeet TDT 0.6B v3 for the same 25 languages,
+  // in a community int8 export (verbatim mode, without the clean-mode adapter) that has the same
+  // layout and metadata as the Parakeet v3 build above. Its vocabulary has ten more tokens.
+  "transcribepsy2-0.6b": {
+    type: "transducer",
+    dirName: "transcribepsy2-0.6b-int8",
+    files: {
+      encoder: "encoder.int8.onnx",
+      decoder: "decoder.int8.onnx",
+      joiner: "joiner.int8.onnx",
+      tokens: "tokens.txt",
+    },
+    languages: null,
+  },
   "canary-180m-flash": {
     type: "canary",
     dirName: "sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8",
