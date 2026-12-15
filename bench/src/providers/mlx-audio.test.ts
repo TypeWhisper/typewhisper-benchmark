@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   KITTEN_PROMPT,
+  TRELIS_PROMPT,
+  TRELIS_REVISION,
   MLX_MODELS,
   MlxAudioProvider,
   generateOptions,
@@ -41,6 +43,7 @@ describe("MlxAudioProvider", () => {
       "rumble-2-flash-4bit",
       "rumble-2-flash-bf16",
       "kitten-asr-medium-enhanced",
+      "trelis-streaming-transcription-1",
     ]);
   });
 
@@ -184,5 +187,22 @@ describe("MlxAudioProvider.release", () => {
     (provider as any).nextWorker = { request: async () => ({}), dispose };
     await provider.release("sov-transcribe-1-4bit");
     expect(dispose).not.toHaveBeenCalled();
+  });
+
+  it("runs Trelis Streaming Transcription 1 from its pinned repo with the clean-mode prompt", () => {
+    expect(MLX_MODELS["trelis-streaming-transcription-1"]).toMatchObject({
+      repo: "Trelis/streaming-transcription-1",
+      revision: TRELIS_REVISION,
+    });
+    expect(TRELIS_PROMPT).toBe("mode=clean");
+    expect(generateOptions("trelis-streaming-transcription-1", "nl")).toEqual({
+      system_prompt: "mode=clean",
+      language: "Dutch",
+    });
+    expect(generateOptions("trelis-streaming-transcription-1", "auto").language).toBeUndefined();
+    const provider = new MlxAudioProvider();
+    for (const language of ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"]) {
+      expect(provider.supportsLanguage("trelis-streaming-transcription-1", language)).toBe(true);
+    }
   });
 });
