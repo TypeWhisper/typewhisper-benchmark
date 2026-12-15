@@ -19,6 +19,7 @@ The checkpoint is first loaded with torch.load(weights_only=True), so a pickle t
 but tensors stops the export before NeMo unpickles it without that restriction.
 """
 import os
+import shutil
 import sys
 import tarfile
 import tempfile
@@ -61,22 +62,8 @@ def float32_convs(filename: Path, layers: int) -> list[str]:
     return depthwise + subsampling
 
 
-@torch.no_grad()
-def main() -> None:
-    nemo_path, out_dir = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
-    if out_dir.exists():
-        sys.exit(f"{out_dir} exists")
-    check_weights_only(nemo_path)
-    model = nemo_asr.models.ASRModel.restore_from(restore_path=str(nemo_path), map_location="cpu")
-    model.eval()
-    cfg = model.cfg
-    if cfg.loss.loss_name != "tdt":
-        sys.exit(f"not a TDT model: {cfg.loss.loss_name}")
-
-    staging = out_dir.with_name(out_dir.name + ".staging")
-    staging.mkdir(parents=True)
-    os.chdir(staging)
-
+def write_model(model, cfg) -> dict[str, object]:
+    """Write the int8 encoder and decoder, the float32 joiner and tokens.txt to the current folder."""
     with open("tokens.txt", "w", encoding="utf-8") as f:
         for i, s in enumerate(model.joint.vocabulary):
             f.write(f"{s} {i}\n")
@@ -114,6 +101,35 @@ def main() -> None:
     for path in Path(".").iterdir():
         if path.name not in {"encoder.int8.onnx", "decoder.int8.onnx", "joiner.onnx", "tokens.txt"}:
             path.unlink()
+    return meta_data
+
+
+@torch.no_grad()
+def main() -> None:
+    nemo_path, out_dir = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+    if out_dir.exists():
+        sys.exit(f"{out_dir} exists")
+    check_weights_only(nemo_path)
+    model = nemo_asr.models.ASRModel.restore_from(restore_path=str(nemo_path), map_location="cpu")
+    model.eval()
+    cfg = model.cfg
+    if cfg.loss.loss_name != "tdt":
+        sys.exit(f"not a TDT model: {cfg.loss.loss_name}")
+
+    # The export goes to a fresh staging folder next to out_dir, which a failed run removes again,
+    # and becomes out_dir only once every file is written.
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f".{out_dir.name}.staging-", dir=out_dir.parent))
+    staging.chmod(0o755)
+    previous = Path.cwd()
+    os.chdir(staging)
+    try:
+        meta_data = write_model(model, cfg)
+    except BaseException:
+        os.chdir(previous)
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    os.chdir(previous)
     staging.rename(out_dir)
     print("meta_data", meta_data)
     print(f"=> Done: {out_dir}")
