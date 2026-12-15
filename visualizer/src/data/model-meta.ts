@@ -1759,7 +1759,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "Tether's fine-tune of Parakeet TDT 0.6B v3 in a community int8 ONNX export (verbatim mode, without the clean-mode adapter), greedy decoding on the CPU like the Parakeet v3 build above.",
     },
     links: [hf("qvac/TranscribePsy2-0.6B"), hf("mujoosmanovic/sherpa-onnx-transcribepsy2-0.6b-int8")],
-    pr: undefined,
+    pr: 50,
   }),
   "soniox:stt-rt-v6": soniox({
     name: "Soniox STT v6 (real-time)",
