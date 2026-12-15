@@ -1760,7 +1760,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "Tether's 250M model, distilled from TranscribePsy2-0.6B for eight European languages, in an ONNX export from the NeMo checkpoint (bench/scripts/export-transcribepsy2-onnx.py), verbatim mode, greedy decoding on the CPU.",
     },
     links: [hf("qvac/TranscribePsy2-250M-EU-sub")],
-    pr: undefined,
+    pr: 52,
   }),
   "soniox:stt-rt-v6": soniox({
     name: "Soniox STT v6 (real-time)",
