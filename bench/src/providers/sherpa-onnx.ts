@@ -88,6 +88,22 @@ const MODEL_REGISTRY: Record<string, ModelEntry> = {
     modelType: "nemo_transducer",
     languages: null,
   },
+  // Tether's TranscribePsy2-250M-EU-sub (Apache 2.0), a 24-layer FastConformer TDT model distilled
+  // from TranscribePsy2-0.6B for eight languages, among them every suite language but Russian. Tether
+  // publishes no ONNX export; scripts/export-transcribepsy2-onnx.py exports the NeMo checkpoint with
+  // an int8 encoder and decoder and a float32 joiner (an int8 joiner garbles its output). The model
+  // takes no language and detects it itself.
+  "transcribepsy2-250m-eu-sub": {
+    type: "transducer",
+    dirName: "transcribepsy2-250m-eu-sub-int8",
+    files: {
+      encoder: "encoder.int8.onnx",
+      decoder: "decoder.int8.onnx",
+      joiner: "joiner.onnx",
+      tokens: "tokens.txt",
+    },
+    languages: ["en", "de", "fr", "es", "it", "pt", "nl", "auto"],
+  },
   "canary-180m-flash": {
     type: "canary",
     dirName: "sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8",
@@ -238,7 +254,7 @@ export class SherpaOnnxProvider implements STTProvider {
     const entry = MODEL_REGISTRY[model];
     if (!entry) return false;
     if (entry.languages == null) return true;
-    if (language === "auto") return false;
+    // A language list names "auto" when the model also runs the auto-detect suite.
     return entry.languages.includes(language);
   }
 
