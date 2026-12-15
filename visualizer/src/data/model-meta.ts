@@ -1400,6 +1400,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "Trained for 480 ms chunked streaming with interleaved wait-k decoding; mlx-audio runs it offline, the whole clip in one pass, as Trelis's GGUF build does in llama.cpp. Clean-mode system prompt from the model card and the suite language.",
     },
     links: [hf("Trelis/streaming-transcription-1")],
+    pr: 51,
   },
   "mlx-audio:voxtral-mini-4b-realtime-4bit": {
     name: "Voxtral Mini 4B Realtime (4-bit)",
