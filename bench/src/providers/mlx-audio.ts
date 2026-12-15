@@ -119,6 +119,11 @@ export const KITTEN_REVISION = "f29a5f182e92c172315e1f306fdf29b2a615c3ce";
 // without a reference transcript, as for audio-only transcription.
 export const KITTEN_PROMPT = "Reference Transcript: \nEnriched Transcript:";
 
+// The Trelis/streaming-transcription-1 revision the benchmark ran.
+export const TRELIS_REVISION = "653644a05787ee9443c39587f748c41a292c4f36";
+// The system prompt of the model card's examples: clean text without hesitation fillers.
+export const TRELIS_PROMPT = "mode=clean";
+
 // SOV-Transcribe-1's languages; it has no Russian.
 const SOV_LANGUAGES = ["en", "de", "fr", "es", "it", "pt", "nl", "auto"];
 
@@ -318,6 +323,18 @@ export const MLX_MODELS: Record<string, MlxModel> = {
     options: { system_prompt: KITTEN_PROMPT },
     stripKittenMarkup: true,
     languages: ["en", "de", "ru", "fr", "es", "it", "auto"],
+  },
+  // Trelis Streaming Transcription 1 (Apache 2.0, released 2026-12-10): Qwen3-ASR's architecture and
+  // weight layout, trained for 480 ms chunked streaming with interleaved wait-k decoding. mlx-audio
+  // runs it offline, the whole clip in one pass with the audio in the user turn of the repo's chat
+  // template, as Trelis's own GGUF build does in llama.cpp. Prompted with the model card's
+  // "mode=clean" system prompt and the suite language; no language for auto-detect.
+  "trelis-streaming-transcription-1": {
+    repo: "Trelis/streaming-transcription-1",
+    revision: TRELIS_REVISION,
+    language: "name",
+    options: { system_prompt: TRELIS_PROMPT },
+    languages: [...Object.keys(QWEN3_LANGUAGES), "auto"],
   },
 };
 
