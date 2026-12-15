@@ -76,3 +76,13 @@ describe("SherpaOnnxProvider SpeedASR", () => {
     expect(restoreVoiceaText("")).toBe("");
   });
 });
+
+describe("SherpaOnnxProvider TranscribePsy2", () => {
+  it("runs TranscribePsy2-0.6B on every suite language and auto-detect, like Parakeet v3", () => {
+    const provider = new SherpaOnnxProvider();
+    expect(provider.models).toContain("transcribepsy2-0.6b");
+    for (const language of ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"]) {
+      expect(provider.supportsLanguage("transcribepsy2-0.6b", language)).toBe(true);
+    }
+  });
+});

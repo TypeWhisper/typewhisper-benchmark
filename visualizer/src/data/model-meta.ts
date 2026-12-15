@@ -1744,6 +1744,23 @@ const ENTRIES: Record<string, Entry> = {
     links: [hf("FluidVoice-Labs/fluid-speech-pro"), hf("FluidVoice-Labs/fluid-speech-pro-onnx")],
     pr: 21,
   }),
+  "sherpa-onnx:transcribepsy2-0.6b": parakeet({
+    name: "TranscribePsy2 0.6B (sherpa-onnx int8)",
+    short: "TranscribePsy2 0.6B",
+    org: "Tether",
+    family: "TranscribePsy",
+    params: "0.63B",
+    size: "~670 MB",
+    quant: "int8",
+    license: "Apache 2.0",
+    languages: "25 European languages",
+    tw: {
+      status: "candidate",
+      note: "Tether's fine-tune of Parakeet TDT 0.6B v3 in a community int8 ONNX export (verbatim mode, without the clean-mode adapter), greedy decoding on the CPU like the Parakeet v3 build above.",
+    },
+    links: [hf("qvac/TranscribePsy2-0.6B"), hf("mujoosmanovic/sherpa-onnx-transcribepsy2-0.6b-int8")],
+    pr: undefined,
+  }),
   "soniox:stt-rt-v6": soniox({
     name: "Soniox STT v6 (real-time)",
     short: "Soniox rt-v6",
