@@ -1384,6 +1384,23 @@ const ENTRIES: Record<string, Entry> = {
     links: [hf("KittenML/kitten-asr-medium-enhanced")],
     pr: 46,
   },
+  "mlx-audio:trelis-streaming-transcription-1": {
+    name: "Trelis Streaming Transcription 1 (offline, BF16)",
+    short: "Trelis Streaming 1",
+    org: "Trelis",
+    family: "Qwen3-ASR",
+    params: "2.3B",
+    size: "~4.7 GB",
+    quant: "BF16",
+    license: "Apache 2.0",
+    languages: "20 languages, among them all suite languages",
+    trainedFor: [...EN_DE_RU, ...ROMANCE, "nl"],
+    tw: {
+      status: "candidate",
+      note: "Trained for 480 ms chunked streaming with interleaved wait-k decoding; mlx-audio runs it offline, the whole clip in one pass, as Trelis's GGUF build does in llama.cpp. Clean-mode system prompt from the model card and the suite language.",
+    },
+    links: [hf("Trelis/streaming-transcription-1")],
+  },
   "mlx-audio:voxtral-mini-4b-realtime-4bit": {
     name: "Voxtral Mini 4B Realtime (4-bit)",
     short: "Voxtral Mini 4B",
