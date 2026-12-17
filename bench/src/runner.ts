@@ -120,6 +120,18 @@ export interface RunnerOptions {
   onEvent?: (event: RunnerEvent) => void;
 }
 
+/** Clips up to this length are dictations; the configured timeout applies to them unchanged. */
+const LONG_AUDIO_SECONDS = 60;
+
+/**
+ * The time a clip may take: the configured timeout, and for a long recording such as the podcast
+ * suite's 234 s clip at least twice its length, since real-time providers stream it at 1x.
+ */
+export function clipTimeoutMs(timeoutSeconds: number, audioSeconds: number): number {
+  const longAudio = audioSeconds > LONG_AUDIO_SECONDS ? Math.ceil(audioSeconds * 2) : 0;
+  return Math.max(timeoutSeconds, longAudio) * 1000;
+}
+
 export async function runBenchmark(
   options: RunnerOptions
 ): Promise<BenchmarkSummary> {
@@ -364,7 +376,7 @@ export async function runBenchmark(
             timer = setTimeout(() => {
               timeout.abort();
               reject(new Error("Timeout"));
-            }, config.timeoutSeconds * 1000);
+            }, clipTimeoutMs(config.timeoutSeconds, audioInfo.durationSeconds));
           }),
         ]).finally(() => clearTimeout(timer))
       );

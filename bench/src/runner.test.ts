@@ -3,7 +3,7 @@ import { tmpdir } from "os";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
 import { afterEach, describe, expect, it } from "vitest";
-import { runBenchmark, type RunnerEvent } from "./runner.js";
+import { clipTimeoutMs, runBenchmark, type RunnerEvent } from "./runner.js";
 import type { BenchmarkConfig, STTProvider, TestSuite } from "./types.js";
 
 const tempDirs: string[] = [];
@@ -19,6 +19,18 @@ afterEach(async () => {
     const dir = tempDirs.pop();
     if (dir) await rm(dir, { recursive: true, force: true });
   }
+});
+
+describe("clipTimeoutMs", () => {
+  it("keeps the configured timeout for dictation-length clips", () => {
+    expect(clipTimeoutMs(120, 8)).toBe(120_000);
+    expect(clipTimeoutMs(120, 60)).toBe(120_000);
+    expect(clipTimeoutMs(1, 3)).toBe(1_000);
+  });
+
+  it("allows twice the audio length for a long recording", () => {
+    expect(clipTimeoutMs(120, 233.9)).toBe(468_000);
+  });
 });
 
 describe("runBenchmark", () => {
