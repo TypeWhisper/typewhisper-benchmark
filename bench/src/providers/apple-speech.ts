@@ -9,6 +9,11 @@ const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const SCRIPT_PATH = resolve(__dirname, "..", "..", "scripts", "apple-speech.swift");
+/**
+ * On a long recording SFSpeechRecognizer reports each utterance on its own and only the last one as
+ * final, so the script would return the last seconds of the clip. It also stops after 60 s.
+ */
+export const MAX_AUDIO_SECONDS = 60;
 
 export class AppleSpeechProvider implements STTProvider {
   id = "apple-speech";
@@ -23,6 +28,11 @@ export class AppleSpeechProvider implements STTProvider {
 
   supportsLanguage(_model: string, language: string): boolean {
     return language !== "auto";
+  }
+
+  unsupportedAudio(audio: AudioInput): string | undefined {
+    if (audio.durationSeconds <= MAX_AUDIO_SECONDS) return undefined;
+    return `SFSpeechRecognizer returns only the last utterance of a recording over ${MAX_AUDIO_SECONDS} s as final (clip: ${Math.round(audio.durationSeconds)} s)`;
   }
 
   async transcribe(

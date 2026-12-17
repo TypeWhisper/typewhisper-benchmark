@@ -20,7 +20,11 @@ import sys
 import time
 
 import mlx.core as mx
-from mlx_audio.stt.utils import load
+import numpy as np
+from mlx_audio.stt.models.qwen3_asr.qwen3_asr import split_audio_into_chunks
+from mlx_audio.stt.utils import load, load_audio
+
+SAMPLE_RATE = 16000
 
 # MLX keeps freed buffers in a cache that may grow up to its memory limit, about 11 GB on a
 # 16 GB Mac. There the worker pushes the rest of the system into swap and the timed passes drift
@@ -54,9 +58,31 @@ def handle(req):
     if req.get("load"):
         return {"loaded": True}
     kwargs = {"temperature": 0.0, **(req.get("options") or {})}
+    chunk_seconds = kwargs.pop("chunk_seconds", None)
+    if chunk_seconds:
+        audio = np.array(load_audio(req["file"], sr=SAMPLE_RATE))
+        if len(audio) > chunk_seconds * SAMPLE_RATE:
+            start = time.perf_counter()
+            return {"text": generate_chunked(model, audio, chunk_seconds, kwargs), "durationMs": (time.perf_counter() - start) * 1000}
     start = time.perf_counter()
     out = model.generate(req["file"], **kwargs)
     return {"text": out.text, "durationMs": (time.perf_counter() - start) * 1000}
+
+
+def generate_chunked(model, audio, chunk_seconds, kwargs):
+    """TypeWhisper's Canary plugin on a recording longer than one chunk: cut at the quietest 100 ms
+    within 5 s of every `chunk_seconds`, decode each piece with its own `max_tokens`, join the texts
+    with spaces, and fail like the plugin when a piece uses up its tokens."""
+    texts = []
+    chunks = split_audio_into_chunks(audio, SAMPLE_RATE, chunk_duration=chunk_seconds, min_chunk_duration=1.0, search_expand_sec=5.0, min_window_ms=100.0)
+    for chunk, _offset in chunks:
+        out = model.generate(mx.array(chunk), **kwargs)
+        if "max_tokens" in kwargs and out.generation_tokens >= kwargs["max_tokens"]:
+            raise RuntimeError(f"a {chunk_seconds:g} s piece reached the {kwargs['max_tokens']}-token limit (the plugin stops there too)")
+        text = out.text.strip()
+        if text:
+            texts.append(text)
+    return " ".join(texts)
 
 
 print(json.dumps({"ready": True}), flush=True)

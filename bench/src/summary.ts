@@ -20,6 +20,7 @@ const PUBLIC_SOURCES = new Set<TestCase["source"]>([
   "mls",
   "multimed",
   "bundestag",
+  "podcast",
 ]);
 
 const SLICE_DEFINITIONS = [

@@ -194,12 +194,13 @@ export const MLX_MODELS: Record<string, MlxModel> = {
   },
   // NVIDIA Canary 1B v2 (CC BY 4.0) in the MLX conversion mlx-audio documents (NVIDIA's own repo
   // lacks the tokenizer file mlx-audio reads): source = target language, punctuation on.
-  // TypeWhisper's Canary plugin allows 512 tokens per chunk.
+  // TypeWhisper's Canary plugin cuts recordings over 20 s at quiet points and allows 512 tokens per
+  // piece (CanaryPlugin.transcriptionChunks); the worker does the same with `chunk_seconds`.
   "canary-1b-v2": {
     repo: "qfuxa/canary-mlx",
     revision: "1d2d321f7bfd2026ee2dcb5639f524ab8b5f0c96",
     language: "code",
-    options: { max_tokens: 512 },
+    options: { max_tokens: 512, chunk_seconds: 20 },
     languages: ["en", "de", "ru", "fr", "es", "it", "pt", "nl"],
   },
   // The Greek/English Canary fine-tune TypeWhisper's Canary plugin offers. The suites have no
@@ -207,7 +208,7 @@ export const MLX_MODELS: Record<string, MlxModel> = {
   "sophea-canary": {
     repo: "KIEFERSA/Sophea-Canary-ASR-mlx",
     revision: "1d0827f8f869dfad40f6b6980434cf34b1987963",
-    options: { max_tokens: 512, language: "en" },
+    options: { max_tokens: 512, chunk_seconds: 20, language: "en" },
     languages: ["en", "de", "ru"],
   },
   // Candidates added with mlx-audio 0.6.3.

@@ -5,6 +5,7 @@ import {
   finalTokenText,
   isRealtimeModel,
   SonioxProvider,
+  realtimeTimeoutMs,
 } from "./soniox.js";
 
 describe("SonioxProvider", () => {
@@ -49,5 +50,13 @@ describe("SonioxProvider", () => {
         { text: "<fin>", is_final: true },
       ])
     ).toBe("Der Umsatz");
+  });
+});
+
+describe("realtimeTimeoutMs", () => {
+  it("keeps 110 s for dictations and gives long recordings their length plus a minute", () => {
+    expect(realtimeTimeoutMs(8)).toBe(110_000);
+    expect(realtimeTimeoutMs(50)).toBe(110_000);
+    expect(realtimeTimeoutMs(233.9)).toBe(293_900);
   });
 });

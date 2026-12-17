@@ -3,15 +3,15 @@
     "providerId": "fluidaudio",
     "model": "parakeet-tdt-0.6b-v2",
     "providerType": "local",
-    "avgWerNormalized": 0.5439600411151363,
-    "avgCer": 0.3925233734448712,
+    "avgWerNormalized": 0.544299279581825,
+    "avgCer": 0.39280741331812036,
     "avgPunctuationScore": 0.6481746031746032,
     "avgFormattingScore": 0.7868512113674652,
     "avgTermRecall": 0.8527777777777776,
-    "avgRealtimeFactor": 0.008753061151228073,
-    "avgDurationMs": 48.45910931174089,
+    "avgRealtimeFactor": 0.008759102855067735,
+    "avgDurationMs": 51.48948220064725,
     "costPerHourAudio": 0,
-    "totalTests": 1260,
+    "totalTests": 1261,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 25
@@ -250,6 +250,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of KREWKAST #321 (https://www.youtube.com/watch?v=oQ4TdPVDIaQ), a German tech podcast: two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -34016,6 +34025,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-12-14T13:19:31.515Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "fluidaudio",
+        "model": "parakeet-tdt-0.6b-v2",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "My money will it head will come in another episode of Crew Castle. We crew and held my video with Friesen Prost Jojan. sorry, Dad. I feel better. I think Bluten von Hollunda it is my garden. Hollunda Bluten Zeruk. And I'm going to go. if it's very fast. Welcome to the Precast. So we have a Welcome Home event. This is Jaguar, the echo and We must not be a YouTube RB video test for Let's English, but we inform and Microsoft has super cool new laptops. So that allows you to continue. Yeah, that's right. Category and forehead of This is dramas. I think And commentarmana to Spanto. And then we'll see. Yeah, and we start with a commentary, Rein. Then look, from the episode, So, I would say that My master does Microsoft, that new service ultra, but no, and this is about this. It's shown that I want to make a file. Not in commentary, but you can of Stirling is that we have info that the corrector of Nicht annihilant present platforms. The thing is myself and the chorus and there is the presenter platform as the more in the episode. But it is I have to come that Soka Story of Zero Vida from Tush is good and also often the info or this all the time and the info died with the sprint that And then I realized that the Soccer Story team of Georgia, but it is real for Mind A Leuter and Warnung is a Sweda from Tusch.",
+        "werRaw": 0.977491961414791,
+        "werNormalized": 0.963258785942492,
+        "cer": 0.7435966567808034,
+        "durationMs": 3794,
+        "realtimeFactor": 0.016220607097050022,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T16:45:03.152Z"
       }
     ]
   }

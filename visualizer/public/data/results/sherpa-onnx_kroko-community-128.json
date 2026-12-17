@@ -3,15 +3,15 @@
     "providerId": "sherpa-onnx",
     "model": "kroko-community-128",
     "providerType": "local",
-    "avgWerNormalized": 0.08494025475595332,
-    "avgCer": 0.03908020398417307,
+    "avgWerNormalized": 0.08493980908235259,
+    "avgCer": 0.03907988042381838,
     "avgPunctuationScore": 0.7026825396825395,
     "avgFormattingScore": 0.8395975139411687,
     "avgTermRecall": 0.9010329531051995,
-    "avgRealtimeFactor": 0.018001592120496974,
-    "avgDurationMs": 168.31300568371782,
+    "avgRealtimeFactor": 0.01800136898559255,
+    "avgDurationMs": 168.53109120085585,
     "costPerHourAudio": 0,
-    "totalTests": 16080,
+    "totalTests": 16081,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 1125
@@ -565,6 +565,15 @@
       "tier": "core",
       "origin": "synthetic",
       "testCount": 20
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of KREWKAST #321 (https://www.youtube.com/watch?v=oQ4TdPVDIaQ), a German tech podcast: two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -429538,6 +429547,34 @@
         "audioDurationMs": 6605.875,
         "costUsd": 0,
         "timestamp": "2026-11-23T14:55:13.303Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "sherpa-onnx",
+        "model": "kroko-community-128",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moin Moin, liebe Leute und herzlich zu einer neuen Episode des Crewcasts. Wir sind die Crew und heute wird's gechillt, mal wieder mit Ostfriesentee am Start prost Julian. Jetzt habe ich heute keinen Ostfriesentee, aber ich bin jetzt ja auch wieder gesund. Deswegen. Dafür wird der Julian direkt mal vorgeführt. Ist richtig so. Sorry, Sorry, da. Aber ich habe eh ein viel besseres Getränk. Ich habe besser als Ostfriesentee, das kann ich mir gar nicht vorstellen. Ja, ich habe tatsächlich aus den Blüten von Holunder in meinem Garten Holunderblütensirup gemacht, ein Gekocher und genieße das jetzt. Oha, ich fack, jetzt bin ich fast, jetzt bin ich echt neidisch. Ja, wenn du jetzt hier schon mit Getränken rumfordern willst, das habe ich jetzt davon. Aber gut, willkommen zurück beim Crewcast. Es wird wieder appelig heute, es wurde ein neues Apple-Event angekündigt, da müssen wir natürlich drüber sprechen, ein Welcome-Home-Event. Es gibt natürlich eine ordentliche Runde, was gegen die Woche. Es gibt einen neuen Jaguar, dieser sehr verhasste Jaguar, der ist jetzt echt und in Serienversionen vorgestellt worden. Wir müssen noch über diese YouTube-AB-Videotestgeschichte sprechen. Das war ja auch schon von letzter Woche eigentlich, aber das irgendwie durch die Themenliste durchgerutscht und wollen wir diese Woche auf jeden Fall mal auch noch angehen. Und Microsoft hat einen super coolen, neuen Laptop vorgestellt, der mich aber überhaupt nicht interessiert, nur der USB-C-Ladeport ist so geil, dass ich alleine über den zwanzig Minuten mit dir sprechen könnte, Julian, deswegen machen wir, das ist so richtig von der Kategorie, warum es da noch nie jemand vorher drauf gekommen. Das ist so der was. Also. Ja, ich bin gespannt, Diggy. Und Kommentarskis machen wir natürlich auch Entspanto. Und ja, von daher lass uns gerne direkt reinstarten. Ja, und wir starten direkt mit einem Snyk hat geschrieben von der letzten Episode oder zur letzten Episode. Was redet Felix da? Steuer auf Getränke mit Süßstoffen war vielleicht eine Woche lang ein Thema, dann wurde zurückgerudert, lebt er unter einem Stein, dass er das nicht mitbekommen hat. Also manchmal habe ich das Gefühl, man lebt schon unterm Stein. Bei gewissen Dingen. Manchmal hast du da so das Gefühl, du weißt zwar, dass Microsoft das neue Surface Ultra vorgestellt hat, mit dem neuen Anschluss und dies und das, aber bei anderen Dingen kriegst du nichts mit, so also das ist schon tatsächlich manchmal der Fall. Ich wollte den Kommentar mal hier ganz vorne mit reinnehmen, weil eine Sache, die mich eigentlich oft stört, auch ist, dass wenn man irgendwo was Falsches sagt oder irgendwo eine falsche Info rauskommt, dass dann die Korrektur oft nicht annähernd so präsent platziert wird wie die Falschaussage. Deswegen habe ich jetzt mal den Spieß umgedreht und will hier die Korrektur an der Stelle viel präsenter platzieren, als die nur in einem Nebensatz gefallene Aussage in der letzten Episode, aber es ist richtig, ich habe scheinbar unter einem Stein gelebt, ich habe das nicht mitbekommen, dass diese Zuckersteuer auf Zero wieder vom Tisch ist, finde ich aber sehr, sehr gut und ich freue mich darüber, aber wie es auch so oft ist, die Falschinfo, über die sich dann alle aufreden oder halt generell die Infodienen Aufreger mit sich bringt, die wird natürlich groß weitererzählt und breit getreten und wenn es mal die guten News gibt, dass sich dann doch irgendwas zum Besseren gewendet hat, da sprechen dann nicht so viele drüber. Und da gibt es dann nicht, also ich habe wahrscheinlich so zehn Reels oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuerthema aufgeregt haben, aber kein einziges Reel von irgendwem, der meinte, ey, Leute, Entwarnung, es ist wieder vom Tisch.",
+        "werRaw": 0.15594855305466238,
+        "werNormalized": 0.07827476038338659,
+        "cer": 0.03424103531949312,
+        "durationMs": 3430,
+        "realtimeFactor": 0.014664386489952972,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:46:20.340Z"
       }
     ]
   }

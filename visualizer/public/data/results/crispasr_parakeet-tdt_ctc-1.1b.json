@@ -3,15 +3,15 @@
     "providerId": "crispasr",
     "model": "parakeet-tdt_ctc-1.1b",
     "providerType": "local",
-    "avgWerNormalized": 0.5594501670749892,
-    "avgCer": 0.4030897119430662,
+    "avgWerNormalized": 0.5597561941894198,
+    "avgCer": 0.4033193947181936,
     "avgPunctuationScore": 0.687253968253968,
     "avgFormattingScore": 0.7872420698210173,
     "avgTermRecall": 0.7902777777777784,
-    "avgRealtimeFactor": 0.03966664016776555,
-    "avgDurationMs": 197.68421052631578,
+    "avgRealtimeFactor": 0.039650265139798656,
+    "avgDurationMs": 201.20064724919095,
     "costPerHourAudio": 0,
-    "totalTests": 1260,
+    "totalTests": 1261,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 25
@@ -250,6 +250,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of KREWKAST #321 (https://www.youtube.com/watch?v=oQ4TdPVDIaQ), a German tech podcast: two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -34016,6 +34025,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T13:51:33.767Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "crispasr",
+        "model": "parakeet-tdt_ctc-1.1b",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moviever on Hatsyme Annoying episode this crew casts in the crew on Hitwell Sorry sorry that In fields good thing. Basels frees kind of unfortunate Chaba Tazehlish, Austin Blue. Bluten von Hollund Hollunda On the Nisa Six, fuck it's very fast. let's finish Yeah, maybe we can see some good drinking rooms. That does hubish and stuff on our good. welcome through castZudvi the Eppelicer Switch Effel event Angendish and welcome home event Eskip nutrition orange wonders yacht. Jaguar DisaZerft in Version Forges one YouTube RB Video Test Gisches Discretion is an option for letzerwacha, but assume the duty. Gug on Guin Und Microsoft Hatten Super Cool Neuin Laptop Forgest Nuer Der Spitzen This is really funny category and forehead of recomba. Esbring Digi and Komtaskis and Schpanto Skin directen direct Im commenta Rain then Snuk Hab dish from the Latin episode episode Vasriet felix da steuergitemitle eyen wochlanger dan lip der Untem stein das nich midchol untein by dingwastwa does Microsoft does Neuj Surface Ultra Medimschlos by dingwotting reinem EinerZach info das dan direct an present platitude The swing habit will hear the correct tour under. and der sterl presenter platon eils the niez gefinage in the laten episode Aba is hab Scheinbahunter Emsteingelib dab dasm das the soccer stuyer ofZero Vider from Tusch is finished abazerozero gut unishumster wies of info dies allerufriedenger die info dilenriga mitzpringt die naturch witers news gript das das dashanichenker streyer Kainzigm de Leiter and Warnung is weder from Tusch.",
+        "werRaw": 0.9598070739549839,
+        "werNormalized": 0.9376996805111821,
+        "cer": 0.6869776220005392,
+        "durationMs": 4544,
+        "realtimeFactor": 0.019427105600684055,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T16:42:21.087Z"
       }
     ]
   }

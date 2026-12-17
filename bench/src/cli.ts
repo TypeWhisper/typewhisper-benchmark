@@ -69,7 +69,7 @@ program
   )
   .option(
     "--timeout <seconds>",
-    "Timeout per clip, including a provider's own pacing",
+    "Timeout per clip, including a provider's own pacing (recordings over 60 s get at least twice their length)",
     String(DEFAULT_CONFIG.timeoutSeconds)
   )
   .action(async (opts) => {

@@ -41,6 +41,8 @@ interface ModelEntry {
   decoding?: { method: "modified_beam_search"; maxActivePaths: number };
   /** "voicea": the model writes casing and punctuation as tags (see restoreVoiceaText) */
   textFormat?: "voicea";
+  /** Longest audio the model transcribes in one pass; longer clips are recorded as not supported */
+  maxAudio?: { seconds: number; reason: string };
 }
 
 // Kroko's runtime (kroko-onnx, a sherpa-onnx fork) and model cards decode with a beam of 4.
@@ -127,6 +129,13 @@ const MODEL_REGISTRY: Record<string, ModelEntry> = {
       tokens: "tokens.txt",
     },
     languages: ["en", "de", "es", "fr"],
+    // On the 234 s podcast clip cut to 30, 40, 50, 60 and 100 s, the text stops growing after about
+    // 40 s (64, 76, 67, 67, 87 words), and from 150 s on onnxruntime aborts the whole process
+    // ("indices element out of data bounds, idx=1024").
+    maxAudio: {
+      seconds: 40,
+      reason: "Canary 180M Flash transcribes about 40 s in one pass; longer audio loses text or aborts onnxruntime",
+    },
   },
   // Kroko ASR XL, Banafo's English offline zipformer (gated licence; see the download script).
   "kroko-asr-xl-en": {
@@ -270,6 +279,12 @@ export class SherpaOnnxProvider implements STTProvider {
     if (entry.languages == null) return true;
     // A language list names "auto" when the model also runs the auto-detect suite.
     return entry.languages.includes(language);
+  }
+
+  unsupportedAudio(audio: AudioInput, model: string): string | undefined {
+    const limit = MODEL_REGISTRY[model]?.maxAudio;
+    if (!limit || audio.durationSeconds <= limit.seconds) return undefined;
+    return `${limit.reason} (clip: ${Math.round(audio.durationSeconds)} s)`;
   }
 
   async transcribe(

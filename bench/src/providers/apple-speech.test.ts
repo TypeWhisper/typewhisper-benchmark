@@ -15,4 +15,11 @@ describe("AppleSpeechProvider", () => {
     expect(provider.supportsLanguage("default", "auto")).toBe(false);
     expect(provider.supportsLanguage("default", "de")).toBe(true);
   });
+
+  it("leaves recordings over a minute out, since only their last utterance comes back", () => {
+    const provider = new AppleSpeechProvider();
+    const audio = { filePath: "x.wav", format: "wav" as const, sampleRate: 16000, language: "de" };
+    expect(provider.unsupportedAudio({ ...audio, durationSeconds: 59.9 })).toBeUndefined();
+    expect(provider.unsupportedAudio({ ...audio, durationSeconds: 233.9 })).toMatch(/last utterance.*234 s/);
+  });
 });

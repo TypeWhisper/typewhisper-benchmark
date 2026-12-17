@@ -3,15 +3,15 @@
     "providerId": "mlx-audio",
     "model": "granite-speech-4.1-2b-nar",
     "providerType": "local",
-    "avgWerNormalized": 0.0666422018153423,
-    "avgCer": 0.028050991801490507,
+    "avgWerNormalized": 0.06699678551185204,
+    "avgCer": 0.028401443687053576,
     "avgPunctuationScore": 0.6151746031746029,
     "avgFormattingScore": 0.6788224964176977,
     "avgTermRecall": 0.7972222222222227,
-    "avgRealtimeFactor": 0.04862505767184812,
-    "avgDurationMs": 536.65,
+    "avgRealtimeFactor": 0.04860372810486997,
+    "avgDurationMs": 537.1871494135645,
     "costPerHourAudio": 0,
-    "totalTests": 2660,
+    "totalTests": 2661,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 700
@@ -394,6 +394,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of KREWKAST #321 (https://www.youtube.com/watch?v=oQ4TdPVDIaQ), a German tech podcast: two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -72592,6 +72601,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T14:46:53.379Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "mlx-audio",
+        "model": "granite-speech-4.1-2b-nar",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "auch von direkt und start mit komment von letzten war eine unter nicht hat manchmal habe ich das gef das gef weiß microsoft das neue surface ultra vorgestellt hat mit dem neuen das aber bei anderen k du mit ist schonäch manchmal fall ich wollte den kommentar mal hier ganz vorne mit reinnehmen weil eine sache die mich eigentlich oft stört auch ist wenn man irgendwo etwas falsches sagt oder irgendwo eine falsche info rauskommt, dass dann die korrektur oft nichtäher so präsentplatziert wird wie die falsage deswegen habe ich jetzt mal den spie umgedreht und will hier die korrektur an derelle viel präsent plieren alsbens gef aussage der letzten episode ich habe s einem ich habe das nicht mitommen zucker auf wieder vom tisch ist finde ich aber sehr sehr gut und ich freue mich darüber aber wie es auch so oft ist die falsche sich alle auf oder halt generell die inf auf sich wird natürlich weiter und wenn es mal news gibt sich dann zumess gew nicht darüber gibt es nicht habe wahrscheinlich gesehen vonwel leuten sich über dieses zucker aufgere haben von wieder vomisch",
+        "werRaw": 0.7909967845659164,
+        "werNormalized": 0.7619808306709265,
+        "cer": 0.7152871393906713,
+        "durationMs": 1590,
+        "realtimeFactor": 0.006797776827704147,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:22:13.157Z"
       }
     ]
   }
