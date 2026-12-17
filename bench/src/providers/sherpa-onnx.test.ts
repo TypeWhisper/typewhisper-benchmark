@@ -102,3 +102,18 @@ describe("SherpaOnnxProvider TranscribePsy2-250M-EU-sub", () => {
     expect(provider.supportsLanguage("gigaam-v3-ctc", "auto")).toBe(false);
   });
 });
+
+describe("SherpaOnnxProvider long audio", () => {
+  const audio = { filePath: "x.wav", format: "wav" as const, sampleRate: 16000, language: "de" };
+
+  it("records Canary 180M Flash clips over 40 s as not supported", () => {
+    const provider = new SherpaOnnxProvider();
+    expect(provider.unsupportedAudio({ ...audio, durationSeconds: 20 }, "canary-180m-flash")).toBeUndefined();
+    expect(provider.unsupportedAudio({ ...audio, durationSeconds: 233.9 }, "canary-180m-flash")).toMatch(/40 s.*clip: 234 s/);
+  });
+
+  it("leaves models without a limit alone", () => {
+    const provider = new SherpaOnnxProvider();
+    expect(provider.unsupportedAudio({ ...audio, durationSeconds: 233.9 }, "parakeet-tdt-0.6b")).toBeUndefined();
+  });
+});

@@ -3,15 +3,15 @@
     "providerId": "fish-audio",
     "model": "transcribe-stream-2",
     "providerType": "cloud",
-    "avgWerNormalized": 0.06073838275749556,
-    "avgCer": 0.031175627212016773,
+    "avgWerNormalized": 0.06074724317767044,
+    "avgCer": 0.0311818149895001,
     "avgPunctuationScore": 0.7806984126984128,
     "avgFormattingScore": 0.8771347789637264,
     "avgTermRecall": 0.9481812420785791,
-    "avgRealtimeFactor": 0.029343856602862168,
-    "avgDurationMs": 216.3964552238806,
-    "costPerHourAudio": 0.13111547800571025,
-    "totalTests": 5360,
+    "avgRealtimeFactor": 0.02933858638329275,
+    "avgDurationMs": 216.40365603432195,
+    "costPerHourAudio": 0.13106807647452903,
+    "totalTests": 5361,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 0
@@ -565,6 +565,15 @@
       "tier": "diagnostic",
       "origin": "public",
       "testCount": 203
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -143638,6 +143647,34 @@
         "audioDurationMs": 15550,
         "costUsd": 0.0005333333333333334,
         "timestamp": "2026-12-03T21:26:34.639Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "fish-audio",
+        "model": "transcribe-stream-2",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moin moin liebe Leute und herzlich willkommen zu einer neuen Episode des Crewcasts. Wir sind die Crew und heute wird's gechillt mal wieder mit Ostfriesentee am Start. Prost Julian! Jetzt habe ich heute keinen Ostfriesentee, aber ich bin jetzt ja auch wieder gesund. Ha. Äh, deswegen. Äh. Aber ich habe eh 'n viel besseres Getränk. Ja. Ich habe... Besser als Ostfriesentee, das kann ich mir gar nicht vorstellen. Ja, ich habe, äh, tatsächlich aus den Blüten von Holunder in meinem Garten... Holunderblütensirup ge- gemacht, eingekocht und genieße das jetzt. Oha, jetzt ich... fuck, jetzt bin ich fast... jetzt bin ich echt neidisch sogar. Damn! Ja, wenn du jetzt hier schon mit Getränken rum... rumprotzen willst, ja. Ja, das- das- das habe ich jetzt davon. Aber gut, willkommen, willkommen zurück beim Crewcast. Ähm, es wird wieder episch heut... ...es wurde neues Apple-Event angekündigt. Da müssen wir natürlich drüber sprechen, ein Welcome Home Event. Äh, es gibt natürlich 'ne ordentliche Runde, was ging die Woche? Äh, es gibt 'n neuen Jaguar, dieser sehr verhasste Jaguar, der ist jetzt echt und, äh, in Serienversion vorgestellt worden. Äh, wir müssen noch über diese YouTube-AB-Videotestgeschichte sprechen. Das war ja auch schon von letzter Woche eigentlich, aber das irgendwie durch die Themenliste durchgerutscht und, äh, wollen wir diese Woche auf jeden Fall mal auch noch angehen. Und Microsoft hat 'n supercool neuen Laptop vorgestellt. Der mich aber überhaupt nicht interessiert, nur der USB-C-Ladeport ist so geil, dass ich alleine über den 20 Minuten mit dir sprechen könnte, Julian. Deswegen machen wir das auch nicht. Ja, das ist so richtig von der Kategorie, warum ist da noch nie jemand vorher drauf gekommen? Das ist so, Digga, was? Also... Ja, ich bin gespannt, Diggi, und, äh, Kommentarskis machen wir natürlich auch, entspannto. Ja, und... ja, von daher lass... ...uns gerne direkt reinstarten. Ja, und wir starten direkt mit einem Kommentar rein, denn, äh, Snük hat geschrieben, äh, von der letzten Episode oder zur letzten Episode: „Was redet Felix da? Steuer auf Getränke mit Süßstoffen war vielleicht eine Woche lang ein Thema, dann wurde zurückgerudert. Lebt er unter einem Stein, dass er das nicht mitbekommen hat?“ Also manchmal habe ich das Gefühl, man lebt schon unterm Stein. Bei gewissen Dingen. Manchmal hast du da so das Gefühl, du weißt zwar, dass Microsoft das neue Surface Ultra vorgestellt hat, mit dem neuen Anschluss und dies und das, aber... bei anderen Dingen kriegst du nix mit, so hast du das? Es ist schon tatsächlich manchmal der Fall. Ne, ich wollte den Kommentar mal hier ganz vorne mit reinnehmen, weil ein, ähm, eine Sache, die mich eigentlich oft stört auch, ist, dass wenn man irgendwo was Falsches sagt oder irgendwo 'ne falsche Info rauskommt, dass dann die Korrektur oft nicht annähernd, äh, so präsent platziert... Wird wie die Falschaussage. Deswegen habe ich jetzt mal den Spieß umgedreht und will hier die Korrektur an der Stelle viel präsenter platzieren als die nur in 'nem Nebensatz gefallene Aussage in der letzten Episode. Aber ist richtig, ich habe scheinbar unter einem Stein gelebt. Ich habe das nicht mitbekommen, dass diese Zuckersteuer auf zero wieder vom Tisch ist, finde ich aber sehr, sehr gut und ich freue mich darüber. Aber ne, wie es auch so oft ist, die Falschinfo, über die sich dann alle aufregen oder halt generell die Info, die 'nen Aufreger mit sich bringt, die wird natürlich groß weitererzählt und breitgetreten. Und wenn's mal die guten News gibt, dass sich dann doch irgendwas zum Besseren gewendet hat, da sprechen dann nicht so viele drüber. Ähm, und da gibt's dann nicht... also ich habe w- wahrscheinlich so 10 Reels oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuerthema aufgeregt haben, aber kein einziges Reel von irgendwem, der meinte: „Ey Leute, Entwarnung, es ist wieder vom Tisch.“",
+        "werRaw": 0.1983739837398374,
+        "werNormalized": 0.10823909531502424,
+        "cer": 0.06434830230010953,
+        "durationMs": 255,
+        "realtimeFactor": 0.0010902094912355709,
+        "audioDurationMs": 233900,
+        "costUsd": 0.007833333333333333,
+        "timestamp": "2026-12-17T17:02:55.381Z"
       }
     ]
   }

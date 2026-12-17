@@ -3,15 +3,15 @@
     "providerId": "whisper-cpp",
     "model": "base",
     "providerType": "local",
-    "avgWerNormalized": 0.21931525955377623,
-    "avgCer": 0.08076849020043897,
+    "avgWerNormalized": 0.2193304927072157,
+    "avgCer": 0.08079422185093346,
     "avgPunctuationScore": 0.6640317460317463,
     "avgFormattingScore": 0.803669146155988,
     "avgTermRecall": 0.4926900584795318,
-    "avgRealtimeFactor": 0.11837175345670611,
-    "avgDurationMs": 534.1360621998627,
+    "avgRealtimeFactor": 0.11834747169269158,
+    "avgDurationMs": 534.6643804298126,
     "costPerHourAudio": 0,
-    "totalTests": 4373,
+    "totalTests": 4374,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 0
@@ -448,6 +448,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -118244,6 +118253,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T15:14:52.965Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "whisper-cpp",
+        "model": "base",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Wir sind die Crew und heute wird es gechillt mal wieder mit Ostfriesentea am Start Groß-Judjan. Jetzt habe ich heute keinen Ostfriesentea, aber ich bin jetzt ja auch wieder gesund. Das wäre ja für ... Wird der Judjan direkt mal vorgeführt? Das ist richtig so. Sorry, sorry, das ... Aber ich hab eh ein viel besseres Getränk. Ja. Ich hab ... Das ist Friesentea, das kann ich gar nicht vorstellen. Ja, ich habe tatsächlich aus den Blüten von Holunda in meinem Garten ... Holunda blüten sie rupke gemacht. Eingekocht. Und genieße das jetzt. Oha. Ich ... Fuck, jetzt bin ich fast ... Jetzt bin ich echt neidlich sogar da. Ja, wenn du jetzt schon mit Getränken rumprosst. Das ... das hab ich jetzt davon. Aber gut, willkommen zurück beim Flughaast. Das war der neues Apple-Event angekündigt. Da wissen wir natürlich darüber sprechen. Ein Welcome Home-Event. Es gibt natürlich eine ordentliche Runde, was gegen die Woche. Es gibt einen neuen Jaguar, dieser sehr verhasste Jaguar, der ist jetzt echt und in serien Version vorgestellt wurden. Wir müssen auch über diese YouTube-AB-Video-Test-Geschichte sprechen. Das war ja auch schon von letzter Woche eigentlich, aber das ist irgendwie durch die Themenliste durchgerutscht. Und wollen wir diese Woche auf jeden Fall auch noch angehen. Und Microsoft hatten super cool neuen Laptop vorgestellt. Der mich aber überhaupt nicht interessiert. Nur der USB-C-Ladeport ist so geil, dass ich alleine über den 20 Minuten mit dir sprechen könnte Julian. Ja, das ist so richtig von der Kategorie, warum ist dann noch niemand vorher drauf gekommen? Das ist so ... Dramas. Also ... Ja. Ich bin gespannt, Digi. Und Kommentarskies machen wir natürlich auch Entspanto. Ja. Also manchmal habe ich das Gefühl, man lebt schon unter dem Stein bei gewissen Dingen. Und Microsoft, das neue Surface Ultra vorgestellt hat mit dem neuen Anschluss und dies und das. Aber ... Bei anderen Dingen kriegst du nichts mit. Also ... Es ist schon tatsächlich manchmal der Fall. Ich wollte den Kommentar mal hier ganz vorne mit reinnehmen, weil eine Sache, die mich eigentlich oft stört, auch ist, dass wenn man irgendwo was falsches sagt oder irgendwo eine falsche Info rauskommt, dass dann die Korrektur oft nicht annähernd so präsent platziert wird, deswegen habe ich jetzt mal den Spieß umgedreht und will hier die Korrektur an der Stelle viel präsenter platzieren als die nur in einem lieben Satz gefallen der Aussage in der letzten Episode. Aber es ist richtig, ich hab scheinbar unter einem Stein gelebt. Ich hab das nicht mitbekommen, dass diese Zuckersteuer auf Zero wieder vom Tisch ist, finde ich aber sehr, sehr gut und ich freue mich darüber aber, wie es auch so oft ist, die falsche Info über die sich dann alle aufreden oder halt generell die Infodienen aufregern mit sich. Und ich bringt, die wird natürlich groß weitererzählt und breit getreten und wenn es mal die guten News gibt, dass sich dann doch irgendwas zum besseren gewendet hat, da sprechen dann nicht so viele darüber. Und da gibt es dann nicht ... Also ich hab wahrscheinlich so 10 Reels oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuer-Thema aufgeregt haben, aber kein einziges Reel von irgendwem der meinte A-Leute Entwarnung, es ist wieder vom Tisch.",
+        "werRaw": 0.37886178861788616,
+        "werNormalized": 0.2859450726978998,
+        "cer": 0.19331872946330778,
+        "durationMs": 2845,
+        "realtimeFactor": 0.012163317657118427,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:46:55.960Z"
       }
     ]
   }

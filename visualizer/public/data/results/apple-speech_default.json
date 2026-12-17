@@ -11,10 +11,10 @@
     "avgRealtimeFactor": 0.18874430110077137,
     "avgDurationMs": 950.1957377808664,
     "costPerHourAudio": 0,
-    "totalTests": 4423,
+    "totalTests": 4424,
     "errorCount": 31,
     "errorRate": 0.007129714811407544,
-    "skipCount": 75
+    "skipCount": 76
   },
   "suiteMetadata": {
     "hard-de": {
@@ -457,6 +457,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -119435,6 +119444,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T13:07:17.758Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "apple-speech",
+        "model": "default",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "skipped",
+        "transcription": "",
+        "werRaw": 0,
+        "werNormalized": 0,
+        "cer": 0,
+        "durationMs": 0,
+        "realtimeFactor": 0,
+        "audioDurationMs": 0,
+        "timestamp": "2026-12-17T16:54:03.741Z",
+        "skipReason": "SFSpeechRecognizer returns only the last utterance of a recording over 60 s as final (clip: 234 s)"
       }
     ]
   }

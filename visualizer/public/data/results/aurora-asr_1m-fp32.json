@@ -3,15 +3,15 @@
     "providerId": "aurora-asr",
     "model": "1m-fp32",
     "providerType": "local",
-    "avgWerNormalized": 0.6584953474725829,
-    "avgCer": 0.3535887630670981,
+    "avgWerNormalized": 0.658668526804115,
+    "avgCer": 0.35376035861191907,
     "avgPunctuationScore": 0.04133333333333333,
     "avgFormattingScore": 0.33556845688424625,
     "avgTermRecall": 0.11805555555555554,
-    "avgRealtimeFactor": 0.008539385379520465,
-    "avgDurationMs": 37.6355091383812,
+    "avgRealtimeFactor": 0.008535472955442696,
+    "avgDurationMs": 37.74321503131524,
     "costPerHourAudio": 0,
-    "totalTests": 1990,
+    "totalTests": 1991,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 75
@@ -214,6 +214,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -53358,6 +53367,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T13:14:54.153Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "aurora-asr",
+        "model": "1m-fp32",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "m ler h the cid a lorly oer cc his wn't i would g shre my hher it of k the are start p you th rter k he how its ex have had hher you withher he are theet befor if youre as i thy that it h he you bter of cing it asid th thut it c forer that h et of f o it will lna in my goart loner len the c andle h need the ss as f this p that it as right th n lile i ccting w c c u that th b ofs of thef i gould forgot who c go for re card i as l the eply cits with a lioise e ev andly can there was the  rhpest and where come hle evs a as that hes the ons to w lust v her esk ling j had do are the has the ar rat as as and the he had do you foris what a the l you you i bey you testiss togresing the wself for lets of hid us d to doim mis the dister w and momenty form anddan wn't mrsot had pllly ly lep up forst it is b misin yet dear was by lad up so gred does is a linerard in sanser would misis ptigant reing l kutoallly ral mison onuman for it of rec th wellar for h len he her is rinish pans d youn a com t you' momentaty all  bndle that when now and i had len go a dicstart that onish o he i amcent hi i in then as lk hay that for they lets lip his would whats will letss would av heher fel th to tank him it this stof bf less i inble like a toa done whats wic would not lip out win animying bher bath this b bcome that my not be as the fumerlyp shld on tnstine by giveistenting m as l a thidvicem there's my re do knre surface o her forestter m in n and she was and pent us about but i do hriis not not it so ofy m her off mis whating comonent he gans for him with the gin name by i a i as that had i of ch out all as the ther t gr wff allscome as that coing t oft mis only us es will p plats r shush o thger is theing heit medishe his wedly it that you de corct one d to the fe p themles d i the m and levs that finer aller and i lets np wer ab as this this is hp chin not a tim iinlyp suosess would become th there succ alf you rid offtish ein there it wouldf of wara m be al of as def in f bides th l would i g a a you infy and all he gone at this pin g that she is ourse liight git ity womans m w youcpt thus this b l best and bnd up duseting and mister you wber and when i th this as' suf vhy re and do the infant is noit you b sus by he mo gay t how a kindins we for be my day leter and valon isn' ofon",
+        "werRaw": 0.991869918699187,
+        "werNormalized": 0.9903069466882067,
+        "cer": 0.6823658269441402,
+        "durationMs": 244,
+        "realtimeFactor": 0.001043180846515605,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T16:55:29.857Z"
       }
     ]
   }

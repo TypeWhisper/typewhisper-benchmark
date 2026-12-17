@@ -3,15 +3,15 @@
     "providerId": "openrouter",
     "model": "fish-audio-transcribe-1-pro",
     "providerType": "cloud",
-    "avgWerNormalized": 0.2337157392558039,
-    "avgCer": 0.2028331753671294,
+    "avgWerNormalized": 0.23371824944423797,
+    "avgCer": 0.2028399815123778,
     "avgPunctuationScore": 0.815031746031746,
     "avgFormattingScore": 0.8964759655549127,
     "avgTermRecall": 0.9502091254752839,
-    "avgRealtimeFactor": 0.05458859180139088,
-    "avgDurationMs": 459.8945895522388,
-    "costPerHourAudio": 0.38011472423271186,
-    "totalTests": 5360,
+    "avgRealtimeFactor": 0.0545833441159813,
+    "avgDurationMs": 460.96306659205374,
+    "costPerHourAudio": 0.3800250492231131,
+    "totalTests": 5361,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 0
@@ -565,6 +565,15 @@
       "tier": "diagnostic",
       "origin": "public",
       "testCount": 203
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -143638,6 +143647,34 @@
         "audioDurationMs": 15550,
         "costUsd": 0.0016,
         "timestamp": "2026-12-03T11:04:48.574Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "openrouter",
+        "model": "fish-audio-transcribe-1-pro",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "<|speaker:0|> Moin, moin, liebe Leute und herzlich willkommen zu einer neuen Episode des Crewcast. Wir sind die Crew und heute wird's gechillt, mal wieder mit Ostfriesentee am Start. Prost, Julian. <|speaker:1|> Jetzt habe ich heute keinen Ostfriesentee, [ein anderer Mann lacht] aber ich bin jetzt ja auch wieder gesund. [lacht] [klatschen] <|speaker:0|> [lachen] Dafür wird der Julian direkt mal vorgeführt. [lachen] <|speaker:1|> Ist richtig so. [lachen] <|speaker:0|> [ein anderer Mann lacht] Sorry, sorry, David. <|speaker:1|> Aber ich habe eh ein viel besseres Getränk. Ja? <|speaker:0|> [gleichzeitig mit dem vorherigen Satz des anderen Mannes] Mhm. <|speaker:1|> Ich habe... <|speaker:0|> [unterbrechen] Besser als Ostfriesentee, das kann ich mir gar nicht vorstellen. <|speaker:1|> [ein anderer Mann spricht gleichzeitig \"Ja\"] Ja, ich habe, äh, tatsächlich aus den Blüten von Holunder in meinem Garten, Holunderblütensirup gemacht, eingekocht. <|speaker:0|> [gleichzeitig mit dem vorherigen Satz des anderen Mannes] Oha. <|speaker:1|> Und genieße das jetzt. <|speaker:0|> Oha. Jetzt ich, fuck, jetzt bin ich fast, jetzt bin ich echt neidisch sogar. [lachen] <|speaker:1|> [lachen] Ja, wenn du jetzt hier schon mit Getränken rum, [lachen] rumprotest. <|speaker:0|> [unterbrechen] Ja, das, das, das habe ich jetzt davon. Aber gut, [lachen] willkommen, willkommen zurück beim Crewcast. Ähm, es wird wieder Apple-lik heute, es wurde ein neues Apple-Event angekündigt, da müssen wir natürlich drüber sprechen, ein Welcome Home Event. Äh, es gibt natürlich eine ordentliche Runde, was ging in die Woche, äh, es gibt einen neuen Jaguar, dieser sehr verhasste Jaguar, der ist jetzt echt und äh in Serienversion vorgestellt worden. Äh, wir müssen noch über diese YouTube AB-Video-Testgeschichte sprechen, das war ja auch schon von letzter Woche eigentlich, aber das irgendwie durch die Themenliste durchgerutscht und ähm, wollen wir diese Woche auf jeden Fall mal auch noch angehen. Und Microsoft hat einen [betont] super coolen neuen Laptop vorgestellt. [ein anderer Mann spricht gleichzeitig \"Wirklich.\"] Der mich aber überhaupt nicht interessiert. Nur der USB-C-Ladeport ist so geil, dass ich alleine über den 20 Minuten mit dir sprechen könnte, Julian, deswegen mache ich das auch. <|speaker:1|> [unterbrechen] Ja, das ist so richtig von der Kategorie, warum ist da noch nie jemand vorher drauf gekommen? Das ist so... <|speaker:0|> [unterbrechen] Ja. Digga, was? [ein anderer Mann lacht] Also, [lachen] ja, ich bin gespannt, Diggi, und äh, Kommentarskis machen wir natürlich auch, entspannto. [ein anderer Mann spricht gleichzeitig \"Ja.\"] Und ja, von daher lass uns gerne direkt reinstarten. <|speaker:1|> Ja, und wir starten direkt mit einem Kommentar rein, denn äh, Snug hat geschrieben, äh, von der letzten Episode oder zur letzten Episode, was redet Felix da? Steuer auf Getränke mit Süßstoffen war vielleicht eine Woche lang ein Thema, dann wurde zurückgerudert, lebt er unter einem Stein, dass er das nicht mitbekommen hat. <|speaker:0|> Also manchmal habe ich das Gefühl, man lebt schon unterm Stein, bei gewissen Dingen. Manchmal hast du da so das Gefühl, du weißt zwar, dass Microsoft das neue Surface Ultra vorgestellt hat, mit dem neuen Anschluss und dies und das, aber [kurze Pause] bei anderen Dingen [lachen] kriegst du nichts mit, so was du das. [ein anderer Mann lacht] Es ist schon tatsächlich manchmal der Fall. <|speaker:1|> Ich wollte den Kommentar mal hier ganz vorne mit reinnehmen, weil ein, ähm, eine Sache, die mich eigentlich oft stört, auch ist, dass wenn man irgendwo was Falsches sagt oder irgendwo eine falsche Info rauskommt, dass dann die Korrektur oft nicht annähernd so präsent platziert wird wie die Falschaussage. Deswegen habe ich jetzt mal den Spieß umgedreht und will hier die Korrektur an der Stelle viel präsenter platzieren als die nur in einem Nebensatz gefallene Aussage in der letzten Episode. Aber es ist richtig, ich hab scheinbar unter einem Stein gelebt. Ich hab das nicht mitbekommen, dass diese Zuckersteuer auf Zero wieder vom Tisch ist. Finde ich aber sehr, sehr gut und ich freue mich darüber, aber, ne, wie es auch so oft ist, die Falschinfo, über die sich dann alle aufregen, oder halt generell die Info, die einen Aufreger mit sich bringt, die wird natürlich groß weitererzählt und breitgetreten und wenn es mal die guten News gibt, dass sich dann doch irgendwas zum Besseren gewendet hat, da sprechen dann nicht so viele drüber. Ähm und da gibt's dann nicht, also ich hab wahrscheinlich so zehn Reels oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuer-Thema aufgeregt haben, aber kein einziges Reel von irgendwem, der meinte, ey Leute, Endwarnung, es ist wieder vom Tisch.",
+        "werRaw": 0.3008130081300813,
+        "werNormalized": 0.24717285945072698,
+        "cer": 0.2393209200438116,
+        "durationMs": 6188,
+        "realtimeFactor": 0.02645575032064985,
+        "audioDurationMs": 233900,
+        "costUsd": 0.0234,
+        "timestamp": "2026-12-17T17:04:15.227Z"
       }
     ]
   }

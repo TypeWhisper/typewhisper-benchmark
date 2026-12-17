@@ -294,7 +294,15 @@ export async function runBenchmark(
       return;
     }
 
+    // A model that cannot take this clip at all (its language, or audio longer than it handles) is
+    // recorded as skipped with the reason, never cut into pieces it would not see in TypeWhisper.
+    let skipReason: string | undefined;
     if (!item.provider.supportsLanguage(item.model, item.suite.language)) {
+      skipReason = `Model "${item.model}" does not support language "${item.suite.language}"`;
+    } else if (item.provider.unsupportedAudio) {
+      skipReason = item.provider.unsupportedAudio(await getAudioInfo(audioPath, item.suite.language), item.model);
+    }
+    if (skipReason) {
       const skippedResult: TestResult = {
         testId: test.id,
         suiteId: item.suite.id,
@@ -315,7 +323,7 @@ export async function runBenchmark(
         realtimeFactor: 0,
         audioDurationMs: 0,
         timestamp: new Date().toISOString(),
-        skipReason: `Model "${item.model}" does not support language "${item.suite.language}"`,
+        skipReason,
       };
 
       results.push(skippedResult);

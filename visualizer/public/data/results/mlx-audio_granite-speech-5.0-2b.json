@@ -3,15 +3,15 @@
     "providerId": "mlx-audio",
     "model": "granite-speech-5.0-2b",
     "providerType": "local",
-    "avgWerNormalized": 0.06783520523488665,
-    "avgCer": 0.026294368339353266,
+    "avgWerNormalized": 0.06802057273470302,
+    "avgCer": 0.02647002432198176,
     "avgPunctuationScore": 0.8296666666666664,
     "avgFormattingScore": 0.9038890015929493,
     "avgTermRecall": 0.8736111111111116,
-    "avgRealtimeFactor": 0.11025091697272248,
-    "avgDurationMs": 942.3193877551021,
+    "avgRealtimeFactor": 0.11023318625258113,
+    "avgDurationMs": 950.8419173890873,
     "costPerHourAudio": 0,
-    "totalTests": 2660,
+    "totalTests": 2661,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 700
@@ -394,6 +394,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -72592,6 +72601,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T14:49:53.191Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "mlx-audio",
+        "model": "granite-speech-5.0-2b",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moi, moi, liebe Leute und herzlich willkommen zu einer neuen Episode des Crewcasts. Wir sind die Crew und heute wird's gechillt mal wieder mit Ostfriesentee am Start. Groß Julian. Jetzt habe ich heute kein aus Friesentee, aber ich bin jetzt ja auch wieder gesund. Hat es mir gefallen? Für Julian wurde Julian direkt mal vorgeführt. Es ist richtig so. Sorry, sorry. Aber ich habe eben viel besseres getränkt. Ja, ich habe das so von der Kategorie warum ist da noch nie jemand vorher draufgekommen? Das ist was. Digi, das ist was. Ja, ich bin gespannt, Digi. Und Kommentarskies machen wir natürlich auch entspannt. Ja, von daher lasst uns gerne direkt reinschalten. Ja, und wir starten direkt mit einem Kommentar rein. Denn Snug hat geschrieben von der letzten Episode oder zur letzten Episode, was redet Felix da? Steuer auf Getränke mit Süßstoffen war vielleicht eine Woche lang ein Thema. Dann wurde zurückgerudert, lebt er unter einem Stein, bei gewissen Dingen. Manchmal warst du da so das Gefühl, du weißt zwar dass Microsoft das neue Surface Ultra vorgestellt hat mit dem neuen Anschluss und dies und das, aber bei anderen Dingen kriegst du nichts mit. So assu es ist schon tatsächlich manchmal der Fall. Ich wollte den Kommentar mal hier ganz vorne mit reinnehmen, weil eine Sache, die mich eigentlich oft stört, auch ist, dass wenn man irgendwo was falsches sagt oder irgendwo eine falsche Info rauskommt, dass dann die Korrektur oft nicht annähernd so präsent platziert wird wie die falsche Aussage. Deswegen habe ich jetzt mal den Spieß umgedreht und will hier die Korrektur an der Stelle viel präsent platzieren als die nur im Nebensatz gefallene Aussage in der letzten Episode. Aber es ist richtig, ich hab scheinbar unter einem Stein gelebt. Ich hab das nicht mitbekommen, dass diese Zuckersteuer auf zero wieder vom Tisch ist, finde ich aber sehr, sehr gut und ich freue mich darüber. Aber na, wie es auch so oft ist, die falsche Info über die sich dann alle aufreden oder halt generell die infodienen Aufreger mit sich bringt, die wird natürlich groß weitererzählt und breitgetreten und wenn's mal die guten News gibt, dass sich dann doch irgendwas zum Besseren gewendet hat, da sprechen dann nicht so viele darüber und da gibt es dann nicht. Also ich hab wahrscheinlich so zehn Reals oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuerthema aufgeregt haben, aber kein einziges real von irgendwem, der meinte, eh Leute, entwarnung, es ist wieder vom Tisch.",
+        "werRaw": 0.47317073170731705,
+        "werNormalized": 0.43134087237479807,
+        "cer": 0.37075575027382257,
+        "durationMs": 17655,
+        "realtimeFactor": 0.0754809747755451,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:25:00.332Z"
       }
     ]
   }

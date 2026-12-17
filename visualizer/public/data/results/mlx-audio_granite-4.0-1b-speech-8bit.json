@@ -3,15 +3,15 @@
     "providerId": "mlx-audio",
     "model": "granite-4.0-1b-speech-8bit",
     "providerType": "local",
-    "avgWerNormalized": 0.07876179402734201,
-    "avgCer": 0.03273378081832446,
+    "avgWerNormalized": 0.07921509745838062,
+    "avgCer": 0.033185840258968424,
     "avgPunctuationScore": 0.6789999999999998,
     "avgFormattingScore": 0.711909953622802,
     "avgTermRecall": 0.8361111111111112,
-    "avgRealtimeFactor": 0.09114387368713155,
-    "avgDurationMs": 780.5377551020408,
+    "avgRealtimeFactor": 0.09111633028018863,
+    "avgDurationMs": 784.5685874553799,
     "costPerHourAudio": 0,
-    "totalTests": 2660,
+    "totalTests": 2661,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 700
@@ -394,6 +394,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -72592,6 +72601,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T14:46:30.768Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "mlx-audio",
+        "model": "granite-4.0-1b-speech-8bit",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "wir müssen doch über diese youtube abgebrüht werden und da gibt es ja auch noch neugenie aus der kategorie. es gibt natürlich nur einen zuckerpfeil und es wurde neugenie gewählt. es gibt natürlich nur einen zuckerpfeil und es wurde neugenie gewählt. es gibt natürlich nur einen zuckerpfeil und es wurde neugenie gewählt.",
+        "werRaw": 0.9707317073170731,
+        "werNormalized": 0.9676898222940227,
+        "cer": 0.9192223439211391,
+        "durationMs": 8685,
+        "realtimeFactor": 0.03713125267208209,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:21:30.209Z"
       }
     ]
   }

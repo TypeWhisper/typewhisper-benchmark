@@ -3,15 +3,15 @@
     "providerId": "elevenlabs",
     "model": "scribe_v3",
     "providerType": "cloud",
-    "avgWerNormalized": 0.04877422488604963,
-    "avgCer": 0.02759341318991088,
+    "avgWerNormalized": 0.048785317008867936,
+    "avgCer": 0.027599503014694597,
     "avgPunctuationScore": 0.8332539682539681,
     "avgFormattingScore": 0.9093924287213763,
     "avgTermRecall": 0.9613941698352343,
-    "avgRealtimeFactor": 0.07895505005170866,
-    "avgDurationMs": 644.922947761194,
-    "costPerHourAudio": 0.19999999999999568,
-    "totalTests": 5360,
+    "avgRealtimeFactor": 0.07894522932118678,
+    "avgDurationMs": 645.9503823913449,
+    "costPerHourAudio": 0.1999999999999957,
+    "totalTests": 5361,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 0
@@ -565,6 +565,15 @@
       "tier": "diagnostic",
       "origin": "public",
       "testCount": 213
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -143638,6 +143647,34 @@
         "audioDurationMs": 5799.063,
         "costUsd": 0.0003221701666666667,
         "timestamp": "2026-11-28T10:39:43.735Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "elevenlabs",
+        "model": "scribe_v3",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moin, liebe Leute und herzlich willkommen zu einer neuen Episode des Crewcasts. Wir sind die Crew und heute wird es gechillt mal wieder mit Ostfriesentee am Start. Prost, Julian. Jetzt habe ich heute keinen Ostfriesentee, aber ich bin jetzt ja auch wieder gesund. Dafür wird der Julian direkt einmal vorgeführt. Ist richtig so. Sorry. Aber ich habe ein viel besseres Getränk. Besser als Ostfriesentee? Das kann ich mir gar nicht vorstellen. Ja, ich habe tatsächlich aus den Blüten von Holunder in meinem Garten Holunderblütensirup gemacht, eingekocht und genieße das jetzt. Fuck, jetzt bin ich echt neidisch sogar. Ja, wenn du jetzt hier schon mit Getränken rumprotzen willst. Das habe ich jetzt davon. Aber gut. Willkommen zurück beim Crewcast. Es wird wieder Apple-ig heute. Es wurde ein neues Apple-Event angekündigt. Da müssen wir natürlich darüber sprechen, ein Welcome-Home-Event. Es gibt natürlich eine ordentliche Runde, was ging die Woche? Es gibt einen neuen Jaguar, dieser sehr verhasste Jaguar, der ist jetzt echt und in Serienversion vorgestellt worden. Wir müssen noch über diese YouTube-AB-Videotest-Geschichte sprechen. Das war ja auch schon von letzter Woche eigentlich, aber das ist irgendwie durch die Themenliste durchgerutscht und wollen wir diese Woche auf jeden Fall einmal auch noch angehen. Und Microsoft hat einen super coolen neuen Laptop vorgestellt. Wirklich? Der mich aber überhaupt nicht interessiert. Nur der USB-C-Ladeport ist so geil, dass ich alleine über den 20 Minuten mit dir sprechen könnte, Julian. Ja, das ist so richtig von der Kategorie: Warum ist da noch nie jemand vorher drauf gekommen? Das ist so: „Digga, was?“ Also ja, ich bin gespannt, Diggi. Und Kommentarskis machen wir natürlich auch entspanno. Ja, von daher lass uns gerne direkt reinstarten. Ja, und wir starten direkt mit einem Kommentar rein, denn Snook hat geschrieben von der letzten Episode oder zur letzten Episode: „Was redet Felix da? Steuer auf Getränke mit Süßstoffen war vielleicht eine Woche lang ein Thema, dann wurde zurückgerudert. Lebt er unter einem Stein, dass er das nicht mitbekommen hat?“ Also manchmal habe ich das Gefühl, man lebt schon unter einem Stein bei gewissen Dingen. Manchmal hast du da so das Gefühl, du weißt zwar, dass Microsoft das neue Surface Ultra vorgestellt hat mit dem neuen Anschluss und dies und das, aber bei anderen Dingen kriegst du nichts mit. Also das ist schon tatsächlich manchmal der Fall. Ich wollte den Kommentar einmal hier ganz vorne mit hereinnehmen, weil eine Sache, die mich eigentlich oft stört auch, ist, dass wenn man irgendwo etwas Falsches sagt oder irgendwo eine falsche Info herauskommt, dass dann die Korrektur oft nicht annähernd so präsent platziert wird wie die Falschaussage. Deswegen habe ich jetzt einmal den Spieß umgedreht und will hier die Korrektur an der Stelle viel präsenter platzieren als die nur in einem Nebensatz gefallene Aussage in der letzten Episode. Aber ist richtig, ich habe scheinbar unter einem Stein gelebt. Ich habe das nicht mitbekommen, dass diese Zuckersteuer auf Zero wieder vom Tisch ist. Finde ich aber sehr gut und ich freue mich darüber. Aber wie es auch so oft ist, die Falschinfo, über die sich dann alle aufregen oder generell die Info, die einen Aufreger mit sich bringt, die wird natürlich groß weitererzählt und breitgetreten. Und wenn es einmal die guten News gibt, dass sich dann doch irgendetwas zum Besseren gewendet hat, da sprechen dann nicht so viele darüber. Ich habe wahrscheinlich so zehn Reels oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuerthema aufgeregt haben, aber kein einziges Reel von irgendwem, der meinte: „Ey Leute, Entwarnung, es ist wieder vom Tisch.“",
+        "werRaw": 0.16422764227642275,
+        "werNormalized": 0.10823909531502424,
+        "cer": 0.060240963855421686,
+        "durationMs": 6153,
+        "realtimeFactor": 0.026306113723813595,
+        "audioDurationMs": 233900,
+        "costUsd": 0.012994444444444446,
+        "timestamp": "2026-12-17T16:50:42.352Z"
       }
     ]
   }

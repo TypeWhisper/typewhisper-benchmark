@@ -3,15 +3,15 @@
     "providerId": "crispasr",
     "model": "canary-qwen-2.5b-q8_0",
     "providerType": "local",
-    "avgWerNormalized": 0.5049953818401006,
-    "avgCer": 0.3677889553635475,
+    "avgWerNormalized": 0.5053226764360417,
+    "avgCer": 0.3678722175240634,
     "avgPunctuationScore": 0.6498412698412697,
     "avgFormattingScore": 0.7665186332701813,
     "avgTermRecall": 0.9305555555555559,
-    "avgRealtimeFactor": 0.07768214152977626,
-    "avgDurationMs": 488.05668016194335,
+    "avgRealtimeFactor": 0.07771527931545967,
+    "avgDurationMs": 510.1132686084142,
     "costPerHourAudio": 0,
-    "totalTests": 1260,
+    "totalTests": 1261,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 25
@@ -250,6 +250,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -34016,6 +34025,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T13:25:28.270Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "crispasr",
+        "model": "canary-qwen-2.5b-q8_0",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moin moin lieber leute and herzlichen willkommen to a new episode of the crewcasts. We sind die crew and heute wirds gechillt mal wieder mit Ostfriesen Tee am start.Prost Julian!It's a bit hard to get an Ostfriesen Tee,but I'm a bit better this time.Sorry,sorry,da,fu,wir den Julian direkt mal vor gefüllt.It's right,it's so...Sorry,sorry,da.But I have een veel besser es getränk. Yeah,better as us Friesen-Tee,this can't be ignored.Yeah,I have,uh,technically,out of the Blüten from Holunda in my garden,Holunda Blüten-Sirup,um,um,made,eingekocht,and genießen this yet.Oh,ha,yes,I,fuck,it's very fast,,yes,it's very nice,so good,,that's,that,that,that, It's been with Apple today,it's been a new Apple event announced,there must be naturally to be able to speak a welcome home event,it's given naturally an orange round what's going on the week,,it's given a new Jaguar,this very fateful Jaguar,there is, it's ech and in Serienversion foregelded one,we must not over this YouTube RB video test geschichte speaking,this was also from last week again,but that's only. And Microsoft had a super cool new laptop foregestalled that I'm about to write about, and Microsoft is so rich and cool and has a lot of money, and has a lot of money and has a. And uh commentars kis magen we natuurlijk ook en spanto.Yeah,en we starten direct met een commentaar ree.Dan snuuk had geschreven uh from the last episode or to last episode.Waar was Felix da?Steuer op getrekkem met suiststoffen was félcht een week lang een thema.Dan werd het terug geruiddert.Lept er onder een steen,dat er dat niet met... Become has much more I have the feeling man lived shown under the same by givens thing much more so the feel you waste was that Microsoft this new surface ultra foregestalt had with the new anchoos and this and that but by other things gixt the next with so as this it's g it's shown that's actually much more the fall. I want to comment on here on the forum with rein name while I'm. One saga that I'm actually off sturd. Also is that when one anywhere what false is said or anywhere a false info rouse come. That's then the corrector often not annahrend, so present placed would with the false sausage.Deswegen habe ich heute meine Spise umgedreht und will here the corrector on der Stelle feil presenter plazieren as the nur in dem Nebensatz gefallene Ausgabe in der letzten Episode.But it's right I have. Shimmer under a stein gebild I have this not with become that this sugar steer off zero wider from tish is find I but very very good and I freue mich darüber but ne wie es also so oft is the false info about these then all are offen or the head general the info den then aufreger mit sich bringt die will naturally gross wider erzählt and bright getredden. And when it's more the good news gibt that sich then doch irgendwas zum besseren gewendet hat der sprechen dann nicht so viel drüber. Um, and there gives then this. So I have f. W. V. Actually so ten reals or so seen from various gentlemen that sit about this sugar steer theme. Offregt have but can't antiges real from various gentlemen that mind a lot. And warning, is this vilder from tish?",
+        "werRaw": 0.9138211382113821,
+        "werNormalized": 0.9095315024232633,
+        "cer": 0.4707009857612267,
+        "durationMs": 27750,
+        "realtimeFactor": 0.11864044463445918,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:02:39.590Z"
       }
     ]
   }

@@ -3,15 +3,15 @@
     "providerId": "zoom",
     "model": "zoom-scribe-multilingual-live",
     "providerType": "cloud",
-    "avgWerNormalized": 0.05274290153565421,
-    "avgCer": 0.03051693635347758,
+    "avgWerNormalized": 0.05274874213566393,
+    "avgCer": 0.03052223676331162,
     "avgPunctuationScore": 0.7766190476190473,
     "avgFormattingScore": 0.8753345358345361,
     "avgTermRecall": 0.9609571093642254,
-    "avgRealtimeFactor": 0.061573326530811344,
-    "avgDurationMs": 507.18531623175585,
-    "costPerHourAudio": 0.3691335100855302,
-    "totalTests": 5580,
+    "avgRealtimeFactor": 0.06156056575750518,
+    "avgDurationMs": 507.2726066769843,
+    "costPerHourAudio": 0.3690391595245324,
+    "totalTests": 5581,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 1058
@@ -565,6 +565,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -149245,6 +149254,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0.0005418740185833416,
         "timestamp": "2026-11-23T14:39:57.537Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "zoom",
+        "model": "zoom-scribe-multilingual-live",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moin moin, liebe Leute, und herzlich willkommen zu einer neuen Episode des Crewcasts. Wir sind die Crew, und heute wird's gechillt, mal wieder mit Ostfriesentee am Start. Prost, Julian. Jetzt habe ich heute keinen Ostfriesentee, aber ich bin jetzt ja auch wieder gesund. Da wird der Julian direkt mal vorgeführt. Ist richtig so. Sorry, sorry. Aber ich habe eh ein viel besseres Getränk. Besser als Ostfriesentee? Das kann ich mir gar nicht vorstellen. Ja, ich habe tatsächlich aus den Blüten von Holunder in meinem Garten... Holunderblütensirup gemacht, eingekocht und genieße das jetzt. Oha. Fuck, jetzt bin ich fast, jetzt bin ich echt neidisch sogar. Ja, wenn du jetzt hier schon mit Getränken rumprotzen willst. Das habe ich jetzt davon. Aber gut. Willkommen zurück beim Crewcast. Es wird wieder Appleig heute. Es wurde ein neues Apple Event angekündigt. Da müssen wir natürlich drüber sprechen. Ein Welcome Home Event. Es gibt natürlich eine ordentliche Runde. Es gibt einen neuen Jaguar. Dieser sehr verhasste Jaguar, der ist jetzt echt und in Serienversion vorgestellt worden. Wir müssen noch über diese YouTube AB Videotest Geschichte sprechen. Das war ja auch schon von letzter Woche eigentlich. Aber das ist irgendwie durch die Themenliste durchgerutscht und wollen wir diese Woche auf jeden Fall mal auch noch angehen. Und Microsoft hat einen super coolen neuen Laptop vorgestellt, der mich aber überhaupt nicht interessiert, nur der USB-C-Laptop. Der Ladeport ist so geil, dass ich alleine über den 20 Minuten mit dir sprechen könnte, Julian. Ja, das ist so richtig von der Warum ist da noch nie jemand vorher drauf gekommen? Das ist so: Digga, was? Also ja, ich bin gespannt, Diggi. Und Kommentarskis machen wir natürlich auch entspannto. Ja, von daher lass uns gerne direkt rein starten. Ja und wir starten direkt mit einem Kommentar rein, denn Snyk hat geschrieben von der letzten Episode oder zur letzten \"Was redet Felix da? Steuer aufgetreten. Geschenke mit Süßstoffen war vielleicht eine Woche lang ein Thema, dann wurde zurückgerudert. Lebt er unter einem Stein, dass er das nicht mitbekommen hat? Also manchmal habe ich das Gefühl, man lebt schon unterm Stein bei gewissen Dingen. Manchmal hast du da so das Gefühl. Du weißt zwar, dass Microsoft das neue Surface Ultra vorgestellt hat mit dem neuen Anschluss und dies und das. Bei anderen Dingen kriegst du nichts mit. Also das ist schon tatsächlich manchmal der Fall. Ich wollte den Kommentar mal hier ganz vorne mit reinnehmen, weil eine Sache, die mich eigentlich oft stört auch ist, dass wenn man irgendwo was Falsches sagt. irgendwo eine falsche Info rauskommt, dass dann die Korrektur oft nicht annähernd so präsent platziert wird wie die Falschaussage. Deswegen habe ich jetzt mal den Spieß umgedreht und will hier die Korrektur an der Stelle viel präsenter platzieren als die Falschaussage. Die nur in einem Nebensatz gefallene Aussage in der letzten Episode aber ist richtig. Ich habe scheinbar unter einem Stein gelebt. Ich habe das nicht mitbekommen, dass diese Zuckersteuer auf Zero wieder vom Tisch ist. Finde ich aber sehr, sehr gut und ich freue mich darüber. Aber. Wie es auch so oft ist, die Falschinfo, über die sich dann alle aufregen oder halt generell die Info, die einen Aufreger mit sich bringt, die wird natürlich groß weitererzählt und breitgetreten. Und wenn es mal die guten News gibt, dass sich dann doch irgendwas zum Besseren gewendet hat. Da sprechen dann nicht so viele drüber und da gibt es dann nicht, also ich habe wahrscheinlich so zehn Reels oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuer-Thema aufgeregt haben, aber kein einziges Reel von irgendwem, der meinte: Ey Leute, Entwarnung, es ist wieder vom Tisch.",
+        "werRaw": 0.16097560975609757,
+        "werNormalized": 0.0791599353796446,
+        "cer": 0.05449069003285871,
+        "durationMs": 902,
+        "realtimeFactor": 0.0038563488670371954,
+        "audioDurationMs": 233900,
+        "costUsd": 0.022839316532374997,
+        "timestamp": "2026-12-17T17:13:13.717Z"
       }
     ]
   }

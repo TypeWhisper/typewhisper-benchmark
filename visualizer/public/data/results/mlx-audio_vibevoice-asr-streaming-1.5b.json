@@ -3,15 +3,15 @@
     "providerId": "mlx-audio",
     "model": "vibevoice-asr-streaming-1.5b",
     "providerType": "local",
-    "avgWerNormalized": 0.28230994816783794,
-    "avgCer": 0.1531661426706257,
+    "avgWerNormalized": 0.2822627457678778,
+    "avgCer": 0.15313564631263732,
     "avgPunctuationScore": 0.6309999999999998,
     "avgFormattingScore": 0.7910037063326539,
     "avgTermRecall": 0.7888888888888895,
-    "avgRealtimeFactor": 0.2360422122024611,
-    "avgDurationMs": 2191.8304511278197,
+    "avgRealtimeFactor": 0.2361465629450623,
+    "avgDurationMs": 2236.162344983089,
     "costPerHourAudio": 0,
-    "totalTests": 2660,
+    "totalTests": 2661,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 0
@@ -394,6 +394,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -72592,6 +72601,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T15:03:30.964Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "mlx-audio",
+        "model": "vibevoice-asr-streaming-1.5b",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moin moin liebe Leute und herzlich willkommen zu einer neuen Episode des Crew Casts. Wir sind Crew und heute wird gechillt mal wieder mit Friesen T am Start. Prost Julian! Jetzt habe ich heute kein rotes Friesen Tee, aber ich bin jetzt ja auch wieder gesund. Herzlichen Glück. Da, für, wirst du den Julian direkt noch mal vorgestellt. Ist richtig so. Sorry, sorry, da. Aber ich habe ein viel besseres Getränk. Ja. Ein besser als das Friesen Tee, das kann ich mir gar nicht vorstellen. Ja, ich habe äh tatsächlich aus den Blüten von Holunder in meinem Garten Holunderblütensirup ge- gemacht, eingekocht und genieße das jetzt. Oha, ist ist fuck it, bin ich fast, jetzt bin ich echt neidisch. Oh, damn! Ja, wenn du jetzt hier schon mit Getränken rum- rumtrotten willst. Das, das, das habe ich jetzt davon. Aber gut, willkommen zu der nächsten Crew Cast. Ähm, es wird wieder Äpfelik heute, es wurde ein neues Äpfel-Event angekündigt, da müssen wir natürlich darüber sprechen, ein Welcome Home Event. Äh, es gibt natürlich eine ordentliche Runde, was ging die Woche, äh, es gibt einen neuen Jaguar, dieser sehr verhasste Jaguar, der ist jetzt echt und äh in Serienversion vorgestellt worden. Äh, wir müssen auch über diese YouTube A B Video Test Geschichte sprechen. Das war ja auch schon von letzter Woche eigentlich, aber das irgendwie durch die Themenliste durchgerutscht und ähm wollen mal diese Woche auf jeden Fall mal auch noch angehen. Und Microsoft hat einen super coolen neuen Laptop vorgestellt, der mich aber überhaupt nicht interessiert, nur der USB-C-Ladeport ist so geil, dass ich alleine über den zwanzig Minuten mit dir sprechen kann, Julian, deswegen mache ich das auch. So richtig von der Kette kriegen, warum ist da noch nie jemand vorher darauf gekommen? Das ist so der Arsch. Also, ja, ich bin gespannt, Diggi, und äh Kommentarsqueeze machen wir natürlich auch, entspannt doch. Ähm, ja, von daher lass uns gerne direkt hereinstarten. Ja, und wir starten direkt mit einem Kommentar herein, denn äh es nug hat geschrieben, äh von der letzten Episode oder zur letzten Episode, was redet Felix da? Steuer auf Getränke mit Süßstoffen war vielleicht eine Woche lang ein Thema, dann wurde gerudert, lebt er unter einem Stein, dass er das nicht mitbekommen hat. Also manchmal habe ich das Gefühl, man lebt schon unterm Stein bei gewissen Dingen. Manchmal hast du so das Gefühl, du weißt zwar, dass Microsoft das neue Surface Ultra vorgestellt hat, mit dem neuen Anschluss und dies und das, aber bei anderen Dingen kriegst du nichts mit, so. Also das ist schon natürlich manchmal der Fall. Ich wollte den Kommentar mal hier ganz vorne mit hereinnehmen, weil ein ähm eine Sache, die mich eigentlich oft stört auch, ist, dass wenn man irgendwo was Falsches sagt oder irgendwo eine falsche Info rauskommt, dass dann die Korrektur oft nicht annähernd so präsent platziert wird wie die Falschaussage. Deswegen habe ich jetzt mal den Spieß umgedreht und will hier die Korrektur an der Stelle viel präsenter platzieren als die nur im Nebensatz gefallene Aussage in der letzten Episode. Aber es ist richtig, ich habe scheinbar unter einem Stein gelebt, ich habe das nicht mitbekommen, dass diese Zuckersteuer auf Zero wieder vom Tisch ist, finde ich aber sehr, sehr gut und ich freue mich darüber, aber ne, wie es auch so oft ist, die Falschinfo, über die sie dann alle aufreden oder halt generell die induzierenden Aufreger mit sich bringt, die wird natürlich groß weitererzählt und breitgetreten und wenn es mal die Good News gibt, dass sich dann doch irgendwas zum Besseren gewendet hat, da sprechen dann nicht so viele darüber. Ähm und da gibt es dann nichts, also ich habe wahrscheinlich so zehn Reels oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuerthema aufgeregt haben, aber kein einziges Reel von irgendwem, der meinte, ey Leute, entwahnung, es ist wieder vom Tisch.",
+        "werRaw": 0.24552845528455283,
+        "werNormalized": 0.1567043618739903,
+        "cer": 0.07201533406352684,
+        "durationMs": 120159,
+        "realtimeFactor": 0.5137195382642155,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:43:16.808Z"
       }
     ]
   }

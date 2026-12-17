@@ -3,15 +3,15 @@
     "providerId": "kyutai-stt",
     "model": "stt-2.6b-en",
     "providerType": "local",
-    "avgWerNormalized": 0.5640592042758017,
-    "avgCer": 0.420780051913305,
+    "avgWerNormalized": 0.5644066790008689,
+    "avgCer": 0.42113702066439335,
     "avgPunctuationScore": 0.5968412698412696,
     "avgFormattingScore": 0.7268914571410703,
     "avgTermRecall": 0.8583333333333336,
-    "avgRealtimeFactor": 1.3579365523342055,
-    "avgDurationMs": 7562.621862348178,
+    "avgRealtimeFactor": 1.3573486065562301,
+    "avgDurationMs": 7675.957928802589,
     "costPerHourAudio": 0,
-    "totalTests": 1260,
+    "totalTests": 1261,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 25
@@ -250,6 +250,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of a German tech podcast (KREWKAST #321): two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -34016,6 +34025,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T14:44:45.250Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "kyutai-stt",
+        "model": "stt-2.6b-en",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "my monumental answer on hats if you come to either no interviews or this crew casts vis-a-vis crew on how to let's get shared my video met us please and here i'm start cross you young it's always so much of kindness reason to you i have a screen itself with a xundttttttttr-dt-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-t-tt-tt-t-icultmtmor sm s sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm sm smm sm sm sm sm sm sm sm sm sm sst sm sm sm sm sm sm sm sssssssssssssssssssssssssssssssssssssssssssssssssssssss sssssssssssssssssssssssssssssssssss s sd s s ssssssssss sss sssss",
+        "werRaw": 0.9967479674796748,
+        "werNormalized": 0.9935379644588045,
+        "cer": 0.8619934282584885,
+        "durationMs": 147646,
+        "realtimeFactor": 0.6312355707567336,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:20:06.014Z"
       }
     ]
   }

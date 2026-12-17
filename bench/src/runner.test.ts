@@ -82,6 +82,37 @@ describe("runBenchmark", () => {
     expect(summary.resultsBySuite["code-switching-auto"][0].status).toBe("skipped");
   });
 
+  it("skips a clip the provider cannot take as one recording, with its reason", async () => {
+    const seen: number[] = [];
+    const provider: STTProvider = {
+      id: "mock-short",
+      name: "Mock Short",
+      type: "local",
+      models: ["short"],
+      async transcribe() {
+        throw new Error("should not be called");
+      },
+      async isAvailable() {
+        return true;
+      },
+      supportsLanguage() {
+        return true;
+      },
+      unsupportedAudio(audio) {
+        seen.push(audio.durationSeconds);
+        return audio.durationSeconds > 1 ? "too long" : undefined;
+      },
+    };
+
+    const summary = await runBenchmark({ suites: [suiteWith(1)], providers: [provider], config: await configWith(1), version: "t" });
+
+    const result = summary.resultsBySuite["clean-speech-en"][0];
+    expect(seen[0]).toBeGreaterThan(1);
+    expect(result.status).toBe("skipped");
+    expect(result.skipReason).toBe("too long");
+    expect(summary.rankings[0].errorCount).toBe(0);
+  });
+
   function suiteWith(count: number): TestSuite {
     return {
       id: "clean-speech-en",

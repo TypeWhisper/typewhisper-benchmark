@@ -65,7 +65,7 @@ describe("MlxAudioProvider", () => {
 
   it("passes each model the language the way it expects it", () => {
     expect(generateOptions("qwen3-asr-0.6b-8bit", "de")).toEqual({ language: "German" });
-    expect(generateOptions("canary-1b-v2", "de")).toEqual({ language: "de", max_tokens: 512 });
+    expect(generateOptions("canary-1b-v2", "de")).toEqual({ language: "de", max_tokens: 512, chunk_seconds: 20 });
     // Granite's language argument selects translation, so transcription gets none.
     expect(generateOptions("granite-4.0-1b-speech-8bit", "de")).toEqual({});
     expect(generateOptions("granite-speech-5.0-2b", "de").language).toBeUndefined();
