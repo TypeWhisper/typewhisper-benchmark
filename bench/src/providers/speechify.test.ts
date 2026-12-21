@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { createDictationQuery, SpeechifyProvider, SPEECHIFY_MODELS } from "./speechify.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createDictationQuery, dictate, reportedDurationMs, SpeechifyProvider, SPEECHIFY_MODELS } from "./speechify.js";
 
 describe("SpeechifyProvider", () => {
   it("has correct provider metadata", () => {
@@ -39,4 +39,25 @@ describe("SpeechifyProvider", () => {
     expect(provider.unsupportedAudio({ ...clip, durationSeconds: 299 })).toBeUndefined();
     expect(provider.unsupportedAudio({ ...clip, durationSeconds: 300 })).toBeDefined();
   });
+
+  it("opens no dictation once the runner has given up on the clip", async () => {
+    const socket = vi.fn();
+    vi.stubGlobal("WebSocket", socket);
+    await expect(dictate(Buffer.alloc(3_200), createDictationQuery("homer-1.0"), "key", false, AbortSignal.abort())).rejects.toThrow();
+    expect(socket).not.toHaveBeenCalled();
+  });
+
+  it("reports the wait after the stop for the real-time model", () => {
+    const done = { reason: "closed", text: "", transcript: "", closeToDoneMs: 180, durationMs: 9_400 };
+    expect(reportedDurationMs(SPEECHIFY_MODELS["homer-1.0-realtime"], done)).toBe(180);
+    expect(reportedDurationMs(SPEECHIFY_MODELS["homer-1.0"], done)).toBe(9_400);
+  });
+
+  it("stays out of the local speed benchmark", () => {
+    expect(new SpeechifyProvider().speedUnsupported).toBeDefined();
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });

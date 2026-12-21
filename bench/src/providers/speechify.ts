@@ -71,14 +71,17 @@ class ConnectionRefused extends Error {}
 /**
  * Speechify Homer 1 as TypeWhisper's Speechify plugin calls it. Recordings and files open one dictation per clip,
  * send the PCM as fast as the socket takes it in 4 s frames, then `input.close`, and use `dictation.done`. The
- * `-realtime` model paces 100 ms frames like a live dictation and logs the wait after the stop. A `reason` other than
- * `closed` (idle, session limit, shutdown) and any `dictation.error` fail the clip.
+ * `-realtime` model paces 100 ms frames like a live dictation and reports and logs the wait after the stop, as the other
+ * real-time providers do. A `reason` other than `closed` (idle, session limit, shutdown) and any `dictation.error` fail
+ * the clip.
  */
 export class SpeechifyProvider implements STTProvider {
   id = "speechify";
   name = "Speechify";
   type = "cloud" as const;
   models = Object.keys(SPEECHIFY_MODELS);
+  /** Batch answers are stored per clip for the `-transcript` twin, so repeated passes would time a file read. */
+  speedUnsupported = "a cloud service whose answers are stored per clip, so speed passes would time the stored answer";
   private readonly pending = new Map<string, Promise<DictationDone>>();
 
   /** `responseDir` only changes for tests. */
@@ -145,7 +148,7 @@ export class SpeechifyProvider implements STTProvider {
     const billedSeconds = (done.audioDurationMs ?? audio.durationSeconds * 1000) / 1000;
     return {
       text: (entry.verbatim ? done.transcript : done.text).trim(),
-      durationMs: done.durationMs,
+      durationMs: reportedDurationMs(entry, done),
       // What the answer cost, also for a twin that reuses it, so both list Speechify's price.
       cost: (billedSeconds / 3600) * COST_PER_HOUR,
       model,
@@ -177,6 +180,11 @@ export class SpeechifyProvider implements STTProvider {
   }
 }
 
+/** The real-time model reports the wait after the stop; the paced upload before it is the speaker's own time. */
+export function reportedDurationMs(entry: SpeechifyModel, done: DictationDone): number {
+  return entry.realtime ? done.closeToDoneMs : done.durationMs;
+}
+
 /** One dictation: `dictation.started`, the audio, `input.close`, then `dictation.done`. */
 export async function dictate(
   pcm: Buffer,
@@ -185,6 +193,8 @@ export async function dictate(
   realtime: boolean,
   signal?: AbortSignal
 ): Promise<DictationDone> {
+  // An abort during decoding or a retry wait fired before the listener below exists; open no dictation for it.
+  signal?.throwIfAborted();
   const start = performance.now();
   // Node's WebSocket (undici) takes headers, as the plugin sends `Authorization: Bearer …` on the upgrade.
   const ws = new WebSocket(`${DICTATION_URL}?${query}`, {
