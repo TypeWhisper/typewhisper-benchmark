@@ -36,7 +36,7 @@ describe("GroqProvider", () => {
       durationSeconds,
       language: "en",
     });
-    expect((await provider.transcribe(audio(36), "whisper-large-v3")).cost).toBeCloseTo((36 / 3600) * 0.111);
-    expect((await provider.transcribe(audio(3), "whisper-large-v3-turbo")).cost).toBeCloseTo((10 / 3600) * 0.04);
+    expect((await provider.transcribe(audio(36), "whisper-large-v3")).cost).toBeCloseTo((36 / 3600) * 0.111, 8);
+    expect((await provider.transcribe(audio(3), "whisper-large-v3-turbo")).cost).toBeCloseTo((10 / 3600) * 0.04, 8);
   });
 });

@@ -37,8 +37,8 @@ describe("OpenAIProvider", () => {
       durationSeconds: 120,
       language: "en",
     };
-    expect((await provider.transcribe(audio, "gpt-4o-transcribe")).cost).toBeCloseTo(0.012);
-    expect((await provider.transcribe(audio, "gpt-4o-mini-transcribe")).cost).toBeCloseTo(0.006);
-    expect((await provider.transcribe(audio, "whisper-1")).cost).toBeCloseTo(0.012);
+    expect((await provider.transcribe(audio, "gpt-4o-transcribe")).cost).toBeCloseTo(0.012, 8);
+    expect((await provider.transcribe(audio, "gpt-4o-mini-transcribe")).cost).toBeCloseTo(0.006, 8);
+    expect((await provider.transcribe(audio, "whisper-1")).cost).toBeCloseTo(0.012, 8);
   });
 });

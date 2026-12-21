@@ -205,14 +205,10 @@ describe("price", () => {
     expect(betterFirst(price)).toBe("asc");
   });
 
-  it("has a price entry for every cloud model with a result file", () => {
-    const ids = Object.keys(import.meta.glob("../../public/data/results/*.json")).map((path) =>
-      path.replace(/^.*\//, "").replace(/\.json$/, "").replace("_", ":")
-    );
-    expect(ids.length).toBeGreaterThan(100);
-    const cloud = ids.filter((id) => modelMeta(id).deployment === "cloud");
-    expect(cloud.filter((id) => !modelPrice(id))).toEqual([]);
+  // scripts/build-data.test.mjs checks that every cloud result file has a price.
+  it("prices only described cloud models", () => {
     expect(Object.keys(PRICES).filter((id) => !hasMetaEntry(id) || modelMeta(id).deployment !== "cloud")).toEqual([]);
+    expect(modelPrice("fluidaudio:parakeet-ultra")).toBeUndefined();
   });
 });
 

@@ -121,7 +121,9 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
         ? "not trained for this language"
         : row.values[chartColumn.id].missing.length
           ? "ran on fewer suites"
-          : undefined,
+          : chartColumn.metric === "price"
+            ? row.values[chartColumn.id].detail
+            : undefined,
     }));
 
   // Leaders: the most accurate model per language under the current filters.
