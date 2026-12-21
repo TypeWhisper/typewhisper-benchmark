@@ -32,8 +32,14 @@ const MAI_LANGUAGES = new Set([
   "ro", "ru", "sk", "sl", "sv", "sw", "ta", "te", "th", "tr", "uk", "ur", "vi", "yue", "zh",
 ]);
 
-/** Microsoft's price for MAI-Transcribe-2 and -2.5: $0.10 per audio hour. */
-const USD_PER_AUDIO_HOUR = 0.1;
+/**
+ * Price per audio hour, by `enhancedMode.model` (December 2026): MAI-Transcribe-2.5 at Microsoft's promotional
+ * price until December 31, 2026, MAI-Transcribe-2 as its meter in Azure's retail price list (prices.azure.com).
+ */
+const USD_PER_AUDIO_HOUR: Record<string, number> = {
+  "MAI-Transcribe-2.5": 0.1,
+  "MAI-Transcribe-2": 0.54,
+};
 
 const RETRIES = 5;
 /** Clips take about a second; a request without an answer after this long is sent again. */
@@ -271,7 +277,7 @@ export class MicrosoftAIProvider implements STTProvider {
         if (audio.language === "auto" && locale) {
           this.detectedLocales.set(locale, (this.detectedLocales.get(locale) ?? 0) + 1);
         }
-        const cost = (audio.durationSeconds / 3600) * USD_PER_AUDIO_HOUR;
+        const cost = (audio.durationSeconds / 3600) * USD_PER_AUDIO_HOUR[mai.api];
         return { text, durationMs, cost, model };
       } catch (error) {
         if (!(error instanceof RetryableError) || attempt >= RETRIES || signal?.aborted) throw error;

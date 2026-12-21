@@ -45,7 +45,7 @@ describe("finalizeCell", () => {
   it("omits empty counters and keeps the counts behind each mean", () => {
     const cell = finalizeCell({
       n: 4, ok: 2, err: 1, skip: 1,
-      wer: 0.3, cer: 0.1, ms: 100, rtf: 0.02, audioMs: 6000, cost: 0,
+      wer: 0.3, cer: 0.1, ms: 100, rtf: 0.02, audioMs: 6000,
       p: 0, pn: 0, f: 1.5, fn: 2, dg: 1, dn: 2,
     });
     expect(cell).toEqual({

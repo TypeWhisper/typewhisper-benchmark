@@ -50,12 +50,18 @@ As in the PR tables (#10, #11):
   such as a phone number's groups may be written without their spaces. PR #11 matched substrings, so a few
   values here are lower than in its table.
 - **ms/clip, RTF**: mean over all ok clips of the model. Each runtime measures speed its own way.
+- **$/audio h**: list price per hour of audio of a cloud API, from `src/data/prices.ts`. The costs the runner
+  records per clip are not used.
 
 ## Model facts
 
 `src/data/model-meta.ts` holds the hand-maintained facts: name, maker, size, precision, license, languages,
 runtime and TypeWhisper status (`engine` with its plugin, `candidate`, `probe`, `reference`). A model without an
 entry still appears, with a name derived from its id. Add an entry when a model lands.
+
+`src/data/prices.ts` holds the list price of every cloud model with its source, the month it was read and how
+the provider bills (session time, minimum length, promotions). A cloud result file without a price fails the
+tests; when a provider publishes no price, add the entry with `usdPerHour: null` and a note.
 
 ## Links
 

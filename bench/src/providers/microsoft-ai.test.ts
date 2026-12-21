@@ -160,6 +160,12 @@ describe("Microsoft AI transcribe", () => {
     expect(body).toContain("fLaC");
   });
 
+  it("records MAI-Transcribe-2 at its own price", async () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ combinedPhrases: [{ text: "Hello." }], phrases: [] })));
+    const provider = new MicrosoftAIProvider(ENV);
+    expect((await provider.transcribe(audio, "mai-transcribe-2")).cost).toBeCloseTo((36 / 3600) * 0.54);
+  });
+
   it("stops sending once the call volume quota is used up", async () => {
     let calls = 0;
     vi.stubGlobal("fetch", async () => {

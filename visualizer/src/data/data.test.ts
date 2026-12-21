@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_STATE, type AppState } from "../lib/url-state";
 import { canonicalize, resolveModelId } from "./links";
-import { betterFirst, buildColumns, columnValue, pool, resolveColumn, scopedSuites, type Scope } from "./metrics";
-import { modelMeta, prettifyModel } from "./model-meta";
+import { formatMetric } from "../lib/format";
+import { betterFirst, buildColumns, columnValue, pool, priceColumn, resolveColumn, scopedSuites, type Scope } from "./metrics";
+import { hasMetaEntry, modelMeta, prettifyModel } from "./model-meta";
+import { modelPrice, PRICES, USD_PER_EUR } from "./prices";
 import type { Summary, SuiteInfo } from "./types";
 
 const suite = (patch: Partial<SuiteInfo>): SuiteInfo => ({
@@ -45,7 +47,7 @@ const summary: Summary = {
       "number-formatting-de": { n: 10, ok: 0, skip: 10 },
     },
     "acme:parakeet-tdt-0.6b": {
-      "clean-speech-en": { n: 30, ok: 30, wer: 0.2, cer: 0.1, ms: 900, sec: 4, usd: 0.24 },
+      "clean-speech-en": { n: 30, ok: 30, wer: 0.2, cer: 0.1, ms: 900, sec: 4 },
     },
   },
 };
@@ -122,11 +124,6 @@ describe("pooling", () => {
     expect(pool(cells, ["punctuation-formatting-en"], "punct")).toEqual({ v: 0.5, n: 20 });
   });
 
-  it("computes the price per audio hour from recorded costs", () => {
-    // $0.24 for 30 clips of 4 s = 120 s -> $7.20 per hour.
-    expect(pool(summary.cells["acme:parakeet-tdt-0.6b"], ["clean-speech-en"], "price").v).toBeCloseTo(7.2);
-  });
-
   it("marks skipped languages and partial coverage", () => {
     const [werEn, werDe] = buildColumns(summary, state({}));
     const de = columnValue(summary, "fluidaudio:parakeet-ultra", werDe);
@@ -171,6 +168,51 @@ describe("speed", () => {
     expect(columnValue(withLaptop, "fluidaudio:parakeet-ultra", speed()).v).toBe(173.6);
     expect(columnValue(withLaptop, "acme:parakeet-tdt-0.6b", laptop).v).toBeNull();
     expect(betterFirst(laptop)).toBe("desc");
+  });
+});
+
+describe("price", () => {
+  const price = priceColumn();
+  const value = (id: string, type?: string) => columnValue(summary, id, price, modelMeta(id, type ?? summary.models[id]?.type));
+
+  it("reads the list price per audio hour, not the costs the runner recorded", () => {
+    expect(value("assemblyai:universal-3-5-pro")).toMatchObject({ v: 0.21, n: 0, missing: [] });
+    expect(value("assemblyai:universal-3-5-pro-realtime").detail).toBe(
+      "Billed for the time the streaming session is open, not only for the audio · price list of Nov 2026"
+    );
+    expect(value("openrouter:fish-audio-transcribe-2-pro-free").v).toBe(0);
+    expect(formatMetric("price", 0)).toBe("free");
+    expect(pool(summary.cells["acme:parakeet-tdt-0.6b"], ["clean-speech-en"], "price").v).toBeNull();
+  });
+
+  it("converts euro prices and keeps the euro price for the hover text", () => {
+    const rumble = value("reson8:rumble-2");
+    expect(rumble.v).toBeCloseTo(0.16 * USD_PER_EUR);
+    expect(rumble.detail).toMatch(/^€0\.16 per audio hour excl\. VAT/);
+  });
+
+  it("labels local models and explains a cloud model without a list price", () => {
+    expect(value("fluidaudio:parakeet-ultra")).toMatchObject({ v: null, placeholder: "local" });
+    const cohere = value("cohere:cohere-transcribe-03-2026");
+    expect(cohere.v).toBeNull();
+    expect(cohere.placeholder).toBeUndefined();
+    expect(cohere.detail).toContain("OpenRouter does not offer this model");
+    const unlisted = value("unlisted:cloud-model", "cloud");
+    expect([unlisted.v, unlisted.placeholder, unlisted.detail]).toEqual([null, undefined, undefined]);
+  });
+
+  it("ranks the cheapest first", () => {
+    expect(betterFirst(price)).toBe("asc");
+  });
+
+  it("has a price entry for every cloud model with a result file", () => {
+    const ids = Object.keys(import.meta.glob("../../public/data/results/*.json")).map((path) =>
+      path.replace(/^.*\//, "").replace(/\.json$/, "").replace("_", ":")
+    );
+    expect(ids.length).toBeGreaterThan(100);
+    const cloud = ids.filter((id) => modelMeta(id).deployment === "cloud");
+    expect(cloud.filter((id) => !modelPrice(id))).toEqual([]);
+    expect(Object.keys(PRICES).filter((id) => !hasMetaEntry(id) || modelMeta(id).deployment !== "cloud")).toEqual([]);
   });
 });
 

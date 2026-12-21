@@ -2,6 +2,13 @@ import OpenAI from "openai";
 import { createReadStream } from "fs";
 import type { STTProvider, AudioInput, TranscriptionResult } from "../types.js";
 
+/** OpenAI's estimated cost per audio minute (developers.openai.com/api/docs/pricing, December 2026). */
+const COST_PER_MINUTE: Record<string, number> = {
+  "whisper-1": 0.006,
+  "gpt-4o-transcribe": 0.006,
+  "gpt-4o-mini-transcribe": 0.003,
+};
+
 export class OpenAIProvider implements STTProvider {
   id = "openai";
   name = "OpenAI";
@@ -40,9 +47,8 @@ export class OpenAIProvider implements STTProvider {
 
     const durationMs = Math.round(performance.now() - start);
 
-    // Cost estimation based on OpenAI pricing
-    const costPerMinute = model === "whisper-1" ? 0.006 : 0.01;
-    const cost = (audio.durationSeconds / 60) * costPerMinute;
+    const costPerMinute = COST_PER_MINUTE[model];
+    const cost = costPerMinute === undefined ? undefined : (audio.durationSeconds / 60) * costPerMinute;
 
     return {
       text: response.text,
