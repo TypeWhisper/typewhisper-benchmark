@@ -74,10 +74,13 @@ export const PROVIDERS: Record<string, ProviderInfo> = {
   reson8: { name: "Reson8", runtime: "Reson8 API", deployment: "cloud" },
   "sherpa-onnx": { name: "sherpa-onnx", runtime: "sherpa-onnx (ONNX, CPU)", deployment: "local" },
   soniox: { name: "Soniox", runtime: "Soniox API (US region)", deployment: "cloud" },
+  speechify: { name: "Speechify", runtime: "Speechify dictation API", deployment: "cloud" },
   "whissle-arc": { name: "Whissle Arc", runtime: "arc_audio 1.2.0 (PyTorch, CPU)", deployment: "local" },
   "whisper-cpp": { name: "whisper.cpp", runtime: "whisper.cpp (whisper-cli)", deployment: "local" },
   zoom: { name: "Zoom", runtime: "Zoom Scribe API (Fast mode)", deployment: "cloud" },
 };
+
+const SPEECHIFY_PR = 0;
 
 const hf = (repo: string) => ({ label: "Hugging Face", href: `https://huggingface.co/${repo}` });
 
@@ -285,6 +288,20 @@ const soniox = (m: Pick<Entry, "name" | "short" | "tw">): Entry => ({
   trainedFor: EN_DE_RU,
   links: [{ label: "Models", href: "https://docs.soniox.com/stt/models" }],
   pr: 17,
+  ...m,
+});
+
+/** Speechify's Homer 1 dictation model over its WebSocket, the only way it takes audio. English only. */
+const speechify = (m: Pick<Entry, "name" | "short" | "tw">): Entry => ({
+  org: "Speechify",
+  family: "Homer",
+  license: "Proprietary API",
+  runtime: "Speechify dictation API",
+  deployment: "cloud",
+  languages: "English only",
+  trainedFor: EN,
+  links: [{ label: "Dictation API", href: "https://docs.speechify.ai/build/guides/dictation" }],
+  pr: SPEECHIFY_PR,
   ...m,
 });
 
@@ -1831,6 +1848,22 @@ const ENTRIES: Record<string, Entry> = {
       status: "engine",
       plugin: "Soniox",
       note: "The Soniox plugin's file transcription fallback. Soniox retires v5 on 2026-12-15 and then routes it to v6.",
+    },
+  }),
+  "speechify:homer-1.0": speechify({
+    name: "Homer 1 (formatted text)",
+    short: "Speechify Homer 1",
+    tw: {
+      status: "candidate",
+      note: "Finished audio as TypeWhisper's Speechify plugin sends it: 16 kHz PCM in 4 s frames as fast as the socket takes them, formatting_style formal, input.close, then the text of dictation.done. Homer removes filler words and false starts and formats numbers and lists. $0.45 per audio hour on the Free and Starter plans.",
+    },
+  }),
+  "speechify:homer-1.0-transcript": speechify({
+    name: "Homer 1 (verbatim transcript)",
+    short: "Speechify Homer 1 verbatim",
+    tw: {
+      status: "candidate",
+      note: "The same answers as Homer 1, scored on the verbatim transcript of dictation.done instead of the formatted text, as the plugin's Word for word style uses it.",
     },
   }),
   "whissle-arc:mini": {

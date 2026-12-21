@@ -26,6 +26,7 @@ import { CohereProvider } from "./cohere.js";
 import { FishAudioProvider } from "./fish-audio.js";
 import { OpenRouterProvider } from "./openrouter.js";
 import { MicrosoftAIProvider } from "./microsoft-ai.js";
+import { SpeechifyProvider } from "./speechify.js";
 
 const ALL_PROVIDERS: STTProvider[] = [
   new OpenAIProvider(),
@@ -40,6 +41,7 @@ const ALL_PROVIDERS: STTProvider[] = [
   new FishAudioProvider(),
   new OpenRouterProvider(),
   new MicrosoftAIProvider(),
+  new SpeechifyProvider(),
   new WhisperCppProvider(),
   new AppleSpeechProvider(),
   new SherpaOnnxProvider(),
