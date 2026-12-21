@@ -80,7 +80,7 @@ export const PROVIDERS: Record<string, ProviderInfo> = {
   zoom: { name: "Zoom", runtime: "Zoom Scribe API (Fast mode)", deployment: "cloud" },
 };
 
-const SPEECHIFY_PR = 0;
+const SPEECHIFY_PR = 54;
 
 const hf = (repo: string) => ({ label: "Hugging Face", href: `https://huggingface.co/${repo}` });
 
