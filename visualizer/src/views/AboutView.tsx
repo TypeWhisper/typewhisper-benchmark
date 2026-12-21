@@ -4,6 +4,7 @@ import { DEFAULT_STATE, withView, type AppState } from "../lib/url-state";
 import type { Summary } from "../data/types";
 import { PageHead } from "../components/ui";
 import { hasKey } from "../data/links";
+import { USD_PER_EUR } from "../data/prices";
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -146,6 +147,19 @@ export function AboutView({ summary }: { summary: Summary }) {
             the runtime until the text comes back, the same for every runtime. Hover a value for the median time of a
             short, medium and long clip, which is what a dictation waits for. Cloud APIs are not measured, and neither
             are whisper.cpp and Apple Speech, which this harness starts anew for every clip.
+          </p>
+        </Block>
+        <Block title="Price">
+          <p>
+            <strong>$/audio h</strong> is the list price of a cloud API per hour of audio, pay as you go, from the
+            provider's price page; the model page links it. Prices in euros are converted at ${USD_PER_EUR} per euro. Where a
+            provider bills differently, hover the price: realtime APIs that bill the time a session is open, Groq's 10 s
+            minimum per request, promotional prices and the plan a price belongs to. Local models run on your device and
+            have no price per hour.
+          </p>
+          <p>
+            Prices change more often than scores. Each one carries the month it was read, so check the price page before
+            you budget with it.
           </p>
         </Block>
         <Block title="Runs and transcripts">

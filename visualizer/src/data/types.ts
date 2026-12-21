@@ -41,8 +41,6 @@ export interface Cell {
   rtf?: number;
   /** Mean audio seconds per ok clip. */
   sec?: number;
-  /** Total API cost of the ok clips, USD. */
-  usd?: number;
   p?: number;
   pn?: number;
   f?: number;

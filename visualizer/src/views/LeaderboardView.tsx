@@ -14,6 +14,7 @@ import {
   languageName,
   matchesModelFilters,
   METRICS,
+  priceColumn,
   resolveColumn,
   sortRows,
   type Column,
@@ -44,7 +45,12 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
   const { lang, tier, cat, origin, acc, deploy, tw, q } = state;
   const metricSelectId = useId();
 
-  const columns = useMemo(() => buildColumns(summary, { lang, tier, cat, origin, acc }), [summary, lang, tier, cat, origin, acc]);
+  // Prices are for cloud APIs only, so the column goes when the table shows local models alone.
+  const columns = useMemo(
+    () => [...buildColumns(summary, { lang, tier, cat, origin, acc }), ...(deploy === "local" ? [] : [priceColumn()])],
+    [summary, lang, tier, cat, origin, acc, deploy]
+  );
+  const hasPrice = columns.some((column) => column.metric === "price");
   const rows = useMemo(() => {
     const ids = allModelIds(summary).filter((id) => matchesModelFilters(summary, id, { deploy, tw, q }));
     return buildRows(summary, ids, columns);
@@ -115,7 +121,9 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
         ? "not trained for this language"
         : row.values[chartColumn.id].missing.length
           ? "ran on fewer suites"
-          : undefined,
+          : chartColumn.metric === "price"
+            ? row.values[chartColumn.id].detail
+            : undefined,
     }));
 
   // Leaders: the most accurate model per language under the current filters.
@@ -140,7 +148,8 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
         lede={
           <>
             {modelCount} models on the same {formatCount(clipCount)} clips in {listJoin(languages.map(languageName))}: word
-            errors, punctuation, numbers and speed. Open any model or suite to read the transcripts behind the scores.
+            errors, punctuation, numbers, speed and the price of the cloud APIs. Open any model or suite to read the
+            transcripts behind the scores.
           </>
         }
         meta={
@@ -314,6 +323,12 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
             <div className="note mt-4 flex flex-col gap-1">
               <p>* Ran on fewer of the suites in scope than other models, so the value is not directly comparable.</p>
               <p>Grey values: the model is not trained for that language. – : skipped (language not supported) or not run.</p>
+              {hasPrice && (
+                <p>
+                  $/audio h: list price per hour of audio of the cloud APIs, from their price pages; hover a price for the
+                  billing details. Local models run on your device and have no price per hour.
+                </p>
+              )}
             </div>
           </Section>
         </>

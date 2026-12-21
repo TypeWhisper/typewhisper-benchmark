@@ -13,8 +13,15 @@ export function formatUnit(unit: Unit, value: number | null | undefined): string
     case "x":
       return `${value.toFixed(value < 10 ? 1 : 0)}×`;
     case "usd":
+      if (value === 0) return "free";
       return `$${value < 1 ? value.toFixed(3) : value.toFixed(2)}`;
   }
+}
+
+/** A dollar amount for prose: three significant digits, at least cents ("$0.21", "$0.111", "$0.0288"). */
+export function formatUsd(value: number): string {
+  const short = String(Number(value.toPrecision(3)));
+  return `$${(short.split(".")[1]?.length ?? 0) >= 2 ? short : value.toFixed(2)}`;
 }
 
 export function formatMetric(metric: MetricKey, value: number | null | undefined): string {

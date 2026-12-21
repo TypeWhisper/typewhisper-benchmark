@@ -10,9 +10,11 @@
  * - Speed: speed factor from the separate speed run of local models on the reference Mac mini, and on a
  *   MacBook Pro (M1 Pro) as an older laptop
  *   (audio seconds per second of processing, one model and one clip at a time).
+ * - $/audio h: list price per hour of audio of the cloud APIs, from prices.ts.
  */
 import type { AppState, Dir, Lang, Origin, Tier } from "../lib/url-state";
 import { modelMeta, type ModelMeta } from "./model-meta";
+import { modelPrice, type ModelPrice } from "./prices";
 import type { Cell, ModelRun, SuiteInfo, Summary } from "./types";
 
 export type MetricKey = "wer" | "cer" | "punct" | "fmt" | "digits" | "terms" | "ms" | "rtf" | "speed" | "price";
@@ -207,7 +209,8 @@ export const SPEED_REFERENCE_LABEL = "Mac mini (M5 Pro, 48 GB)";
 const speedHelp = (machine: string) =>
   `Speed factor: seconds of audio transcribed per second, on a fixed set of 30 English clips (3-20 s), measured on a ${machine} one model and one clip at a time. Local models only. Higher is better.`;
 const SPEED_HELP = speedHelp(SPEED_REFERENCE_LABEL);
-const PRICE_HELP = "API cost per hour of audio, from the costs the runner recorded. Local models cost nothing to run.";
+const PRICE_HELP =
+  "List price per hour of audio for the cloud APIs, from the providers' price pages. Hover a value for the price as stated and how it is billed. Local models run on your device and have no price per hour. Lower is better.";
 
 export function msColumn(): Column {
   return { id: "ms", metric: "ms", lang: null, label: "ms/clip", suites: [], kind: "all", help: MS_HELP };
@@ -330,6 +333,8 @@ export interface Value {
   outside: boolean;
   /** Extra hover text, e.g. the clip-length times behind a speed factor. */
   detail?: string;
+  /** Shown instead of a dash when there is no value, e.g. "local" in the price column. */
+  placeholder?: string;
 }
 
 const VALUE_KEYS: Record<Exclude<MetricKey, "price" | "speed">, [keyof Cell, keyof Cell]> = {
@@ -343,20 +348,9 @@ const VALUE_KEYS: Record<Exclude<MetricKey, "price" | "speed">, [keyof Cell, key
   terms: ["tr", "tn"],
 };
 
-/** Pools a metric over suites, weighting each suite mean by its own count. */
+/** Pools a metric over suites, weighting each suite mean by its own count. Speed and price are not per suite. */
 export function pool(cells: Record<string, Cell> | undefined, suites: string[], metric: MetricKey): { v: number | null; n: number } {
-  if (!cells || metric === "speed") return { v: null, n: 0 };
-  if (metric === "price") {
-    let usd = 0;
-    let seconds = 0;
-    for (const suite of suites) {
-      const cell = cells[suite];
-      if (!cell?.ok) continue;
-      usd += cell.usd ?? 0;
-      seconds += (cell.sec ?? 0) * cell.ok;
-    }
-    return usd > 0 && seconds > 0 ? { v: (usd / seconds) * 3600, n: 0 } : { v: null, n: 0 };
-  }
+  if (!cells || metric === "speed" || metric === "price") return { v: null, n: 0 };
   const [valueKey, countKey] = VALUE_KEYS[metric];
   let sum = 0;
   let n = 0;
@@ -386,8 +380,22 @@ function speedValue(summary: Summary, modelId: string, machine?: string): Value 
   return value;
 }
 
+/** The price as stated, how it is billed and when it was read, for hover text. */
+export function priceDetail(price: ModelPrice): string {
+  return [price.stated, price.note?.replace(/\.$/, ""), `price list of ${price.asOf}`].filter(Boolean).join(" · ");
+}
+
+function priceValue(modelId: string, meta: ModelMeta): Value {
+  const price = modelPrice(modelId);
+  const value: Value = { v: price?.usdPerHour ?? null, n: 0, missing: [], skipped: false, outside: false };
+  if (meta.deployment === "local") value.placeholder = "local";
+  if (price) value.detail = priceDetail(price);
+  return value;
+}
+
 export function columnValue(summary: Summary, modelId: string, column: Column, meta = modelMeta(modelId)): Value {
   if (column.kind === "speed") return speedValue(summary, modelId, column.machine);
+  if (column.metric === "price") return priceValue(modelId, meta);
   const cells = summary.cells[modelId] ?? {};
   const suites = column.kind === "all" ? Object.keys(cells) : column.suites;
   const missing: string[] = [];

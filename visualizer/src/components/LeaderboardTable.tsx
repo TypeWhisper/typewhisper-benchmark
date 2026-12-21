@@ -11,7 +11,7 @@ export function ValueText({ summary, column, value, best }: { summary: Summary; 
   if (value.v == null) {
     return (
       <span className="text-muted" title={valueTitle(summary, column, value)}>
-        –
+        {value.placeholder ?? "–"}
       </span>
     );
   }

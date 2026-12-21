@@ -142,7 +142,7 @@ const round = (value, digits) => {
 function emptyAccumulator() {
   return {
     n: 0, ok: 0, err: 0, skip: 0,
-    wer: 0, cer: 0, ms: 0, rtf: 0, audioMs: 0, cost: 0,
+    wer: 0, cer: 0, ms: 0, rtf: 0, audioMs: 0,
     p: 0, pn: 0, f: 0, fn: 0, dg: 0, dn: 0, tr: 0, tn: 0,
   };
 }
@@ -164,7 +164,6 @@ export function accumulate(acc, row, reference) {
   acc.ms += row.durationMs ?? 0;
   acc.rtf += row.realtimeFactor ?? 0;
   acc.audioMs += row.audioDurationMs ?? 0;
-  acc.cost += row.costUsd ?? 0;
   if (row.punctuationScore != null) {
     acc.p += row.punctuationScore;
     acc.pn += 1;
@@ -198,7 +197,6 @@ export function finalizeCell(acc) {
     cell.ms = round(acc.ms / acc.ok, 1);
     cell.rtf = round(acc.rtf / acc.ok, 6);
     cell.sec = round(acc.audioMs / acc.ok / 1000, 2);
-    if (acc.cost > 0) cell.usd = round(acc.cost, 6);
   }
   if (acc.pn > 0) Object.assign(cell, { p: round(acc.p / acc.pn, 5), pn: acc.pn });
   if (acc.fn > 0) Object.assign(cell, { f: round(acc.f / acc.fn, 5), fn: acc.fn });

@@ -1,8 +1,30 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { closeSync, mkdtempSync, mkdirSync, openSync, readSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { PRICES } from "../src/data/prices.ts";
 import { SPEED_MACHINES, SPEED_REFERENCE, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus } from "./build-data.mjs";
+
+describe("prices", () => {
+  it("has a list price entry for every result file the runner recorded as cloud", () => {
+    const dir = fileURLToPath(new URL("../public/data/results/", import.meta.url));
+    const types = {};
+    for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
+      // The runner writes `ranking` first, so its provider type is in the first bytes; the files total ~500 MB.
+      const head = Buffer.alloc(1024);
+      const fd = openSync(join(dir, file), "r");
+      readSync(fd, head, 0, head.length, 0);
+      closeSync(fd);
+      types[file.replace(/\.json$/, "").replace("_", ":")] = head.toString("utf8").match(/"providerType":\s*"([a-z]+)"/)?.[1];
+    }
+    expect(Object.keys(types).length).toBeGreaterThan(100);
+    expect(Object.keys(types).filter((id) => !types[id])).toEqual([]);
+    const cloud = Object.keys(types).filter((id) => types[id] === "cloud");
+    expect(cloud.length).toBeGreaterThan(40);
+    expect(cloud.filter((id) => !(id in PRICES))).toEqual([]);
+  });
+});
 
 describe("Digits metric", () => {
   it("takes whitespace tokens with a digit, without trailing punctuation", () => {
@@ -45,7 +67,7 @@ describe("finalizeCell", () => {
   it("omits empty counters and keeps the counts behind each mean", () => {
     const cell = finalizeCell({
       n: 4, ok: 2, err: 1, skip: 1,
-      wer: 0.3, cer: 0.1, ms: 100, rtf: 0.02, audioMs: 6000, cost: 0,
+      wer: 0.3, cer: 0.1, ms: 100, rtf: 0.02, audioMs: 6000,
       p: 0, pn: 0, f: 1.5, fn: 2, dg: 1, dn: 2,
     });
     expect(cell).toEqual({

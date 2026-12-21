@@ -5,6 +5,10 @@ import type { Summary } from "../data/types";
 /** Hover text of a table value: the number, its clip count and why it may not compare. */
 export function valueTitle(summary: Summary, column: Column, value: Value): string {
   if (value.v == null) {
+    if (column.metric === "price") {
+      if (value.placeholder === "local") return "Runs on your device: no price per hour";
+      return value.detail ?? "No list price recorded for this model";
+    }
     if (column.kind === "speed") {
       return column.machine
         ? `No speed run on the ${speedMachineLabel(column)}: local models only, and only those measured there so far`
