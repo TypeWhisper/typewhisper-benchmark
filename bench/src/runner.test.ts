@@ -3,8 +3,8 @@ import { tmpdir } from "os";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
 import { afterEach, describe, expect, it } from "vitest";
-import { clipTimeoutMs, runBenchmark, type RunnerEvent } from "./runner.js";
-import type { BenchmarkConfig, STTProvider, TestSuite } from "./types.js";
+import { clipTimeoutMs, runBenchmark, summaryJson, type RunnerEvent } from "./runner.js";
+import type { BenchmarkConfig, BenchmarkSummary, STTProvider, TestSuite } from "./types.js";
 
 const tempDirs: string[] = [];
 
@@ -30,6 +30,27 @@ describe("clipTimeoutMs", () => {
 
   it("allows twice the audio length for a long recording", () => {
     expect(clipTimeoutMs(120, 233.9)).toBe(468_000);
+  });
+});
+
+describe("summaryJson", () => {
+  it("writes the same text as JSON.stringify, in one piece per suite", () => {
+    const summary = {
+      rankings: [{ providerId: "mock", model: "baseline" }],
+      metadata: { version: "t", suites: ["hard-de", "hard-en"] },
+      resultsBySuite: {
+        "hard-de": [{ testId: "a", transcription: 'Zeile eins\nZeile "zwei"', testTags: [] }],
+        "hard-en": [{ testId: "b", transcription: "$& stays" }, { testId: "c", transcription: "" }],
+      },
+    } as unknown as BenchmarkSummary;
+    const pieces = [...summaryJson(summary)];
+    expect(pieces).toHaveLength(4);
+    expect(pieces.join("")).toBe(JSON.stringify(summary, null, 2) + "\n");
+  });
+
+  it("stays valid JSON without results", () => {
+    const summary = { rankings: [], resultsBySuite: {} } as unknown as BenchmarkSummary;
+    expect(JSON.parse([...summaryJson(summary)].join(""))).toEqual(summary);
   });
 });
 

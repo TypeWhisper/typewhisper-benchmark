@@ -628,5 +628,21 @@ export async function mergeResultFiles(projectRoot?: string): Promise<void> {
     version: new Date().toISOString().slice(0, 10),
   });
 
-  await writeFile(outFile, JSON.stringify(merged, null, 2) + "\n", "utf-8");
+  await writeFile(outFile, summaryJson(merged), "utf-8");
+}
+
+/**
+ * The text of `JSON.stringify(summary, null, 2)` plus a newline, in one piece per suite. The merged
+ * results of all models are longer than the longest string Node can hold (512 MB).
+ */
+export function* summaryJson(summary: BenchmarkSummary): Generator<string> {
+  const { resultsBySuite, ...rest } = summary;
+  yield JSON.stringify(rest, null, 2).slice(0, -"\n}".length) + ',\n  "resultsBySuite": {';
+  let separator = "\n";
+  for (const [suiteId, results] of Object.entries(resultsBySuite)) {
+    const json = JSON.stringify(results, null, 2).replaceAll("\n", "\n    ");
+    yield `${separator}    ${JSON.stringify(suiteId)}: ${json}`;
+    separator = ",\n";
+  }
+  yield "\n  }\n}\n";
 }
