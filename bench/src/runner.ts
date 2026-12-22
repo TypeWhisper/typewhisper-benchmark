@@ -1,4 +1,4 @@
-import { mkdir, writeFile, readFile } from "fs/promises";
+import { mkdir, writeFile, readFile, rename, rm } from "fs/promises";
 import { existsSync } from "fs";
 import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
@@ -628,5 +628,28 @@ export async function mergeResultFiles(projectRoot?: string): Promise<void> {
     version: new Date().toISOString().slice(0, 10),
   });
 
-  await writeFile(outFile, JSON.stringify(merged, null, 2) + "\n", "utf-8");
+  // A write that fails halfway keeps the previous file.
+  const partFile = `${outFile}.${process.pid}.part`;
+  try {
+    await writeFile(partFile, summaryJson(merged), "utf-8");
+    await rename(partFile, outFile);
+  } finally {
+    await rm(partFile, { force: true });
+  }
+}
+
+/**
+ * The text of `JSON.stringify(summary, null, 2)` plus a newline, in one piece per suite. The merged
+ * results of all models are longer than the longest string Node can hold (512 MB).
+ */
+export function* summaryJson(summary: BenchmarkSummary): Generator<string> {
+  const { resultsBySuite, ...rest } = summary;
+  yield JSON.stringify(rest, null, 2).slice(0, -"\n}".length) + ',\n  "resultsBySuite": {';
+  let separator = "\n";
+  for (const [suiteId, results] of Object.entries(resultsBySuite)) {
+    const json = JSON.stringify(results, null, 2).replaceAll("\n", "\n    ");
+    yield `${separator}    ${JSON.stringify(suiteId)}: ${json}`;
+    separator = ",\n";
+  }
+  yield separator === "\n" ? "}\n}\n" : "\n  }\n}\n";
 }
