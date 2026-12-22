@@ -1709,6 +1709,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "Zipformer transducer in its full-context int8 ONNX export, beam search of 4 as the model card runs it; the streaming export is not measured. The weights are gated, and commercial use needs a free registration and a \"Powered by VoxNexus\" notice.",
     },
     links: [hf("voxnexusai/VoxNexus-ASR-en-24M-v1")],
+    pr: 56,
   },
   "sherpa-onnx:kroko-community-64": krokoCommunity(64),
   "sherpa-onnx:kroko-community-128": krokoCommunity(128),
