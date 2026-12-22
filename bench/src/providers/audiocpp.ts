@@ -18,20 +18,34 @@ export const SERVER_RELATIVE_PATH = "runtime/audiocpp_server";
 const SAMPLE_RATE = 16_000;
 // The plugin sends 4096 samples (256 ms) per HTTP chunk, then 300 ms of silence.
 const CHUNK_SAMPLES = 4096;
-const TAIL_SILENCE_SAMPLES = (SAMPLE_RATE * 3) / 10;
+const PLUGIN_TAIL_SILENCE_MS = 300;
 
 interface AudioCppModel {
   file: string;
   languages: string[];
+  /** Silence after the clip, when the model needs more than the plugin's 300 ms */
+  tailSilenceMs?: number;
 }
 
-// The GGUF files TypeWhisper's Confucius4-R2T2 plugin downloads; Q8_0 is its recommendation.
+// Both checkpoints name all suite languages among their 30.
+const R2T2_LANGUAGES = ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"];
+
 export const AUDIOCPP_MODELS: Record<string, AudioCppModel> = {
-  "confucius4-r2t2-q8_0": {
-    file: "r2t2-q8_0.gguf",
-    languages: ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"],
-  },
+  // The GGUF file TypeWhisper's Confucius4-R2T2 plugin downloads; Q8_0 is its recommendation.
+  "confucius4-r2t2-q8_0": { file: "r2t2-q8_0.gguf", languages: R2T2_LANGUAGES },
+  // Candidate: the smaller checkpoint, a fine-tune of Qwen3-ASR 0.6B (released 2026-12-14).
+  // download-audiocpp-models.sh converts it with the pinned runtime's own converter into the same
+  // tensor types as the plugin's file, and it runs with the plugin's server settings. After only 300 ms
+  // of silence it still waits for more audio and leaves out the last word of most clips (37 of 64 in a
+  // check); from 600 ms on it finishes them, and more silence changes nothing.
+  "confucius4-r2t2-0.6b-q8_0": { file: "r2t2-0.6b-q8_0.gguf", languages: R2T2_LANGUAGES, tailSilenceMs: 600 },
 };
+
+/** The silence sent after a clip, as 16 kHz PCM16LE. */
+export function tailSilence(model: string): Buffer {
+  const ms = AUDIOCPP_MODELS[model]?.tailSilenceMs ?? PLUGIN_TAIL_SILENCE_MS;
+  return Buffer.alloc(((SAMPLE_RATE * ms) / 1000) * 2);
+}
 
 // R2T2Protocol.languageNames for the suite languages; auto-detect sends none.
 const LANGUAGE_NAMES: Record<string, string> = {
@@ -128,9 +142,9 @@ interface RunningServer {
 /**
  * Confucius4-R2T2 through audio.cpp's `audiocpp_server`, set up and called the way TypeWhisper's
  * Confucius4-R2T2 plugin does in batch transcription: the plugin's server config, the clip streamed
- * as chunked PCM16 with 300 ms of trailing silence, and the language name. Timing is the streamed
- * request over loopback and excludes starting the server, loading the model, one warm-up request
- * and decoding the audio file.
+ * as chunked PCM16 with trailing silence (300 ms unless the model needs more), and the language
+ * name. Timing is the streamed request over loopback and excludes starting the server, loading the
+ * model, one warm-up request and decoding the audio file.
  */
 export class AudioCppProvider implements STTProvider {
   id = "audiocpp";
@@ -159,7 +173,7 @@ export class AudioCppProvider implements STTProvider {
     server.process?.ref();
     try {
       const start = performance.now();
-      const text = await this.stream(server, pcm, audio.language, 110_000);
+      const text = await this.stream(server, model, pcm, audio.language, 110_000);
       return { text: text.trim(), durationMs: Math.round(performance.now() - start), cost: 0, model };
     } finally {
       unref(server.process);
@@ -216,7 +230,7 @@ export class AudioCppProvider implements STTProvider {
         await new Promise((r) => setTimeout(r, 200));
       }
       // The server loads the model lazily and compiles Metal kernels on the first request.
-      await this.stream(server, await pcm16(WARMUP_CLIP), "en", 300_000);
+      await this.stream(server, model, await pcm16(WARMUP_CLIP), "en", 300_000);
       unref(child);
     })();
     this.servers.set(model, server);
@@ -228,7 +242,7 @@ export class AudioCppProvider implements STTProvider {
   }
 
   /** Streams PCM16 to the live route like R2T2LiveConnection and returns the final transcript. */
-  private stream(server: RunningServer, pcm: Buffer, language: string, timeoutMs: number): Promise<string> {
+  private stream(server: RunningServer, model: string, pcm: Buffer, language: string, timeoutMs: number): Promise<string> {
     return new Promise((resolveText, reject) => {
       const req = httpRequest(
         {
@@ -267,7 +281,7 @@ export class AudioCppProvider implements STTProvider {
       for (let offset = 0; offset < pcm.length; offset += CHUNK_SAMPLES * 2) {
         req.write(pcm.subarray(offset, Math.min(offset + CHUNK_SAMPLES * 2, pcm.length)));
       }
-      req.write(Buffer.alloc(TAIL_SILENCE_SAMPLES * 2));
+      req.write(tailSilence(model));
       req.end();
     });
   }
