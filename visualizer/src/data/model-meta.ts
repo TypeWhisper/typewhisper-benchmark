@@ -401,6 +401,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "The smaller checkpoint of the Confucius4-R2T2 plugin's model, converted with audio.cpp's own converter and streamed to audio.cpp with the plugin's settings, except for 600 ms instead of 300 ms of silence at the end: with 300 ms it leaves out the last word of most clips.",
     },
     links: [hf("netease-youdao/Confucius4-R2T2-0.6B")],
+    pr: 57,
   },
   "aurora-asr:1m-fp32": {
     name: "AuroraASR-1M (FP32)",
