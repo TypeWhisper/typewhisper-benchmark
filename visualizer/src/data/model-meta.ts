@@ -385,6 +385,23 @@ const ENTRIES: Record<string, Entry> = {
     links: [{ label: "GitHub", href: "https://github.com/netease-youdao/Confucius4-R2T2" }],
     pr: 13,
   },
+  "audiocpp:confucius4-r2t2-0.6b-q8_0": {
+    name: "Confucius4-R2T2 0.6B (Q8_0)",
+    short: "Confucius4-R2T2 0.6B",
+    org: "NetEase Youdao",
+    family: "Confucius4-R2T2",
+    params: "0.8B",
+    size: "1.0 GB",
+    quant: "Q8_0",
+    license: "NetEase Youdao Model Use License",
+    languages: "30 languages (a Qwen3-ASR 0.6B streaming fine-tune), tuned for Chinese and English",
+    trainedFor: [...EN_DE_RU, ...ROMANCE, "nl"],
+    tw: {
+      status: "candidate",
+      note: "The smaller checkpoint of the Confucius4-R2T2 plugin's model, converted with audio.cpp's own converter and streamed to audio.cpp with the plugin's settings, except for 600 ms instead of 300 ms of silence at the end: with 300 ms it leaves out the last word of most clips.",
+    },
+    links: [hf("netease-youdao/Confucius4-R2T2-0.6B")],
+  },
   "aurora-asr:1m-fp32": {
     name: "AuroraASR-1M (FP32)",
     short: "AuroraASR-1M FP32",
