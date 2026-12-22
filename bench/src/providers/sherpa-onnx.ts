@@ -155,6 +155,16 @@ const MODEL_REGISTRY: Record<string, ModelEntry> = {
     decoding: { method: "modified_beam_search", maxActivePaths: 4 },
     textFormat: "voicea",
   },
+  // VoxNexus-ASR-en-24M-v1 (gated, VoxNexus ASR Community License), a 24M-parameter English zipformer
+  // transducer that writes casing, punctuation and digits itself. The full-context int8 export for the
+  // OfflineRecognizer, with the beam search of 4 its model card recommends.
+  "voxnexus-asr-en-24m": {
+    type: "transducer",
+    dirName: "voxnexus-asr-en-24m-v1-offline-int8",
+    files: { encoder: "encoder.onnx", decoder: "decoder.onnx", joiner: "joiner.onnx", tokens: "tokens.txt" },
+    languages: ["en"],
+    decoding: { method: "modified_beam_search", maxActivePaths: 4 },
+  },
   "kroko-community-64": krokoCommunity(64),
   "kroko-community-128": krokoCommunity(128),
   // GigaAM v3 (Russian only). The "-punct" variants are the end-to-end models that also
