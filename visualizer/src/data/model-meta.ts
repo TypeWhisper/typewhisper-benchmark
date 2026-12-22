@@ -1693,6 +1693,23 @@ const ENTRIES: Record<string, Entry> = {
     links: [hf("SpeedAudio261119/SpeedASR-v1-65M")],
     pr: 37,
   },
+  "sherpa-onnx:voxnexus-asr-en-24m": {
+    name: "VoxNexus-ASR en 24M v1 (offline, int8)",
+    short: "VoxNexus en 24M",
+    org: "VoxNexus",
+    family: "VoxNexus-ASR",
+    params: "24M",
+    size: "~31 MB",
+    quant: "int8",
+    license: "VoxNexus ASR Community License 1.0",
+    languages: "English",
+    trainedFor: EN,
+    tw: {
+      status: "candidate",
+      note: "Zipformer transducer in its full-context int8 ONNX export, beam search of 4 as the model card runs it; the streaming export is not measured. The weights are gated, and commercial use needs a free registration and a \"Powered by VoxNexus\" notice.",
+    },
+    links: [hf("voxnexusai/VoxNexus-ASR-en-24M-v1")],
+  },
   "sherpa-onnx:kroko-community-64": krokoCommunity(64),
   "sherpa-onnx:kroko-community-128": krokoCommunity(128),
   "gigaam-onnx:v3-e2e-rnnt": gigaam("GigaAM v3 RNN-T with punctuation (plugin pipeline)", "GigaAM v3 plugin", {

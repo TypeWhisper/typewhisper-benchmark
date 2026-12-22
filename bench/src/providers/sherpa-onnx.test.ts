@@ -77,6 +77,15 @@ describe("SherpaOnnxProvider SpeedASR", () => {
   });
 });
 
+describe("SherpaOnnxProvider VoxNexus", () => {
+  it("limits VoxNexus-ASR-en-24M to English", () => {
+    const provider = new SherpaOnnxProvider();
+    expect(provider.supportsLanguage("voxnexus-asr-en-24m", "en")).toBe(true);
+    expect(provider.supportsLanguage("voxnexus-asr-en-24m", "de")).toBe(false);
+    expect(provider.supportsLanguage("voxnexus-asr-en-24m", "auto")).toBe(false);
+  });
+});
+
 describe("SherpaOnnxProvider TranscribePsy2", () => {
   it("runs TranscribePsy2-0.6B on every suite language and auto-detect, like Parakeet v3", () => {
     const provider = new SherpaOnnxProvider();
