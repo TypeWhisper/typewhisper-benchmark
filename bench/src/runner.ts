@@ -1,4 +1,4 @@
-import { mkdir, writeFile, readFile } from "fs/promises";
+import { mkdir, writeFile, readFile, rename, rm } from "fs/promises";
 import { existsSync } from "fs";
 import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
@@ -628,7 +628,14 @@ export async function mergeResultFiles(projectRoot?: string): Promise<void> {
     version: new Date().toISOString().slice(0, 10),
   });
 
-  await writeFile(outFile, summaryJson(merged), "utf-8");
+  // A write that fails halfway keeps the previous file.
+  const partFile = `${outFile}.${process.pid}.part`;
+  try {
+    await writeFile(partFile, summaryJson(merged), "utf-8");
+    await rename(partFile, outFile);
+  } finally {
+    await rm(partFile, { force: true });
+  }
 }
 
 /**
@@ -644,5 +651,5 @@ export function* summaryJson(summary: BenchmarkSummary): Generator<string> {
     yield `${separator}    ${JSON.stringify(suiteId)}: ${json}`;
     separator = ",\n";
   }
-  yield "\n  }\n}\n";
+  yield separator === "\n" ? "}\n}\n" : "\n  }\n}\n";
 }

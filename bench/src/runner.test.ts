@@ -1,9 +1,9 @@
-import { copyFile, mkdtemp, rm } from "fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
-import { afterEach, describe, expect, it } from "vitest";
-import { clipTimeoutMs, runBenchmark, summaryJson, type RunnerEvent } from "./runner.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clipTimeoutMs, mergeResultFiles, runBenchmark, summaryJson, type RunnerEvent } from "./runner.js";
 import type { BenchmarkConfig, BenchmarkSummary, STTProvider, TestSuite } from "./types.js";
 
 const tempDirs: string[] = [];
@@ -48,9 +48,36 @@ describe("summaryJson", () => {
     expect(pieces.join("")).toBe(JSON.stringify(summary, null, 2) + "\n");
   });
 
-  it("stays valid JSON without results", () => {
+  it("writes the same text as JSON.stringify without results", () => {
     const summary = { rankings: [], resultsBySuite: {} } as unknown as BenchmarkSummary;
-    expect(JSON.parse([...summaryJson(summary)].join(""))).toEqual(summary);
+    expect([...summaryJson(summary)].join("")).toBe(JSON.stringify(summary, null, 2) + "\n");
+  });
+});
+
+describe("mergeResultFiles", () => {
+  const result = { testId: "a", suiteId: "hard-de", providerId: "mock", model: "baseline", run: 1, status: "ok", suiteCategory: "hard", suiteLanguage: "de" };
+
+  it("keeps the previous file when writing the new one fails", async () => {
+    const root = await createTempDir();
+    const dataDir = join(root, "visualizer/public/data");
+    const merged = join(dataDir, "benchmark-results.json");
+    await mkdir(join(dataDir, "results"), { recursive: true });
+    await writeFile(join(dataDir, "results/mock_baseline.json"), JSON.stringify({ resultsBySuite: { "hard-de": [result] } }));
+
+    await mergeResultFiles(root);
+    const previous = await readFile(merged, "utf-8");
+    expect(JSON.parse(previous).resultsBySuite["hard-de"]).toHaveLength(1);
+
+    const stringify = vi.spyOn(JSON, "stringify").mockImplementation(() => {
+      throw new RangeError("Invalid string length");
+    });
+    try {
+      await expect(mergeResultFiles(root)).rejects.toThrow("Invalid string length");
+    } finally {
+      stringify.mockRestore();
+    }
+    expect(await readFile(merged, "utf-8")).toBe(previous);
+    expect((await readdir(dataDir)).sort()).toEqual(["benchmark-results.json", "results"]);
   });
 });
 
