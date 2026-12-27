@@ -1748,6 +1748,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "The authors' own library with the full-context pass and beam of 4 they recommend for finished recordings, on 4 CPU threads. Each suite language uses its language pack; without a language the library does not run, so the auto-detect suite is left out.",
     },
     links: [hf("TelegramMessenger/TinyASR"), { label: "GitHub", href: "https://github.com/dkaraush/tinyasr" }],
+    pr: 60,
   },
   "tinyasr:tinyasr-live": {
     name: "TinyASR (live, INT4)",
@@ -1765,6 +1766,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "The same model as a live session, fed in 100 ms chunks as fast as it takes them. The text is what the session commits, which it decodes again with full context as the audio arrives.",
     },
     links: [hf("TelegramMessenger/TinyASR"), { label: "GitHub", href: "https://github.com/dkaraush/tinyasr" }],
+    pr: 60,
   },
   "gigaam-onnx:v3-e2e-rnnt": gigaam("GigaAM v3 RNN-T with punctuation (plugin pipeline)", "GigaAM v3 plugin", {
     params: "240M",
