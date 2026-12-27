@@ -1,5 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { OpenAIProvider } from "./openai.js";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("OpenAIProvider", () => {
   it("has correct provider metadata", () => {
@@ -28,8 +33,8 @@ describe("OpenAIProvider", () => {
 
   it("records each model's estimated cost per minute", async () => {
     const provider = new OpenAIProvider();
-    const create = async () => ({ text: "Hello." });
-    (provider as unknown as { client: unknown }).client = { audio: { transcriptions: { create } } };
+    vi.stubEnv("OPENAI_API_KEY", "key");
+    vi.stubGlobal("fetch", async () => Response.json({ text: "Hello." }));
     const audio = {
       filePath: new URL("../../audio/samples-en/clean-01.wav", import.meta.url).pathname,
       format: "wav" as const,
