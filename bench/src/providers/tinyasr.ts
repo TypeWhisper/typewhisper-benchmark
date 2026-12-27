@@ -1,6 +1,6 @@
 import { execFile } from "child_process";
 import { existsSync } from "fs";
-import { mkdtemp, rm } from "fs/promises";
+import { mkdtemp, open, rm } from "fs/promises";
 import { homedir, tmpdir } from "os";
 import { join, resolve } from "path";
 import { fileURLToPath } from "url";
@@ -63,6 +63,29 @@ export function getCargoPath(
   return fileExists(rustup) ? rustup : "cargo";
 }
 
+/** Whether a file starts with the header of a 16 kHz mono 16-bit PCM WAV, the only audio the worker reads. */
+export function isWorkerWav(header: Buffer): boolean {
+  return (
+    header.length >= 36 &&
+    header.toString("latin1", 0, 4) === "RIFF" &&
+    header.toString("latin1", 8, 16) === "WAVEfmt " &&
+    header.readUInt16LE(20) === 1 &&
+    header.readUInt16LE(22) === 1 &&
+    header.readUInt32LE(24) === 16000 &&
+    header.readUInt16LE(34) === 16
+  );
+}
+
+async function readHeader(path: string): Promise<Buffer> {
+  const file = await open(path);
+  try {
+    const { buffer, bytesRead } = await file.read(Buffer.alloc(36), 0, 36, 0);
+    return buffer.subarray(0, bytesRead);
+  } finally {
+    await file.close();
+  }
+}
+
 /**
  * TinyASR on the CPU, in a long-lived Rust worker around the authors' library (pinned in
  * bench/tinyasr-worker/Cargo.toml). Timing is measured inside the worker around the recognition and
@@ -74,11 +97,11 @@ export class TinyAsrProvider implements STTProvider {
   type = "local" as const;
   models = Object.keys(TINYASR_MODELS);
 
-  private worker = new JsonLineWorker("TinyASR", async () => {
+  private worker = new JsonLineWorker("TinyASR", async (signal) => {
     await execFileAsync(
       getCargoPath(),
       ["build", "--release", "--locked", "--manifest-path", WORKER_MANIFEST, "--target-dir", WORKER_TARGET],
-      { maxBuffer: 64 * 1024 * 1024 }
+      { maxBuffer: 64 * 1024 * 1024, signal }
     );
     const threads = Number(process.env.TINYASR_THREADS) || DEFAULT_THREADS;
     return {
@@ -117,11 +140,11 @@ export class TinyAsrProvider implements STTProvider {
     if (!pack) throw new Error(`TinyASR has no language pack for '${audio.language}'`);
 
     // The library takes 16 kHz audio only; a few clips have another sample rate.
-    const resampled = audio.sampleRate === 16000 ? undefined : await mkdtemp(join(tmpdir(), "tinyasr-"));
+    const converted = isWorkerWav(await readHeader(audio.filePath)) ? undefined : await mkdtemp(join(tmpdir(), "tinyasr-"));
     try {
       let file = audio.filePath;
-      if (resampled) {
-        file = join(resampled, "clip.wav");
+      if (converted) {
+        file = join(converted, "clip.wav");
         await execFileAsync("ffmpeg", [
           "-nostdin", "-loglevel", "error", "-i", audio.filePath, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", file,
         ]);
@@ -134,7 +157,7 @@ export class TinyAsrProvider implements STTProvider {
       if (res.error) throw new Error(res.error);
       return { text: (res.text ?? "").trim(), durationMs: Math.round(res.durationMs ?? 0), cost: 0, model };
     } finally {
-      if (resampled) await rm(resampled, { recursive: true, force: true });
+      if (converted) await rm(converted, { recursive: true, force: true });
     }
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TinyAsrProvider, getCargoPath, hasTinyAsrModelFiles } from "./tinyasr.js";
+import { TinyAsrProvider, getCargoPath, hasTinyAsrModelFiles, isWorkerWav } from "./tinyasr.js";
 
 describe("TinyAsrProvider", () => {
   it("has correct provider metadata", () => {
@@ -26,6 +26,24 @@ describe("TinyAsrProvider", () => {
     for (const missing of files) {
       expect(hasTinyAsrModelFiles(env, has(files.filter((file) => file !== missing)))).toBe(false);
     }
+  });
+
+  it("converts everything but 16 kHz mono 16-bit PCM WAV files", () => {
+    const wav = (channels: number, rate: number, bits: number, format = 1) => {
+      const header = Buffer.alloc(36);
+      header.write("RIFF", 0, "latin1");
+      header.write("WAVEfmt ", 8, "latin1");
+      header.writeUInt16LE(format, 20);
+      header.writeUInt16LE(channels, 22);
+      header.writeUInt32LE(rate, 24);
+      header.writeUInt16LE(bits, 34);
+      return header;
+    };
+    expect(isWorkerWav(wav(1, 16000, 16))).toBe(true);
+    expect(isWorkerWav(wav(2, 16000, 16))).toBe(false);
+    expect(isWorkerWav(wav(1, 48000, 16))).toBe(false);
+    expect(isWorkerWav(wav(1, 16000, 32, 3))).toBe(false);
+    expect(isWorkerWav(Buffer.from("fLaC"))).toBe(false);
   });
 
   it("finds cargo without a changed PATH", () => {
