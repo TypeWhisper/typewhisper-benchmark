@@ -1,0 +1,18 @@
+# Worker of the tinyasr provider: a thin JSON-lines wrapper around the tinyasr library.
+# Cargo fetches tinyasr (GPL-3.0-or-later) at the pinned commit; its code is not part of this repo.
+[package]
+name = "tinyasr-worker"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde_json = "1"
+tinyasr = { git = "https://github.com/dkaraush/tinyasr", rev = "39021c5372df3d311c9968583c60331e03ab097b" }
+
+# The library's own release profile.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
