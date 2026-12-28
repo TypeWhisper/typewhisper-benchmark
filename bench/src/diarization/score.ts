@@ -43,12 +43,19 @@ export interface LoadedReference {
   uem: Region[] | null;
 }
 
+/** A speaker label without a person behind it, such as VoxPopuli's "None" (`en-None` in a reference). */
+export function isUnknownSpeaker(speaker: string): boolean {
+  return /^(?:[a-z]{2}-)?(?:none|nan)?$/i.test(speaker.trim());
+}
+
 export async function loadReference(item: DiarizationSetItem, root = DIARIZATION_REFERENCES_DIR): Promise<LoadedReference> {
   const turns: [DiarizationReferenceId, Turn[]][] = [];
   for (const [id, path] of Object.entries(item.references) as [DiarizationReferenceId, string][]) {
     turns.push([id, parseRttm(await readFile(join(root, path), "utf8"))]);
   }
   if (!turns.length) throw new Error(`${item.id} has no reference`);
+  // Different people would count as one speaker, and engines that tell them apart would score as wrong.
+  if (turns.some(([, list]) => list.some((t) => isUnknownSpeaker(t.speaker)))) throw new Error(`${item.id} has turns without a known speaker`);
   const uem = item.uem ? parseUem(await readFile(join(root, item.uem), "utf8")) : null;
   return { turns, uem };
 }
@@ -105,7 +112,7 @@ export function validateHypothesis(file: DiarizationHypothesisFile, set: Diariza
     if (!Array.isArray(file.groups) || !file.groups.length) problems.push("groups must be a non-empty list when set");
     else for (const group of file.groups) if (!DIARIZATION_GROUPS.includes(group)) problems.push(`unknown group ${group}`);
   }
-  const ids = new Set(set.items.map((i) => i.id));
+  const ids = new Set([...set.items, ...(set.excluded ?? [])].map((i) => i.id));
   const seen = new Set<string>();
   for (const item of file.items ?? []) {
     if (!ids.has(item.id)) problems.push(`unknown item ${item.id}`);

@@ -23,6 +23,13 @@ const AMI_MICS = [
   { group: "ami-headset", suffix: "Mix-Headset", name: "headset" },
 ] as const;
 
+const NO_SPEAKER_ID =
+  "VoxPopuli has no speaker id for some of its recordings, so the reference counted different people as one speaker.";
+const EXCLUDED = [
+  { id: "synthetic/en-2sp-45s", reason: NO_SPEAKER_ID },
+  { id: "synthetic/fr-2sp-45s", reason: NO_SPEAKER_ID },
+];
+
 /** Duration of a 16 kHz mono 16-bit PCM WAV, read from its header. */
 export async function wavSeconds(path: string): Promise<number> {
   const handle = await open(path, "r");
@@ -127,8 +134,9 @@ export async function buildDiarizationSet(options: { allowMissingAudio?: boolean
     description:
       "AMI test split (16 meetings; table array Array1-01 and headset mix; pyannote only_words and NTT forced-alignment " +
       "references, pyannote UEMs) " +
-      "and 22 synthetic VoxPopuli conversations in de, en, fr, es, it and de-en with 2 to 6 speakers.",
+      "and 20 synthetic VoxPopuli conversations in de, en, fr, es, it and de-en with 2 to 6 speakers.",
     items,
+    excluded: EXCLUDED,
   };
 }
 

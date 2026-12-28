@@ -53,6 +53,11 @@ export interface DiarizationSet {
   id: string;
   description: string;
   items: DiarizationSetItem[];
+  /**
+   * Files that were taken out of the set, with the reason. Hypothesis files measured before still
+   * hold them; the scorer ignores these items.
+   */
+  excluded?: { id: string; reason: string }[];
 }
 
 export interface DiarizationMachine {
