@@ -4,7 +4,7 @@
 #
 #   ami/<meeting>.<mic>.wav  AMI test split, 16 meetings, the far-field table array (Array1-01)
 #                            and the mixed close-talk headsets (Mix-Headset), 16 kHz mono
-#   synthetic/<name>.wav     22 VoxPopuli conversations from the diarization-set-v1 release asset,
+#   synthetic/<name>.wav     20 VoxPopuli conversations from the diarization-set-v1 release asset,
 #                            built by make-diarization-synthetic.py
 #
 # Run from the repository root. Files that are already there are kept; checksums are checked by
@@ -45,7 +45,7 @@ done < <(sed -n 's/.*"audio": "\(synthetic\/[^"]*\)".*/\1/p' bench/diarization/d
 if [ "${1:-}" = "--build-synthetic" ]; then
   # Rebuilds the conversations from VoxPopuli instead of downloading them. Decoders differ
   # slightly between ffmpeg builds, so the checksums may not match the published files.
-  bench/scripts/make-diarization-synthetic.py "$ROOT/synthetic"
+  bench/scripts/make-diarization-synthetic.py --published-v1 "$ROOT/synthetic"
 elif [ "$synthetic_missing" = 1 ]; then
   echo "Synthetic conversations"
   curl -fsSL --retry 5 -o "$ROOT/synthetic.zip" "$SET_URL"
