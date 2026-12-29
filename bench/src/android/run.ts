@@ -26,8 +26,8 @@ import { Command } from "commander";
 import { computeMetrics } from "../metrics/index.js";
 import { loadSpeedSet } from "../speed.js";
 import type { TestSuite } from "../types.js";
-import { PHONE_MODELS, type PhoneFile, type PhoneModel } from "./models.js";
-import { LENGTHS, parseRunnerOutput, parseTemperatures, summarizePhone, type PhoneRun, type PhoneSummary, type RunKind, type Temperatures } from "./report.js";
+import { PHONE_LANGUAGES, PHONE_MODELS, type PhoneFile, type PhoneModel } from "./models.js";
+import { LENGTHS, parseBattery, parseRunnerOutput, parseTemperatures, summarizePhone, type PhoneRun, type PhoneSummary, type RunKind, type Temperatures } from "./report.js";
 
 const execFileAsync = promisify(execFile);
 const BENCH = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -37,15 +37,24 @@ const REMOTE = "/data/local/tmp/tw-bench";
 const PARITY_SUITES = ["clean-speech-de", "clean-speech-mls-de"];
 const PARITY_CLIPS = 15;
 /** The site's core suites without accented speech. */
-const CORE_SUITES = {
+const CORE_SUITES: Record<string, string[]> = {
   en: ["clean-speech-en", "clean-speech-commonvoice-en", "clean-speech-librispeech-en", "whispered-lowquality-en", "noisy-environment-en", "number-formatting-en", "punctuation-formatting-en"],
   de: ["clean-speech-de", "clean-speech-mls-de", "whispered-lowquality-de", "noisy-environment-de", "number-formatting-de", "punctuation-formatting-de"],
+  ...Object.fromEntries(["fr", "es", "it", "pt", "nl", "ru"].map((language) => [
+    language, ["commonvoice", "fleurs", language === "ru" ? "ruls" : "mls"].map((set) => `clean-speech-${set}-${language}`).concat(`noisy-environment-${language}`),
+  ])),
 };
+/** Clips per clean suite whose text is compared, for the languages after English and German (--sample). */
+const SAMPLE_CLIPS = 10;
+const SAMPLE_SUITES = Object.entries(CORE_SUITES).filter(([language]) => language !== "en" && language !== "de")
+  .flatMap(([, suites]) => suites.filter((id) => id.startsWith("clean-speech-")));
 
 /** A model starts below these temperatures; above the battery limit nothing runs. */
 const START_BATTERY = 35;
 const START_CPU = 42;
 const MAX_BATTERY = 42;
+/** Below this charge a run stops; the charge counter also falls when the phone still says it is charging. */
+const MIN_CHARGE = 0.2;
 
 export interface TextCheck {
   language: string;
@@ -55,6 +64,8 @@ export interface TextCheck {
   referenceWer: number | null;
   /** Clips whose words equal the accuracy benchmark's. */
   sameWords: number | null;
+  /** Clips and WER per suite, for --accuracy. */
+  suites?: Record<string, { clips: number; wer: number }>;
 }
 
 export interface PhoneReport {
@@ -65,6 +76,8 @@ export interface PhoneReport {
   threads: number;
   inApp: boolean;
   sizeMb: number;
+  /** Languages the model supports, of those the phone runs cover. */
+  languages: string[];
   reference: PhoneModel["reference"] | null;
   phone: { model: string; marketName: string; soc: string; android: string; memoryGb: number };
   conditions: { charging: boolean; screen: string; allowedCores: string; hardwareClocksMhz: number[] };
@@ -80,11 +93,24 @@ export interface PhoneReport {
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const log = (message: string) => console.log(`${new Date().toTimeString().slice(0, 8)} ${message}`);
 
+class LowBattery extends Error {
+  constructor() {
+    super(`the phone's charge is below ${MIN_CHARGE * 100} %`);
+  }
+}
+
+/** The time of --until has come. */
+class TimeUp extends Error {
+  constructor() {
+    super("stopped at the time given with --until");
+  }
+}
+
 class Phone {
   constructor(private serial: string) {}
 
   async adb(...args: string[]): Promise<string> {
-    const { stdout } = await execFileAsync("adb", ["-s", this.serial, ...args], { maxBuffer: 64 * 1024 * 1024, timeout: 60 * 60_000 });
+    const { stdout } = await execFileAsync("adb", ["-s", this.serial, ...args], { maxBuffer: 64 * 1024 * 1024, timeout: 100 * 60_000 });
     return stdout;
   }
 
@@ -94,6 +120,15 @@ class Phone {
 
   async temperatures(): Promise<Temperatures> {
     return parseTemperatures(await this.shell("dumpsys thermalservice"));
+  }
+
+  /** Full charge in the unit of the counter, from the counter and the level at the first reading. */
+  private fullCharge?: number;
+
+  async charge(): Promise<number> {
+    const { counter, level } = parseBattery(await this.shell("dumpsys battery"));
+    this.fullCharge ??= counter / (level / 100);
+    return counter / this.fullCharge;
   }
 
   /**
@@ -178,7 +213,8 @@ function pcm(wav: Buffer): Buffer {
 async function loadClips(): Promise<TextClips> {
   const set = await loadSpeedSet();
   const german = await Promise.all(PARITY_SUITES.map((id) => suiteClips(id, PARITY_CLIPS)));
-  return { set: set.clips.map((c) => toClip(c.suite, c.testId, c.audioFile, set.language)), parity: german.flat() };
+  const sample = await Promise.all(SAMPLE_SUITES.map((id) => suiteClips(id, SAMPLE_CLIPS)));
+  return { sample: sample.flat(), set: set.clips.map((c) => toClip(c.suite, c.testId, c.audioFile, set.language)), parity: german.flat() };
 }
 
 async function suiteClips(id: string, count?: number): Promise<Clip[]> {
@@ -186,9 +222,8 @@ async function suiteClips(id: string, count?: number): Promise<Clip[]> {
   return suite.tests.slice(0, count).map((test) => toClip(id, test.id, test.audioFile, suite.language));
 }
 
-/** Copies the clips and builds the 30 s one from two LibriSpeech clips of the speed set. */
-async function pushClips(phone: Phone, folder: string): Promise<Clips> {
-  const { set, parity } = await loadClips();
+/** Copies the speed clips and builds the 30 s one from two LibriSpeech clips of the speed set. */
+async function pushClips(phone: Phone, folder: string, { set, parity }: TextClips): Promise<Clips> {
   const clips: Clips = {
     set,
     parity,
@@ -228,7 +263,7 @@ class Measurement {
   constructor(private phone: Phone, private folder: string, private id: string, private model: PhoneModel, private round: number, private position: number) {}
 
   /** One process: `cold` drops the model from memory first; `seconds` repeats the plan's clips for that long. */
-  async run(kind: RunKind, steps: Step[], options: { cold?: boolean; watch?: boolean } = {}): Promise<PhoneRun> {
+  async run(kind: RunKind, steps: Step[], options: { cold?: boolean; watch?: boolean; stopAt?: number } = {}): Promise<PhoneRun> {
     const { phone, model, id } = this;
     const dir = `${REMOTE}/${id}`;
     const plan = join(this.folder, "plan.tsv");
@@ -238,6 +273,8 @@ class Measurement {
     if (options.cold) args.push(`cold=${model.files.map((file) => `${dir}/${file.name}`).join(",")}`);
     const before = await phone.temperatures();
     if (before.battery >= MAX_BATTERY) throw new Error(`battery at ${before.battery} °C`);
+    if ((await phone.charge()) < MIN_CHARGE) throw new LowBattery();
+    if (Date.now() >= (options.stopAt ?? Infinity)) throw new TimeUp();
     // In a file, so the Mac's speed measurement does not take this adb process for a local benchmark.
     const command = `cd ${REMOTE} && LD_LIBRARY_PATH=${REMOTE} ./run-${model.runner} plan.tsv ${model.threads} ${args.join(" ")} 2>${REMOTE}/stderr.txt`;
     await writeFile(script, `${command}\n`);
@@ -258,6 +295,14 @@ class Measurement {
         await phone.shell(`pkill run-${model.runner}; true`);
         throw new Error(`stopped at ${now.battery} °C battery temperature`);
       }
+      if (Date.now() >= (options.stopAt ?? Infinity)) {
+        await phone.shell(`pkill run-${model.runner}; true`);
+        throw new TimeUp();
+      }
+      if ((await phone.charge()) < MIN_CHARGE) {
+        await phone.shell(`pkill run-${model.runner}; true`);
+        throw new LowBattery();
+      }
     }
     const parsed = parseRunnerOutput(await output);
     return {
@@ -268,7 +313,7 @@ class Measurement {
   }
 }
 
-type TextClips = Pick<Clips, "set" | "parity">;
+type TextClips = Pick<Clips, "set" | "parity"> & { sample: Clip[] };
 
 const toClip = (suite: string, testId: string, audioFile: string, language: string): Clip => ({
   suite, testId, language, path: join(BENCH, "audio", audioFile), name: basename(audioFile),
@@ -279,7 +324,7 @@ async function readSuite(id: string): Promise<TestSuite> {
 }
 
 async function checkTexts(model: PhoneModel, runs: PhoneRun[], clips: TextClips, references: string): Promise<Pick<PhoneReport, "text" | "accuracy">> {
-  const text = await checkText(model, runs, ["set", "parity"], [...clips.set, ...clips.parity], references);
+  const text = await checkText(model, runs, ["set", "parity", "sample"], [...clips.set, ...clips.parity, ...clips.sample], references);
   if (!runs.some((run) => run.kind === "accuracy")) return { text };
   const core = (await Promise.all(Object.values(CORE_SUITES).flat().map((id) => suiteClips(id)))).flat();
   return { text, accuracy: await checkText(model, runs, ["accuracy"], core, references) };
@@ -293,13 +338,13 @@ async function checkText(model: PhoneModel, runs: PhoneRun[], tags: string[], cl
   const reference = referencePath && existsSync(referencePath) ? JSON.parse(await readFile(referencePath, "utf-8")).resultsBySuite : null;
   const texts = new Map(runs.flatMap((run) => run.clips).filter((c) => tags.includes(c.tag)).map((c) => [`${c.language}/${basename(c.file)}`, c.text]));
   const checks: TextCheck[] = [];
-  for (const language of ["en", "de"]) {
+  for (const language of PHONE_LANGUAGES) {
     const rows = clips.filter((clip) => clip.language === language && texts.has(`${language}/${clip.name}`)).map((clip) => {
       const truth = suites.get(clip.suite)!.tests.find((test) => test.id === clip.testId)!.groundTruth;
       const text = texts.get(`${language}/${clip.name}`)!;
       const other: string | undefined = reference?.[clip.suite]?.find((r: { testId: string }) => r.testId === clip.testId)?.transcription;
       const wer = (groundTruth: string, hypothesis: string) => computeMetrics({ reference: groundTruth, hypothesis, language }).werNormalized;
-      return { wer: wer(truth, text), other: other === undefined ? null : { wer: wer(truth, other), same: wer(other, text) === 0 } };
+      return { suite: clip.suite, wer: wer(truth, text), other: other === undefined ? null : { wer: wer(truth, other), same: wer(other, text) === 0 } };
     });
     if (!rows.length) continue;
     const mean = (values: number[]) => Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10_000) / 10_000;
@@ -310,38 +355,67 @@ async function checkText(model: PhoneModel, runs: PhoneRun[], tags: string[], cl
       wer: mean(rows.map((row) => row.wer)),
       referenceWer: compared ? mean(rows.map((row) => row.other!.wer)) : null,
       sameWords: compared ? rows.filter((row) => row.other!.same).length : null,
+      ...(tags.includes("accuracy")
+        ? { suites: Object.fromEntries([...new Set(rows.map((row) => row.suite))].map((suite) => {
+            const own = rows.filter((row) => row.suite === suite);
+            return [suite, { clips: own.length, wer: mean(own.map((row) => row.wer)) }];
+          })) }
+        : {}),
     });
   }
   return checks;
 }
 
-/** Transcribes the core suites on the phone and adds them to the models' reports. */
-async function measureAccuracy(phone: Phone, folder: string, results: string, ids: string[], clips: TextClips, references: string): Promise<void> {
+/**
+ * Transcribes the core suites, or with `sample` a few clips of them, and adds the texts to the
+ * models' reports. Saves after every language and skips what the reports have already.
+ */
+async function measureTexts(phone: Phone, folder: string, results: string, ids: string[], languages: string[], clips: TextClips, options: { references: string; sample: boolean; stopAt: number }): Promise<void> {
+  const kind: RunKind = options.sample ? "sample" : "accuracy";
   const audio = join(folder, "core");
-  const core: Record<string, Clip[]> = {};
-  for (const [language, suites] of Object.entries(CORE_SUITES)) {
-    core[language] = (await Promise.all(suites.map((id) => suiteClips(id)))).flat();
-    await mkdir(join(audio, language), { recursive: true }); // some clips of both languages share a name
-    for (const clip of core[language]) {
-      await execFileAsync("ffmpeg", ["-nostdin", "-v", "error", "-i", clip.path, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", join(audio, language, clip.name)]);
-    }
+  const wanted: Record<string, Clip[]> = {};
+  for (const language of languages) {
+    wanted[language] = options.sample
+      ? clips.sample.filter((clip) => clip.language === language)
+      : (await Promise.all(CORE_SUITES[language].map((id) => suiteClips(id)))).flat();
+    await mkdir(join(audio, language), { recursive: true }); // some clips of different languages share a name
+    const queue = [...wanted[language]];
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      for (let clip = queue.pop(); clip; clip = queue.pop()) {
+        await execFileAsync("ffmpeg", ["-nostdin", "-v", "error", "-i", clip.path, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", join(audio, language, clip.name)]);
+      }
+    }));
   }
+  await phone.shell(`mkdir -p ${REMOTE}/audio`);
   await phone.adb("push", `${audio}/.`, `${REMOTE}/audio/`);
   for (const id of ids) {
     const model = PHONE_MODELS[id];
     const path = join(results, `${id}.json`);
     const report = JSON.parse(await readFile(path, "utf-8")) as PhoneReport;
+    const done = (language: string) => report.runs.some((run) => run.kind === kind && run.clips[0]?.language === language);
+    const missing = languages.filter((language) => model.languages.includes(language) && wanted[language].length && !done(language));
+    if (!missing.length) continue;
     await phone.shell(`mkdir -p ${REMOTE}/${id}`);
     for (const file of model.files) await phone.adb("push", "--sync", file.local, `${REMOTE}/${id}/${file.name}`);
-    report.runs = report.runs.filter((run) => run.kind !== "accuracy");
+    report.languages = model.languages;
     const measurement = new Measurement(phone, folder, id, model, 0, 0);
-    for (const language of model.languages) {
-      const steps = core[language].map((clip) => ({ tag: "accuracy", language, name: `${language}/${clip.name}` }));
-      report.runs.push(await measurement.run("accuracy", steps, { watch: true }));
+    for (const language of missing) {
+      const steps = wanted[language].map((clip) => ({ tag: kind, language, name: `${language}/${clip.name}` }));
+      try {
+        await phone.coolDown();
+        report.runs.push(await measurement.run(kind, steps, { watch: true, stopAt: options.stopAt }));
+      } catch (error) {
+        if (error instanceof LowBattery || error instanceof TimeUp) throw error;
+        log(`${id} ${language} failed: ${(error as Error).message}`);
+        await phone.shell("true"); // ends the run when the connection is gone
+        continue;
+      }
+      Object.assign(report, await checkTexts(model, report.runs, clips, options.references));
+      await writeFile(path, JSON.stringify(report, (key, value) => (key === "file" ? basename(value) : value), 1) + "\n");
+      const row = (options.sample ? report.text : report.accuracy)?.find((check) => check.language === language);
+      log(`${id}: ${JSON.stringify(row)}, charge ${Math.round((await phone.charge()) * 100)} %`);
     }
-    Object.assign(report, await checkTexts(model, report.runs, clips, references));
-    await writeFile(path, JSON.stringify(report, (key, value) => (key === "file" ? basename(value) : value), 1) + "\n");
-    log(`${id}: ${JSON.stringify(report.accuracy)}`);
+    await phone.shell(`rm -rf ${REMOTE}/${id}`);
   }
 }
 
@@ -352,6 +426,7 @@ async function recheck(references: string): Promise<void> {
       const path = join(RESULTS, phone, file);
       const report = JSON.parse(await readFile(path, "utf-8")) as PhoneReport;
       const model = PHONE_MODELS[report.id];
+      report.languages = model.languages;
       report.summary = summarizePhone(report.runs);
       Object.assign(report, await checkTexts(model, report.runs, clips, references));
       await writeFile(path, JSON.stringify(report, null, 1) + "\n");
@@ -370,6 +445,9 @@ async function main(): Promise<void> {
     .option("--references <folder>", "results of the accuracy benchmark", join(BENCH, "..", "visualizer", "public", "data", "results"))
     .option("--recheck", "only compute summaries and text checks of the saved runs again")
     .option("--accuracy", "only transcribe the core suites with models that have a saved report")
+    .option("--sample", "only transcribe a few clips per language with models that have a saved report")
+    .option("--languages <codes>", "languages of --accuracy and --sample", PHONE_LANGUAGES.join(","))
+    .option("--until <time>", "with --accuracy or --sample: stop at this time, e.g. 2026-01-31T06:30")
     .option("--resume", "keep the saved runs of these models and measure what is missing")
     .option("--keep", "leave the files on the phone")
     .parse()
@@ -379,6 +457,10 @@ async function main(): Promise<void> {
   const ids: string[] = options.models.split(",");
   const sustainedIds: string[] = options.sustainedModels.split(",").filter(Boolean);
   for (const id of [...ids, ...sustainedIds]) if (!PHONE_MODELS[id]) throw new Error(`Unknown model '${id}'. Available: ${Object.keys(PHONE_MODELS).join(", ")}`);
+  const languages: string[] = options.languages.split(",");
+  for (const language of languages) if (!CORE_SUITES[language]) throw new Error(`Unknown language '${language}'. Available: ${PHONE_LANGUAGES.join(", ")}`);
+  const stopAt = options.until ? new Date(options.until).getTime() : Infinity;
+  if (Number.isNaN(stopAt)) throw new Error(`--until needs a time such as 2026-01-31T06:30, not '${options.until}'`);
   const phone = new Phone(options.device);
   const property = async (name: string) => (await phone.shell(`getprop ${name}`)).trim();
   const memoryKb = Number((await phone.shell("cat /proc/meminfo")).match(/MemTotal:\s+(\d+)/)?.[1]);
@@ -402,17 +484,19 @@ async function main(): Promise<void> {
   try {
     log(`${phoneInfo.marketName || phoneInfo.model} (${phoneInfo.soc}), Android ${phoneInfo.android}`);
     for (const id of ids) for (const file of PHONE_MODELS[id].files) await ensureLocal(file);
-    const clips = await pushClips(phone, folder);
+    const textClips = await loadClips();
     const libraries = ["libsherpa-onnx-c-api.so", "libonnxruntime.so", "libcrispasr_cohere_i8mm.so", "awake.jar"].map((name) => join(RUNNERS, name));
     const binaries = [...new Set(ids.map((id) => join(RUNNERS, `run-${PHONE_MODELS[id].runner}`)))];
+    await phone.shell(`mkdir -p ${REMOTE}`);
     await phone.adb("push", ...binaries, ...libraries.filter((path) => existsSync(path)), `${REMOTE}/`);
     await phone.shell(`chmod 755 ${REMOTE}/run-*`);
     release = await phone.stayAwake();
 
-    if (options.accuracy) {
-      await measureAccuracy(phone, folder, results, ids, clips, options.references);
+    if (options.accuracy || options.sample) {
+      await measureTexts(phone, folder, results, ids, languages, textClips, { references: options.references, sample: Boolean(options.sample), stopAt });
       return;
     }
+    const clips = { ...(await pushClips(phone, folder, textClips)), sample: textClips.sample };
     const step = (tag: string, name: string, language = "en"): Step => ({ tag, name, language });
     const rounds = Number(options.rounds);
     for (let round = 1; round <= rounds; round++) {
@@ -456,6 +540,7 @@ async function main(): Promise<void> {
             threads: model.threads,
             inApp: model.inApp,
             sizeMb: Math.round(Number((await phone.shell(`cat ${REMOTE}/${id}/* | wc -c`)).trim()) / 1e6),
+            languages: model.languages,
             reference: model.reference ?? null,
             phone: phoneInfo,
             conditions: {

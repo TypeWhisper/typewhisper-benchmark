@@ -27,6 +27,8 @@ Per round there are three processes with a cold start, one per clip length (3.3,
 - `sustained`: the 30 s clip without a pause, last minute against first.
 - `text`: word error rate on the phone against the accuracy benchmark's transcripts of the same clips.
 
-`npm run android -- --accuracy --models <ids>` then transcribes the site's core suites in English and German (410 clips) with models whose text differs from the accuracy benchmark, and adds the word error rates to their reports as `accuracy`.
+`npm run android -- --sample --models <ids>` compares 30 clips each in French, Spanish, Italian, Portuguese, Dutch and Russian, for the languages a model supports. Where the phone writes the same text, the error rate of the accuracy benchmark holds for the phone.
+
+`npm run android -- --accuracy --models <ids>` transcribes the site's core suites (255 English, 155 German and 350 clips in each other language) with models whose text differs from the accuracy benchmark, and adds the word error rates to their reports as `accuracy`. `--languages` picks some of the languages, `--until` ends a run at a given time. Both modes save after every language, continue where they stopped when started again, and end when the phone's charge falls below 20 %.
 
 The runners are command-line programs under `/data/local/tmp/tw-bench`, which the script removes at the end. While they run, `awake/Awake.java` holds a wake lock, because a phone with its screen off keeps suspending and stops programs that hold none. The phone's settings and installed apps stay as they are. The screen stays off, and some phones allow lower clocks then: each run records what Android allowed (`maxClocksMhz`) next to what the chip can do (`hardwareClocksMhz`).

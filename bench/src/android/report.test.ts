@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRunnerOutput, parseTemperatures, summarizePhone, type ClipEvent, type PhoneRun } from "./report.js";
+import { parseBattery, parseRunnerOutput, parseTemperatures, summarizePhone, type ClipEvent, type PhoneRun } from "./report.js";
 
 const cool = { battery: 28, skin: 29, cpu: 33, status: 0 };
 
@@ -14,6 +14,13 @@ function run(over: Partial<PhoneRun>): PhoneRun {
     end: { event: "end", peakRssMb: 300, peakAnonMb: 90 }, ...over,
   };
 }
+
+describe("parseBattery", () => {
+  it("reads the counter and the level, not the capacity level", () => {
+    expect(parseBattery("  Max charging current: 2000000\n  Charge counter: 5071\n  level: 98\n  Capacity level: 5\n")).toEqual({ counter: 5071, level: 98 });
+    expect(() => parseBattery("  level: 98\n")).toThrow("no charge counter");
+  });
+});
 
 describe("parseRunnerOutput", () => {
   const load = '{"event":"load","ms":1,"cpuMs":1,"rssMb":1,"anonMb":1}';
