@@ -425,14 +425,22 @@ async function main(): Promise<void> {
       const order = [...ids.slice(shift), ...ids.slice(0, shift)];
       for (const [position, id] of order.entries()) {
         const model = PHONE_MODELS[id];
-        if (runs.get(id)!.some((run) => run.round === round)) continue;
+        const saved = runs.get(id)!;
+        // --resume can add a sustained run to finished rounds.
+        const missing = {
+          cold: !saved.some((run) => run.round === round && run.kind === "cold"),
+          parity: round === rounds && model.languages.includes("de") && !saved.some((run) => run.kind === "parity"),
+          sustained: round === rounds && sustainedIds.includes(id) && !saved.some((run) => run.kind === "sustained"),
+        };
+        if (!Object.values(missing).some(Boolean)) continue;
+        runs.set(id, [...saved]);
         try {
           await phone.shell(`mkdir -p ${REMOTE}/${id}`);
           for (const file of model.files) await phone.adb("push", "--sync", file.local, `${REMOTE}/${id}/${file.name}`);
           const measurement = new Measurement(phone, folder, id, model, round, position);
           await phone.coolDown();
           const lengths = LENGTHS.map((length) => [length, clips.lengths[length]] as const);
-          for (const [length, name] of lengths) {
+          for (const [length, name] of missing.cold ? lengths : []) {
             const steps = [step(`cold-${length}`, name)];
             if (length === "3s") {
               steps.push(...lengths.map(([, clip]) => step("warmup", clip)));
@@ -441,10 +449,10 @@ async function main(): Promise<void> {
             }
             runs.get(id)!.push(await measurement.run("cold", steps, { cold: true }));
           }
-          if (round === rounds && model.languages.includes("de")) {
+          if (missing.parity) {
             runs.get(id)!.push(await measurement.run("parity", clips.parity.map((clip) => step("parity", clip.name, clip.language))));
           }
-          if (round === rounds && sustainedIds.includes(id)) {
+          if (missing.sustained) {
             await phone.coolDown();
             const warm = runs.get(id)!.flatMap((run) => run.clips).find((clip) => clip.tag === "warm-30s")!;
             const repeats = Math.ceil((Number(options.sustained) * 60_000) / warm.ms);
@@ -478,7 +486,7 @@ async function main(): Promise<void> {
           await writeFile(join(results, `${id}.json`), JSON.stringify(report, (key, value) => (key === "file" ? basename(value) : value), 1) + "\n");
         } catch (error) {
           log(`round ${round} ${id} failed: ${(error as Error).message}`);
-          runs.set(id, runs.get(id)!.filter((run) => run.round !== round));
+          runs.set(id, saved);
           await phone.shell("true"); // ends the run when the connection is gone
         }
         // Models that do not come again in this run make room.
