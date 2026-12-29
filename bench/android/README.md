@@ -23,7 +23,7 @@ Per round there are three processes with a cold start, one per clip length (3.3,
 - `speedFactor`: seconds of audio per second over the clips of `speed-en-v1`, the set of the Mac speeds. One pass per round, median time per clip.
 - `emptyClips`: clips of that set without any text. They do not count for the speed, and a model with more than one in ten gets none.
 - `coresBusy`: CPU time divided by wall-clock time over the same clips.
-- `memory`: `anon` is what the process cannot give back, `rss` also counts mapped model files.
+- `memory`: `anon` is what the process cannot give back, `rss` also counts mapped model files. The runner polls memory every 20 ms, so the peaks in a run's raw `end` event are estimates and can miss a short maximum. The peaks in `memory` use the highest reading of the run, including those after loading and after each clip.
 - `sustained`: the 30 s clip without a pause, last minute against first.
 - `text`: word error rate on the phone against the accuracy benchmark's transcripts of the same clips.
 

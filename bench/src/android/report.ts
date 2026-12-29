@@ -30,6 +30,7 @@ export interface ClipEvent {
 
 export interface EndEvent {
   event: "end";
+  /** Polled every 20 ms, so a clip's own reading can be higher; the summary takes the highest of all. */
   peakRssMb: number;
   peakAnonMb: number;
 }
