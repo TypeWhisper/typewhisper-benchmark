@@ -109,6 +109,18 @@ class Stopped extends Error {
   }
 }
 
+/** Check both limits while cooling, including before resuming a suspended runner. */
+export async function waitForTextRun(phone: Pick<Phone, "charge" | "temperatures">, stop: { at: number }): Promise<void> {
+  for (;;) {
+    if (Date.now() >= stop.at) throw new Stopped();
+    if ((await phone.charge()) < MIN_CHARGE) throw new LowBattery();
+    const { battery } = await phone.temperatures();
+    if (Date.now() >= stop.at) throw new Stopped();
+    if (battery <= CONTINUE_BATTERY) return;
+    await sleep(Math.min(10_000, stop.at - Date.now()));
+  }
+}
+
 class Phone {
   constructor(private serial: string) {}
 
@@ -305,7 +317,14 @@ class Measurement {
       if (options.stop && now.battery >= PAUSE_BATTERY) {
         log(`  pausing at ${now.battery} °C battery temperature`);
         await phone.shell(`pkill -STOP run-${model.runner}; true`);
-        while (Date.now() < options.stop.at && (await phone.temperatures()).battery > CONTINUE_BATTERY) await sleep(10_000);
+        try {
+          await waitForTextRun(phone, options.stop);
+        } catch (error) {
+          // A suspended process cannot handle SIGTERM until it resumes.
+          await phone.shell(`pkill -KILL run-${model.runner}; true`);
+          await output.catch(() => {});
+          throw error;
+        }
         await phone.shell(`pkill -CONT run-${model.runner}; true`);
         continue;
       }
@@ -396,6 +415,7 @@ async function measureTexts(phone: Phone, folder: string, results: string, ids: 
   const audio = join(folder, "core");
   const wanted: Record<string, Clip[]> = {};
   for (const language of languages) {
+    if (Date.now() >= options.stop.at) throw new Stopped();
     wanted[language] = options.sample
       ? clips.sample.filter((clip) => clip.language === language)
       : await coreClips(language);
@@ -403,14 +423,17 @@ async function measureTexts(phone: Phone, folder: string, results: string, ids: 
     const queue = [...wanted[language]];
     await Promise.all(Array.from({ length: 4 }, async () => {
       for (let clip = queue.pop(); clip; clip = queue.pop()) {
+        if (Date.now() >= options.stop.at) return;
         await execFileAsync("ffmpeg", ["-nostdin", "-v", "error", "-i", clip.path, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", join(audio, language, clip.name)]);
       }
     }));
   }
+  if (Date.now() >= options.stop.at) throw new Stopped();
   await phone.shell(`mkdir -p ${REMOTE}/audio`);
   await phone.adb("push", `${audio}/.`, `${REMOTE}/audio/`);
   for (const id of ids) {
     const model = PHONE_MODELS[id];
+    if (Date.now() >= options.stop.at) throw new Stopped();
     const path = join(results, `${id}.json`);
     const report = JSON.parse(await readFile(path, "utf-8")) as PhoneReport;
     const done = (language: string) => report.runs.some((run) => run.kind === kind && run.clips[0]?.language === language);
@@ -423,7 +446,7 @@ async function measureTexts(phone: Phone, folder: string, results: string, ids: 
     for (const language of missing) {
       const steps = wanted[language].map((clip) => ({ tag: kind, language, name: `${language}/${clip.name}` }));
       try {
-        while (Date.now() < options.stop.at && (await phone.temperatures()).battery > CONTINUE_BATTERY) await sleep(10_000);
+        await waitForTextRun(phone, options.stop);
         report.runs.push(await measurement.run(kind, steps, { watch: true, stop: options.stop }));
       } catch (error) {
         if (error instanceof LowBattery || error instanceof Stopped) throw error;
