@@ -281,6 +281,7 @@ const BENCH_PROCESS_PATTERNS = [
   /^\S*\b(node|tsx)\s.*(typewhisper-benchmark|stt-bench).*src\/cli\.ts/,
   /-worker\.(py|swift)\b/,
   /\bFluidAudio(Next)?Worker\b/,
+  /\bKirinkiWorker\b/,
   /\bParakeetProbe\b/,
   /\bwhisper-(cli|server)\b/,
   /\bcrispasr\b/i,
