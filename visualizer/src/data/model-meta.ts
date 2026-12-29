@@ -1438,6 +1438,23 @@ const ENTRIES: Record<string, Entry> = {
     links: [hf("Trelis/streaming-transcription-1")],
     pr: 51,
   },
+  "mlx-audio:qwen3-asr-enhanced-0.6b": {
+    name: "Qwen3-ASR-Enhanced 0.6B (BF16)",
+    short: "Qwen3-ASR-Enhanced 0.6B",
+    org: "hynt",
+    family: "Qwen3-ASR",
+    params: "0.8B",
+    size: "~1.6 GB",
+    quant: "BF16",
+    license: "Apache 2.0",
+    languages: "30 languages (a Qwen3-ASR 0.6B fine-tune), tuned for Vietnamese",
+    trainedFor: [...EN_DE_RU, ...ROMANCE, "nl"],
+    tw: {
+      status: "candidate",
+      note: "A Qwen3-ASR 0.6B fine-tune for better Vietnamese and less invented text on silence, noise and music. Decoded with the model card's repetition penalty of 1.05 and the suite language.",
+    },
+    links: [hf("hynt/Qwen3-ASR-Enhanced-0.6B")],
+  },
   "mlx-audio:voxtral-mini-4b-realtime-4bit": {
     name: "Voxtral Mini 4B Realtime (4-bit)",
     short: "Voxtral Mini 4B",

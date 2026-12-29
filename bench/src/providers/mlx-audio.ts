@@ -124,6 +124,9 @@ export const TRELIS_REVISION = "653644a05787ee9443c39587f748c41a292c4f36";
 // The system prompt of the model card's examples: clean text without hesitation fillers.
 export const TRELIS_PROMPT = "mode=clean";
 
+// The hynt/Qwen3-ASR-Enhanced-0.6B revision the benchmark ran.
+export const QWEN3_ENHANCED_REVISION = "6362c7389ac55a6ab9cbff8bbc1c8b2fc9fbec3c";
+
 // SOV-Transcribe-1's languages; it has no Russian.
 const SOV_LANGUAGES = ["en", "de", "fr", "es", "it", "pt", "nl", "auto"];
 
@@ -335,6 +338,18 @@ export const MLX_MODELS: Record<string, MlxModel> = {
     revision: TRELIS_REVISION,
     language: "name",
     options: { system_prompt: TRELIS_PROMPT },
+    languages: [...Object.keys(QWEN3_LANGUAGES), "auto"],
+  },
+  // hynt's Qwen3-ASR-Enhanced-0.6B (Apache 2.0, released 2026-12-25): Qwen3-ASR 0.6B fine-tuned on 30
+  // languages, mostly Vietnamese, and on non-speech audio with empty targets. Same architecture and
+  // prompt format, in the repo's BF16 weights. Decoded as the model card does: greedy, no system
+  // prompt, repetition penalty 1.05. mlx-audio applies the penalty to a window of recent tokens; 512
+  // is the card's own output limit. No language for auto-detect.
+  "qwen3-asr-enhanced-0.6b": {
+    repo: "hynt/Qwen3-ASR-Enhanced-0.6B",
+    revision: QWEN3_ENHANCED_REVISION,
+    language: "name",
+    options: { repetition_penalty: 1.05, repetition_context_size: 512 },
     languages: [...Object.keys(QWEN3_LANGUAGES), "auto"],
   },
 };
