@@ -5,6 +5,7 @@ import type { Summary } from "../data/types";
 /** Hover text of a table value: the number, its clip count and why it may not compare. */
 export function valueTitle(summary: Summary, column: Column, value: Value): string {
   if (value.v == null) {
+    if (value.reason) return value.reason;
     if (column.metric === "price") {
       if (value.placeholder === "local") return "Runs on your device: no price per hour";
       return value.detail ?? "No list price recorded for this model";

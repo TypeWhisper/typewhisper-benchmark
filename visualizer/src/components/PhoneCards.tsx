@@ -1,0 +1,108 @@
+import { useId } from "react";
+import { bestValue, METRICS, betterFirst, type Column, type Row, type Value } from "../data/metrics";
+import type { Summary } from "../data/types";
+import { formatMetric } from "../lib/format";
+import type { Dir } from "../lib/url-state";
+import { ValueText } from "./LeaderboardTable";
+import { PhoneModelCell } from "./model-bits";
+
+interface Props {
+  summary: Summary;
+  rows: Row[];
+  columns: Column[];
+  sortColumn: Column;
+  dir: Dir;
+  onSort: (column: Column) => void;
+}
+
+function werLabel(values: Value[]): string {
+  const phone = values.filter((value) => value.onPhone).length;
+  if (phone === 0) return "WER, from the Mac";
+  return phone === values.length ? "WER, computed on the phone" : "WER, from the Mac or computed on the phone";
+}
+
+/** The phone table for narrow screens: one card per model, nothing to scroll sideways. */
+export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort }: Props) {
+  const sortId = useId();
+  const best = Object.fromEntries(columns.map((column) => [column.id, bestValue(rows, column)]));
+  const column = (id: string) => columns.find((candidate) => candidate.id === id) as Column;
+  const text = (row: Row, target: Column) => {
+    const value = row.values[target.id];
+    return <ValueText summary={summary} column={target} value={value} best={value.v != null && value.v === best[target.id]} />;
+  };
+  const werColumns = columns.filter((candidate) => candidate.metric === "wer");
+  return (
+    <div>
+      <div className="mb-4 flex items-end gap-2">
+        <div className="field min-w-0 flex-1">
+          <label htmlFor={sortId}>Sorted by</label>
+          <select
+            id={sortId}
+            className="select w-full"
+            value={sortColumn.id}
+            onChange={(event) => onSort(column(event.target.value))}
+          >
+            {columns.map((candidate) => (
+              <option key={candidate.id} value={candidate.id}>
+                {METRICS[candidate.metric].name}
+                {candidate.lang ? ` (${candidate.lang.toUpperCase()})` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button type="button" className="btn" onClick={() => onSort(sortColumn)}>
+          {dir === betterFirst(sortColumn) ? "Best first" : "Worst first"}
+        </button>
+      </div>
+      <ol className="border-t border-hairline">
+        {rows.map((row, index) => {
+          // Rows without a value come last.
+          const rank = row.values[sortColumn.id]?.v != null ? index + 1 : null;
+          const measured = werColumns.filter((candidate) => row.values[candidate.id].v != null);
+          const open = werColumns.filter((candidate) => row.values[candidate.id].v == null && !row.values[candidate.id].skipped);
+          const unsupported = werColumns.filter((candidate) => row.values[candidate.id].skipped);
+          const languages = (list: Column[]) => list.map((candidate) => candidate.lang?.toUpperCase()).join(", ");
+          return (
+            <li key={row.id} className="border-b border-hairline py-4">
+              <div className="flex items-start gap-2.5">
+                <span className="meta mt-0.5 w-5 flex-none tabular-nums">{rank ?? "–"}</span>
+                <PhoneModelCell row={row} />
+              </div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
+                {[
+                  { id: "speed", note: null },
+                  { id: "wait", note: row.phone?.idle != null ? `${formatMetric("idle", row.phone.idle)} after idle` : null },
+                  { id: "memory", note: `${formatMetric("memory", row.phone?.sizeMb)} file` },
+                ].map(({ id, note }) => (
+                  <div key={id}>
+                    <dt className="meta">{column(id).label}</dt>
+                    <dd className="text-[1.0625rem]">{text(row, column(id))}</dd>
+                    {note && <dd className="text-xs text-muted">{note}</dd>}
+                  </div>
+                ))}
+              </dl>
+              {werColumns.length > 0 && (
+                <div className="mt-3 text-sm">
+                  {measured.length > 0 && (
+                    <>
+                      <p className="meta">{werLabel(measured.map((candidate) => row.values[candidate.id]))}</p>
+                      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+                        {measured.map((candidate) => (
+                          <li key={candidate.id}>
+                            <span className="text-muted">{candidate.lang?.toUpperCase()}</span> {text(row, candidate)}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {open.length > 0 && <p className="mt-1 text-xs text-muted">Not measured yet: {languages(open)}</p>}
+                  {unsupported.length > 0 && <p className="mt-1 text-xs text-muted">Not supported: {languages(unsupported)}</p>}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
