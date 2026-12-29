@@ -124,6 +124,8 @@ void drop_from_cache(const std::string& files) {
     for (std::string path; std::getline(list, path, ',');) {
         const int fd = open(path.c_str(), O_RDONLY);
         if (fd < 0) throw std::runtime_error("cannot open " + path);
+        // Pages of a freshly pushed file that are not on flash yet would stay in memory.
+        if (fsync(fd) != 0) throw std::runtime_error("cannot write out " + path);
         posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED);
         close(fd);
     }
