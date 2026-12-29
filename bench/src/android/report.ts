@@ -1,3 +1,4 @@
+import { basename } from "path";
 import { median } from "../speed.js";
 
 /** Lengths of the clips for the time until the text is there. */
@@ -148,7 +149,11 @@ export function summarizePhone(runs: PhoneRun[]): PhoneSummary {
   const cold = runs.filter((run) => run.kind === "cold");
   const clips = cold.flatMap((run) => run.clips);
   const set = new Map<string, ClipEvent[]>();
-  for (const clip of clips.filter((c) => c.tag === "set")) set.set(clip.file, [...(set.get(clip.file) ?? []), clip]);
+  for (const clip of clips.filter((c) => c.tag === "set")) {
+    // A saved run has only the file name, a fresh one the path on the phone; --resume mixes both.
+    const key = `${clip.language}/${basename(clip.file)}`;
+    set.set(key, [...(set.get(key) ?? []), clip]);
+  }
   const allSetClips = [...set.values()];
   const setClips = allSetClips.filter((times) => times.every((clip) => clip.text));
   const emptyClips = allSetClips.length - setClips.length;

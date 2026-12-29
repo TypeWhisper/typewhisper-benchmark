@@ -55,6 +55,15 @@ describe("summarizePhone", () => {
     expect(summary.memory).toEqual({ loadedAnonMb: 50, peakAnonMb: 90, loadedRssMb: 200, peakRssMb: 300 });
   });
 
+  it("counts a clip of a saved and a fresh round as one", () => {
+    const summary = summarizePhone([
+      run({ clips: [clip("set", 1000)] }),
+      run({ round: 2, clips: [clip("set", 3000)] }),
+      run({ round: 3, clips: [clip("set", 1100, { file: "/data/local/tmp/tw-bench/audio/a.wav" })] }),
+    ]);
+    expect(summary.speedFactor).toBe(9.09);
+  });
+
   it("gives no speed for clips that came back empty", () => {
     const summary = summarizePhone([run({ clips: [clip("warm-3s", 80), clip("warm-10s", 5, { text: "" }), clip("set", 5, { text: "" })] })]);
     expect(summary.emptyClips).toBe(1);
