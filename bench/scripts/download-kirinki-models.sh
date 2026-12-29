@@ -4,9 +4,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-# The benchmark reads the path from .env, so a path set only there counts here too.
-if [[ -z "${KIRINKI_MODELS_PATH:-}" && -f "$ROOT/.env" ]]; then
-  KIRINKI_MODELS_PATH="$(sed -nE "s/^KIRINKI_MODELS_PATH=[\"']?([^\"'#]*[^\"'# ]).*/\\1/p" "$ROOT/.env" | tail -1)"
+# Node reads .env here as it does for the benchmark, so both use the same path; the shell's value wins.
+if [[ -f "$ROOT/.env" ]]; then
+  KIRINKI_MODELS_PATH="$(node --env-file="$ROOT/.env" -p 'process.env.KIRINKI_MODELS_PATH ?? ""')"
 fi
 BASE="${KIRINKI_MODELS_PATH:-models/kirinki}"
 [[ "$BASE" = /* ]] || BASE="$ROOT/$BASE"
