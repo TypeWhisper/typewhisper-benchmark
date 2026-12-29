@@ -70,6 +70,42 @@ export interface SpeedInfo {
   lang?: string;
 }
 
+/** A model on the Android phone (bench/android/results). */
+export interface PhoneEntry {
+  name: string;
+  /** Quantization or settings, e.g. "INT8" or "keyboard, 5 s windows". */
+  detail: string;
+  runtime: string;
+  /** The same model in the Mac's results. */
+  modelId?: string;
+  /** Offered in TypeWhisper for Android. */
+  inApp: boolean;
+  sizeMb: number;
+  languages: string[];
+  /** Audio seconds per second of processing; null when more than one clip in ten came back empty. */
+  speed: number | null;
+  /** Milliseconds until the text of a 10 s clip is there, with the model loaded and after a cold start. */
+  wait: number | null;
+  idle: number | null;
+  memoryMb: number;
+  emptyClips: number;
+  setClips: number;
+  at: string;
+  /** Per language: suites ran on the phone, or a sample gave the Mac's texts. Without entry: not measured. */
+  wer: Record<string, "phone" | "mac">;
+  /** Behind each "mac": clips with the same words, of how many. */
+  sample: Record<string, [same: number, clips: number]>;
+  /** Suites that ran on the phone. */
+  cells: Record<string, Cell>;
+}
+
+export interface PhoneInfo {
+  name: string;
+  soc: string;
+  android: string;
+  entries: Record<string, PhoneEntry>;
+}
+
 export interface Summary {
   schema: number;
   version: string;
@@ -81,6 +117,7 @@ export interface Summary {
   speed?: Record<string, SpeedInfo>;
   /** Speed runs on the other published machines: machine id -> model id -> run. */
   speedBy?: Record<string, Record<string, SpeedInfo>>;
+  phone?: PhoneInfo;
 }
 
 export const ClipStatus = { Ok: 0, Error: 1, Skipped: 2 } as const;

@@ -44,7 +44,7 @@ export interface Temperatures {
   status: number;
 }
 
-export type RunKind = "cold" | "parity" | "sustained" | "accuracy";
+export type RunKind = "cold" | "parity" | "sustained" | "accuracy" | "sample";
 
 /** One process on the phone. */
 export interface PhoneRun {
@@ -79,6 +79,24 @@ export function parseRunnerOutput(output: string): Pick<PhoneRun, "load" | "clip
   }
   if (!load || !end) throw new Error("the runner ended early");
   return { load, clips, end };
+}
+
+/** Puts the suite in front of a file name that an earlier clip of the list has already. */
+export function uniqueNames<T extends { suite: string; name: string }>(clips: T[]): T[] {
+  const taken = new Set<string>();
+  return clips.map((clip) => {
+    const name = taken.has(clip.name) ? `${clip.suite}-${clip.name}` : clip.name;
+    taken.add(name);
+    return { ...clip, name };
+  });
+}
+
+/** Charge counter, in the unit of the phone (µAh or mAh), and level in percent from `dumpsys battery`. */
+export function parseBattery(output: string): { counter: number; level: number } {
+  const value = (name: string) => Number(output.match(new RegExp(`^\\s*${name}: (\\d+)`, "m"))?.[1]);
+  const battery = { counter: value("Charge counter"), level: value("level") };
+  if (!(battery.counter > 0 && battery.level > 0)) throw new Error("no charge counter in the battery state");
+  return battery;
 }
 
 /** From `dumpsys thermalservice`: the current values, not the cached ones above them. */

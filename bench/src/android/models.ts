@@ -1,5 +1,8 @@
 import { fileURLToPath } from "url";
 import { join } from "path";
+import { TINYASR_PACKS } from "../providers/tinyasr.js";
+
+const TINYASR_FILES = [...new Set(Object.values(TINYASR_PACKS))].map((pack) => `${pack}.tzf`);
 
 const MODELS = fileURLToPath(new URL("../../../models", import.meta.url));
 
@@ -48,6 +51,10 @@ function remote(folder: string, base: string, files: Array<[name: string, source
   }));
 }
 
+const ROMANCE = ["fr", "es", "it", "pt"];
+/** Languages of the phone runs, all with core suites: the site's order. */
+export const PHONE_LANGUAGES = ["en", "de", ...ROMANCE, "nl", "ru"];
+
 const WHISPER_TOKENS = "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126";
 
 function whisper(size: string, name: string, revision: string, encoder: string, decoder: string, reference: string): PhoneModel {
@@ -57,7 +64,7 @@ function whisper(size: string, name: string, revision: string, encoder: string, 
     runtime: SHERPA,
     threads: 4,
     args: ["type=whisper", "dir=DIR"],
-    languages: ["en", "de"],
+    languages: PHONE_LANGUAGES,
     inApp: true,
     reference: { result: reference, sameWeights: false },
     files: remote(`whisper-${size}`, hf(`csukuangfj/sherpa-onnx-whisper-${size}`, revision), [
@@ -79,7 +86,7 @@ function kirinki(name: string, profile: "app" | "keyboard", pinned: boolean, ref
     runtime: KIRINKI,
     threads: pinned ? 0 : 4,
     args: ["model=DIR/kirinki-global-v1.kbin", `profile=${profile}`, "mode=clean", `pin=${pinned ? 1 : 0}`],
-    languages: ["en", "de"],
+    languages: ["en", "de", ...ROMANCE],
     inApp: false,
     reference: { result: reference, sameWeights: true },
     files: [
@@ -104,7 +111,7 @@ export const PHONE_MODELS: Record<string, PhoneModel> = {
     runtime: CRISPASR,
     threads: 4,
     args: ["model=DIR/model.gguf"],
-    languages: ["en", "de"],
+    languages: ["en", "de", ...ROMANCE, "nl"],
     inApp: true,
     reference: { result: "crispasr_cohere-transcribe-2.0-nano-q8_0", sameWeights: true },
     files: [
@@ -122,7 +129,7 @@ export const PHONE_MODELS: Record<string, PhoneModel> = {
     runtime: CRISPASR,
     threads: 4,
     args: ["model=DIR/model.gguf"],
-    languages: ["en", "de"],
+    languages: ["en", "de", ...ROMANCE, "nl"],
     inApp: true,
     reference: { result: "crispasr_cohere-transcribe-2.0-q5_k", sameWeights: true },
     files: [
@@ -140,7 +147,7 @@ export const PHONE_MODELS: Record<string, PhoneModel> = {
     runtime: SHERPA,
     threads: 4,
     args: ["type=transducer", "dir=DIR"],
-    languages: ["en", "de"],
+    languages: PHONE_LANGUAGES,
     inApp: true,
     reference: { result: "fluidaudio_parakeet-ultra", sameWeights: false },
     files: remote("parakeet-ultra", hf("mldecode/parakeet-ultra-onnx-int8", "3282a6e32885b431c1543d58c7710e6e3412eac0"), [
@@ -156,7 +163,7 @@ export const PHONE_MODELS: Record<string, PhoneModel> = {
     runtime: SHERPA,
     threads: 4,
     args: ["type=transducer", "dir=DIR"],
-    languages: ["en", "de"],
+    languages: PHONE_LANGUAGES,
     inApp: true,
     reference: { result: "sherpa-onnx_parakeet-tdt-0.6b", sameWeights: true },
     files: ["tokens.txt", "joiner.int8.onnx", "decoder.int8.onnx", "encoder.int8.onnx"].map((name) => ({
@@ -170,7 +177,7 @@ export const PHONE_MODELS: Record<string, PhoneModel> = {
     runtime: SHERPA,
     threads: 4,
     args: ["type=canary", "dir=DIR"],
-    languages: ["en", "de"],
+    languages: ["en", "de", "fr", "es"],
     inApp: true,
     reference: { result: "sherpa-onnx_canary-180m-flash", sameWeights: true },
     files: ["tokens.txt", "decoder.int8.onnx", "encoder.int8.onnx"].map((name) => ({
@@ -223,7 +230,7 @@ export const PHONE_MODELS: Record<string, PhoneModel> = {
     runtime: SHERPA,
     threads: 4,
     args: ["type=nemotron", "dir=DIR"],
-    languages: ["en", "de"],
+    languages: PHONE_LANGUAGES,
     inApp: true,
     reference: { result: "fluidaudio_nemotron-3.5-asr-streaming-0.6b", sameWeights: false },
     files: remote("nemotron-3.5-streaming", hf("csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-1120ms-int8-2026-06-11", "cba1c96ca5ef0e8393b50584ae153a79145dc492"), [
@@ -239,10 +246,10 @@ export const PHONE_MODELS: Record<string, PhoneModel> = {
     runtime: "tinyasr 39021c5 (Rust, CPU)",
     threads: 4,
     args: ["dir=DIR"],
-    languageArgs: { en: ["pack=en-ru-uk"], de: ["pack=fr-de"] },
-    languages: ["en", "de"],
+    languageArgs: Object.fromEntries(PHONE_LANGUAGES.map((language) => [language, [`pack=${TINYASR_PACKS[language]}`]])),
+    languages: PHONE_LANGUAGES,
     inApp: false,
     reference: { result: "tinyasr_tinyasr", sameWeights: true },
-    files: ["en-ru-uk.tzf", "fr-de.tzf", "silero_vad.onnx"].map((name) => ({ name, local: join(MODELS, "tinyasr", name) })),
+    files: [...TINYASR_FILES, "silero_vad.onnx"].map((name) => ({ name, local: join(MODELS, "tinyasr", name) })),
   },
 };
