@@ -82,7 +82,11 @@ export function parseRunnerOutput(output: string): Pick<PhoneRun, "load" | "clip
 
 /** From `dumpsys thermalservice`: the current values, not the cached ones above them. */
 export function parseTemperatures(output: string): Temperatures {
-  const current = output.slice(Math.max(0, output.indexOf("Current temperatures from HAL")));
+  const header = output.indexOf("Current temperatures from HAL");
+  const status = output.match(/Thermal Status: (\d+)/)?.[1];
+  // Without them a warm phone could look cool enough to start.
+  if (header < 0 || status === undefined) throw new Error("dumpsys thermalservice lists no current temperatures or no status");
+  const current = output.slice(header);
   const values = (type: number) =>
     [...current.matchAll(/Temperature\{mValue=([\d.-]+), mType=(\d+)/g)].filter((m) => Number(m[2]) === type).map((m) => Number(m[1]));
   const [cpu, battery, skin] = [values(0), values(2), values(3)];
@@ -91,7 +95,7 @@ export function parseTemperatures(output: string): Temperatures {
     battery: battery[0],
     skin: skin[0],
     cpu: Math.max(...cpu),
-    status: Number(output.match(/Thermal Status: (\d+)/)?.[1] ?? 0),
+    status: Number(status),
   };
 }
 
@@ -126,6 +130,10 @@ export interface PhoneSummary {
     maxStatus: number;
   } | null;
 }
+
+/** Highest reading of a run. The runner polls its peak, so a reading at the end of a clip can be above it. */
+const peak = (run: PhoneRun, key: "anonMb" | "rssMb") =>
+  Math.max(run.end[key === "anonMb" ? "peakAnonMb" : "peakRssMb"], run.load[key], ...run.clips.map((clip) => clip[key]));
 
 /** The first and last minute of a sustained run compared. */
 function sustainedSummary(run: PhoneRun): PhoneSummary["sustained"] {
@@ -188,9 +196,9 @@ export function summarizePhone(runs: PhoneRun[]): PhoneSummary {
     latency,
     memory: {
       loadedAnonMb: medianOf(cold.map((run) => run.load.anonMb)),
-      peakAnonMb: medianOf(cold.filter((run) => run.clips.length > 1).map((run) => run.end.peakAnonMb)),
+      peakAnonMb: medianOf(cold.filter((run) => run.clips.length > 1).map((run) => peak(run, "anonMb"))),
       loadedRssMb: medianOf(cold.map((run) => run.load.rssMb)),
-      peakRssMb: medianOf(cold.filter((run) => run.clips.length > 1).map((run) => run.end.peakRssMb)),
+      peakRssMb: medianOf(cold.filter((run) => run.clips.length > 1).map((run) => peak(run, "rssMb"))),
     },
     startBattery: batteries.length ? { min: Math.min(...batteries), max: Math.max(...batteries) } : null,
     sustained: sustained ? sustainedSummary(sustained) : null,
