@@ -27,7 +27,7 @@ function phoneMeta(id: string, entry: PhoneEntry): ModelMeta {
     short: entry.name,
     runtime: entry.runtime,
     quant: /^(INT|Q)\d/.test(entry.detail) ? entry.detail : undefined,
-    tw: entry.inApp && base.tw.status !== "engine" ? { status: "engine", note: "Offered in TypeWhisper for Android." } : base.tw,
+    tw: entry.inApp ? { status: "engine", note: "Offered in TypeWhisper for Android." } : base.tw.status === "engine" ? { status: "reference" } : base.tw,
   };
 }
 

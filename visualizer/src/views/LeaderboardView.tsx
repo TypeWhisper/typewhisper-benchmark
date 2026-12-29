@@ -237,12 +237,16 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
                 <p className="mt-1.5 text-[1.75rem] leading-none font-semibold tracking-[-0.02em]">
                   {formatMetric("wer", row.values[column.id].v)}
                 </p>
-                <Link
-                  to={(s) => withView(s, "model", { model: row.phone?.modelId ?? row.id })}
-                  className="mt-1.5 inline-block text-sm text-muted hover:text-accent hover:underline"
-                >
-                  {row.meta.name}
-                </Link>
+                {row.phone && !row.phone.modelId ? (
+                  <span className="mt-1.5 inline-block text-sm text-muted">{row.meta.name}</span>
+                ) : (
+                  <Link
+                    to={(s) => withView(s, "model", { model: row.phone?.modelId ?? row.id })}
+                    className="mt-1.5 inline-block text-sm text-muted hover:text-accent hover:underline"
+                  >
+                    {row.meta.name}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

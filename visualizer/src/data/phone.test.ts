@@ -64,6 +64,17 @@ describe("the phone leaderboard", () => {
     expect(phoneRows(summary, columns, { tw: "engine", q: "" }).map((row) => row.id)).toEqual(["same", "own"]);
   });
 
+  it("does not copy Mac plugin names or defaults to Android", () => {
+    const entries = {
+      ultra: entry({ modelId: "fluidaudio:parakeet-ultra" }),
+      other: entry({ modelId: "whisper-cpp:small", inApp: false }),
+    };
+    const data = { ...summary, phone: { ...summary.phone!, entries } };
+    const [ultra, other] = phoneRows(data, [], { tw: "all", q: "" });
+    expect(ultra.meta.tw).toEqual({ status: "engine", note: "Offered in TypeWhisper for Android." });
+    expect(other.meta.tw.status).toBe("reference");
+  });
+
   it("counts the models without a run on the phone", () => {
     expect(withoutPhone(summary)).toEqual({ cloud: 1, local: 1 });
   });
