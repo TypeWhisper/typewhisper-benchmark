@@ -62,6 +62,8 @@ export class KirinkiProvider implements STTProvider {
   type = "local" as const;
   models = Object.keys(KIRINKI_MODELS);
 
+  /** Counts releases, so a clip still converting cannot start the worker again with the old model. */
+  private releases = 0;
   private worker = new JsonLineWorker("Kirinki", async (signal) => {
     await execFileAsync("swift", ["build", "-c", "release", "--package-path", WORKER_PACKAGE], {
       maxBuffer: 64 * 1024 * 1024,
@@ -95,20 +97,23 @@ export class KirinkiProvider implements STTProvider {
 
   async transcribe(audio: AudioInput, model: string, signal?: AbortSignal): Promise<TranscriptionResult> {
     const { mode, profile } = this.entry(model);
-    const res = await withPcm16kWav(audio.filePath, (file) =>
-      this.worker.request({ profile, mode, language: audio.language, file }, TIMEOUTS.transcribeMs, signal)
-    );
+    const releases = this.releases;
+    const res = await withPcm16kWav(audio.filePath, async (file) => {
+      if (releases !== this.releases) throw new Error("Kirinki was released while the clip was converted");
+      return this.worker.request({ profile, mode, language: audio.language, file }, TIMEOUTS.transcribeMs, signal);
+    });
     if (res.error) throw new Error(res.error);
     return { text: (res.text ?? "").trim(), durationMs: Math.round(res.durationMs ?? 0), cost: 0, model };
   }
 
   /** Stops the worker, so the next model does not share memory with this one. */
   release(_model?: string): void {
+    this.releases += 1;
     this.worker.dispose();
   }
 
   dispose(): void {
-    this.worker.dispose();
+    this.release();
   }
 
   private entry(model: string): KirinkiModel {
