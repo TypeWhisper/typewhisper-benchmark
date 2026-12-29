@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { LoadedReference } from "./score.js";
-import { scoreHypothesis, summarize, validateHypothesis } from "./score.js";
+import {
+  isUnknownSpeaker,
+  loadDiarizationSet,
+  loadReferences,
+  scoreHypothesis,
+  summarize,
+  validateHypothesis,
+} from "./score.js";
 import type { DiarizationHypothesisFile, DiarizationSet } from "./types.js";
 
 const set: DiarizationSet = {
@@ -121,6 +128,15 @@ describe("scoreHypothesis", () => {
     expect(report.items[0].costUsd).toBe(0.001);
   });
 
+  it("ignores files that were taken out of the set", async () => {
+    const good = [{ id: "synthetic/de-2sp", turns: [[0, 5, "s0"], [5, 10, "s1"]] as [number, number, string][], processingMs: 500 }];
+    const old = { id: "synthetic/en-2sp", turns: [[0, 9, "s0"]] as [number, number, string][], processingMs: 500 };
+    const reduced = { ...set, excluded: [{ id: "synthetic/en-2sp", reason: "wrong reference" }] };
+    expect(validateHypothesis(file([...good, old]), set).join()).toMatch(/unknown item synthetic\/en-2sp/);
+    const report = await scoreHypothesis(file([...good, old]), reduced, references);
+    expect(report).toEqual(await scoreHypothesis(file(good), set, references));
+  });
+
   it("rejects unknown groups", () => {
     expect(validateHypothesis({ ...file([]), groups: ["nope" as never] }, set).join("\n")).toMatch(/unknown group nope/);
     expect(validateHypothesis({ ...file([]), groups: [] }, set).join("\n")).toMatch(/non-empty/);
@@ -133,5 +149,21 @@ describe("scoreHypothesis", () => {
     expect(problems.join("\n")).toMatch(/engineId/);
     expect(problems.join("\n")).toMatch(/unknown item nope/);
     expect(problems.join("\n")).toMatch(/end >= start/);
+  });
+});
+
+describe("diarization-v1", () => {
+  it("names a known speaker for every reference turn", async () => {
+    for (const label of ["en-None", "fr-none", "None", "en-", "", "de-nan"]) expect(isUnknownSpeaker(label)).toBe(true);
+    for (const label of ["en-124969", "de-1", "FEE005", "Nonette"]) expect(isUnknownSpeaker(label)).toBe(false);
+
+    const real = await loadDiarizationSet();
+    const loaded = await loadReferences(real); // throws for a turn without a known speaker
+    for (const item of real.items) {
+      expect(new Set(loaded.get(item.id)!.turns[0][1].map((t) => t.speaker)).size, item.id).toBe(item.speakers);
+    }
+    const ids = real.items.map((item) => item.id);
+    expect(ids).not.toContain("synthetic/en-2sp-45s");
+    expect(ids).not.toContain("synthetic/fr-2sp-45s");
   });
 });

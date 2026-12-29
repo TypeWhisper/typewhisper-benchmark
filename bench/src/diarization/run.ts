@@ -85,8 +85,11 @@ async function macMachine(): Promise<DiarizationMachine> {
 
 function makeWorker(kind: keyof typeof WORKERS): JsonLineWorker {
   const w = WORKERS[kind];
-  return new JsonLineWorker(w.label, async () => {
-    await execFileAsync("swift", ["build", "-c", "release", "--package-path", w.package], { maxBuffer: 64 * 1024 * 1024 });
+  return new JsonLineWorker(w.label, async (signal) => {
+    await execFileAsync("swift", ["build", "-c", "release", "--package-path", w.package], {
+      maxBuffer: 64 * 1024 * 1024,
+      signal,
+    });
     return { file: join(w.package, ".build", "release", w.binary), args: [] };
   });
 }

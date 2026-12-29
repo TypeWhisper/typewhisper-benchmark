@@ -6,18 +6,24 @@ by the same code.
 
 ## Set
 
-`diarization-set.json` (`diarization-v1`) lists 54 files with their checksums:
+`diarization-set.json` (`diarization-v1`) lists 52 files with their checksums:
 
 | Group | Files | Audio | What it tests |
 |---|---|---|---|
 | `ami-array` | 16 AMI test meetings, table microphone array (`Array1-01`) | 9.1 h | A phone or laptop on a meeting table: far field, overlap |
 | `ami-headset` | the same meetings, mixed close-talk headsets (`Mix-Headset`) | 9.1 h | Clean meeting audio; what most published AMI numbers use |
-| `synthetic` | 22 conversations from VoxPopuli parliament speech (CC0), de, en, fr, es, it and de-en, 2 to 6 speakers, 0.9 to 8 min | 1.1 h | Speaker counts and languages, no overlap |
+| `synthetic` | 20 conversations from VoxPopuli parliament speech (CC0), de, en, fr, es, it and de-en, 2 to 6 speakers, 0.9 to 8 min | 1.0 h | Speaker counts and languages, no overlap |
 
 Audio: `bench/scripts/download-diarization-set.sh` downloads it to `bench/audio/datasets/diarization`
 (AMI from the University of Edinburgh mirror, the synthetic conversations from the
-`diarization-set-v1` release asset). `make-diarization-synthetic.py` rebuilds the synthetic
-conversations from VoxPopuli with the same seed.
+`diarization-set-v1` release asset). `make-diarization-synthetic.py --published-v1` rebuilds the synthetic
+conversations from VoxPopuli with the same draw.
+
+Two files of the release asset, `en-2sp-45s` and `fr-2sp-45s`, are no longer part of the set. They hold
+recordings for which VoxPopuli has no speaker id, and the reference counted the different people in them as one
+speaker, so an engine that told them apart scored as wrong. The manifest lists them under `excluded`. Older
+hypothesis files still contain them, and the scorer ignores them. The script now leaves out recordings without a
+speaker id.
 
 ## References
 
@@ -68,7 +74,7 @@ conversation).
 
 - **Deepgram** runs twice: with its current diarizer (`diarize_model=latest`, v2) and with v1, which
   `diarize=true` still selects.
-- **Groups:** `ami-array` and `synthetic` only (10.2 h per API), because every hour costs money. The
+- **Groups:** `ami-array` and `synthetic` only (10.1 h per API), because every hour costs money. The
   hypothesis file lists them in `groups`, and the scorer leaves the headset mix out instead of counting it
   as missed.
 - **Turns:** the APIs label words, not regions. A speaker's consecutive words join into one turn across

@@ -28,6 +28,7 @@ import { OpenRouterProvider } from "./openrouter.js";
 import { MicrosoftAIProvider } from "./microsoft-ai.js";
 import { SpeechifyProvider } from "./speechify.js";
 import { GeminiProvider } from "./gemini.js";
+import { TinyAsrProvider } from "./tinyasr.js";
 
 const ALL_PROVIDERS: STTProvider[] = [
   new OpenAIProvider(),
@@ -60,6 +61,7 @@ const ALL_PROVIDERS: STTProvider[] = [
   new NeedleProvider(),
   new ArcProvider(),
   new GigaAmOnnxProvider(),
+  new TinyAsrProvider(),
 ];
 
 export function getAllProviders(): STTProvider[] {

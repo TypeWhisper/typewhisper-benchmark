@@ -68,6 +68,28 @@ describe("JsonLineWorker", () => {
     }
   });
 
+  it("cancels the build of a start past the deadline", async () => {
+    let builds = 0;
+    let stopped = 0;
+    const worker = new JsonLineWorker("echo", (signal) => {
+      builds += 1;
+      return new Promise((_, reject) =>
+        signal.addEventListener("abort", () => {
+          stopped += 1;
+          reject(signal.reason);
+        })
+      );
+    });
+    const late = await worker.request({}, 50);
+    expect(late.error).toMatch(/did not answer/);
+    expect([builds, stopped]).toEqual([1, 1]);
+    const next = worker.request({}, 5_000);
+    await new Promise((r) => setTimeout(r, 20));
+    worker.dispose();
+    expect((await next).error).toMatch(/start was cancelled/);
+    expect([builds, stopped]).toEqual([2, 2]);
+  });
+
   it("skips a request aborted while queued and stops the worker for one aborted while running", async () => {
     const worker = echoWorker();
     try {

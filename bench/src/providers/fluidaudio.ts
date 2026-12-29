@@ -191,9 +191,10 @@ export class FluidAudioProvider implements STTProvider {
   private built?: Promise<void>;
   private pending = new Map<number, (res: WorkerResponse) => void>();
   private nextId = 1;
-  private nextWorker = new JsonLineWorker("FluidAudio (next)", async () => {
+  private nextWorker = new JsonLineWorker("FluidAudio (next)", async (signal) => {
     await execFileAsync("swift", ["build", "-c", "release", "--package-path", NEXT_WORKER_PACKAGE], {
       maxBuffer: 64 * 1024 * 1024,
+      signal,
     });
     return { file: NEXT_WORKER_BINARY, args: [] };
   });
