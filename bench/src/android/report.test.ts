@@ -50,6 +50,8 @@ describe("parseTemperatures", () => {
       "Current temperatures from HAL:", value(33, 0), value(35.5, 0), value(28, 2), value(28.5, 3)].join("\n");
     expect(parseTemperatures(output)).toEqual({ battery: 28, skin: 28.5, cpu: 35.5, status: 2 });
     expect(() => parseTemperatures("nothing")).toThrow();
+    expect(() => parseTemperatures(output.replace("Current temperatures from HAL:", ""))).toThrow("no current temperatures");
+    expect(() => parseTemperatures(output.replace("Thermal Status: 2", ""))).toThrow("no status");
   });
 });
 
@@ -67,6 +69,20 @@ describe("summarizePhone", () => {
     expect(summary.coresBusy).toBe(4);
     expect(summary.loadMs).toBe(500);
     expect(summary.memory).toEqual({ loadedAnonMb: 50, peakAnonMb: 90, loadedRssMb: 200, peakRssMb: 300 });
+  });
+
+  it("counts a clip of a saved and a fresh round as one", () => {
+    const summary = summarizePhone([
+      run({ clips: [clip("set", 1000)] }),
+      run({ round: 2, clips: [clip("set", 3000)] }),
+      run({ round: 3, clips: [clip("set", 1100, { file: "/data/local/tmp/tw-bench/audio/a.wav" })] }),
+    ]);
+    expect(summary.speedFactor).toBe(9.09);
+  });
+
+  it("raises the polled peak to the highest reading", () => {
+    const clips = [clip("set", 1000, { rssMb: 310 }), clip("set", 1000, { anonMb: 80 })];
+    expect(summarizePhone([run({ clips })]).memory).toMatchObject({ peakAnonMb: 90, peakRssMb: 310 });
   });
 
   it("gives no speed for clips that came back empty", () => {

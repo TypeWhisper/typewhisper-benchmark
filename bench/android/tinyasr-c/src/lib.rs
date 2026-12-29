@@ -41,7 +41,9 @@ pub unsafe extern "C" fn tinyasr_transcribe(
     samples: *const f32,
     count: usize,
 ) -> *mut c_char {
-    let (models, samples) = unsafe { (&*models, std::slice::from_raw_parts(samples, count)) };
+    let models = unsafe { &*models };
+    // The pointer of an empty C++ vector can be null, which from_raw_parts does not allow.
+    let samples = if count == 0 { &[] } else { unsafe { std::slice::from_raw_parts(samples, count) } };
     let Ok(mut pass) = Transcription::new(models, unsafe { text(language) }, DEFAULT_BEAM) else {
         return std::ptr::null_mut();
     };

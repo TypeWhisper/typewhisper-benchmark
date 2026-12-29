@@ -1,3 +1,4 @@
+import { basename } from "path";
 import { median } from "../speed.js";
 
 /** Lengths of the clips for the time until the text is there. */
@@ -99,7 +100,11 @@ export function parseBattery(output: string): { counter: number; level: number }
 
 /** From `dumpsys thermalservice`: the current values, not the cached ones above them. */
 export function parseTemperatures(output: string): Temperatures {
-  const current = output.slice(Math.max(0, output.indexOf("Current temperatures from HAL")));
+  const header = output.indexOf("Current temperatures from HAL");
+  const status = output.match(/Thermal Status: (\d+)/)?.[1];
+  // Without them a warm phone could look cool enough to start.
+  if (header < 0 || status === undefined) throw new Error("dumpsys thermalservice lists no current temperatures or no status");
+  const current = output.slice(header);
   const values = (type: number) =>
     [...current.matchAll(/Temperature\{mValue=([\d.-]+), mType=(\d+)/g)].filter((m) => Number(m[2]) === type).map((m) => Number(m[1]));
   const [cpu, battery, skin] = [values(0), values(2), values(3)];
@@ -108,7 +113,7 @@ export function parseTemperatures(output: string): Temperatures {
     battery: battery[0],
     skin: skin[0],
     cpu: Math.max(...cpu),
-    status: Number(output.match(/Thermal Status: (\d+)/)?.[1] ?? 0),
+    status: Number(status),
   };
 }
 
@@ -144,6 +149,10 @@ export interface PhoneSummary {
   } | null;
 }
 
+/** Highest reading of a run. The runner polls its peak, so a reading at the end of a clip can be above it. */
+const peak = (run: PhoneRun, key: "anonMb" | "rssMb") =>
+  Math.max(run.end[key === "anonMb" ? "peakAnonMb" : "peakRssMb"], run.load[key], ...run.clips.map((clip) => clip[key]));
+
 /** The first and last minute of a sustained run compared. */
 function sustainedSummary(run: PhoneRun): PhoneSummary["sustained"] {
   const start = run.load.ms;
@@ -166,7 +175,11 @@ export function summarizePhone(runs: PhoneRun[]): PhoneSummary {
   const cold = runs.filter((run) => run.kind === "cold");
   const clips = cold.flatMap((run) => run.clips);
   const set = new Map<string, ClipEvent[]>();
-  for (const clip of clips.filter((c) => c.tag === "set")) set.set(clip.file, [...(set.get(clip.file) ?? []), clip]);
+  for (const clip of clips.filter((c) => c.tag === "set")) {
+    // A saved run has only the file name, a fresh one the path on the phone; --resume mixes both.
+    const key = `${clip.language}/${basename(clip.file)}`;
+    set.set(key, [...(set.get(key) ?? []), clip]);
+  }
   const allSetClips = [...set.values()];
   const setClips = allSetClips.filter((times) => times.every((clip) => clip.text));
   const emptyClips = allSetClips.length - setClips.length;
@@ -201,9 +214,9 @@ export function summarizePhone(runs: PhoneRun[]): PhoneSummary {
     latency,
     memory: {
       loadedAnonMb: medianOf(cold.map((run) => run.load.anonMb)),
-      peakAnonMb: medianOf(cold.filter((run) => run.clips.length > 1).map((run) => run.end.peakAnonMb)),
+      peakAnonMb: medianOf(cold.filter((run) => run.clips.length > 1).map((run) => peak(run, "anonMb"))),
       loadedRssMb: medianOf(cold.map((run) => run.load.rssMb)),
-      peakRssMb: medianOf(cold.filter((run) => run.clips.length > 1).map((run) => run.end.peakRssMb)),
+      peakRssMb: medianOf(cold.filter((run) => run.clips.length > 1).map((run) => peak(run, "rssMb"))),
     },
     startBattery: batteries.length ? { min: Math.min(...batteries), max: Math.max(...batteries) } : null,
     sustained: sustained ? sustainedSummary(sustained) : null,

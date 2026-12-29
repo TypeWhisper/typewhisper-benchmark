@@ -187,6 +187,8 @@ async function ensureLocal(file: PhoneFile): Promise<void> {
     await execFileAsync("curl", ["-fsSL", "--retry", "3", "-o", `${file.local}.part`, file.url]);
     if (file.sha256 && (await sha256(`${file.local}.part`)) !== file.sha256) throw new Error(`${file.url} has another SHA-256`);
     await rename(`${file.local}.part`, file.local);
+  } else if (file.sha256 && (await sha256(file.local)) !== file.sha256) {
+    throw new Error(`${file.local} has another SHA-256`);
   }
 }
 
@@ -320,7 +322,10 @@ class Measurement {
         throw new LowBattery();
       }
     }
-    const parsed = parseRunnerOutput(await output);
+    const parsed = await output.then(parseRunnerOutput).catch(async (error: Error) => {
+      const stderr = await phone.shell(`tail -n 5 ${REMOTE}/stderr.txt`).catch(() => "");
+      throw new Error([error.message, stderr.trim()].filter(Boolean).join("\n"));
+    });
     return {
       kind, round: this.round, position: this.position, startedAt: startedAt.toISOString(), before, after: await phone.temperatures(),
       maxClocksMhz: await phone.maxClocks(),
