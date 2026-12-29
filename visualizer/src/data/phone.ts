@@ -69,7 +69,8 @@ function phoneValue(summary: Summary, entry: PhoneEntry, column: Column): Value 
   if (column.metric === "memory") return { ...empty, v: entry.memoryMb, detail: `model file ${entry.sizeMb} MB · ${measured}` };
   const v = column.metric === "speed" ? entry.speed : column.metric === "wait" ? entry.wait : entry.idle;
   if (v != null) return { ...empty, v, detail: measured };
-  return { ...empty, placeholder: "no value", reason: emptyNote(entry) };
+  const reason = entry.speed == null ? emptyNote(entry) : "The 10 s clip came back without text in this run, so there is no time for it";
+  return { ...empty, placeholder: "no value", reason };
 }
 
 /** Why a model has no speed. Names the run, so it stays true when an app works around it. */

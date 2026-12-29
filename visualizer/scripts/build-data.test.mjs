@@ -246,6 +246,10 @@ describe("phoneEntry", () => {
     expect(entry.wer.de).toBeUndefined();
   });
 
+  it("counts a difference of exactly the tolerance as agreement", () => {
+    expect(phoneEntry(report({ text: [text("en", 0.1, 0.095), text("de", 0.1001, 0.095)] }), models).wer).toEqual({ en: "mac" });
+  });
+
   it("does not take them for other weights, and prefers suites that ran on the phone", () => {
     expect(phoneEntry(report({ reference: { result: "acme_fast", sameWeights: false } }), models).wer).toEqual({});
     const entry = phoneEntry(report({ accuracy: [{ language: "de", suites: { "clean-de": { clips: 5, wer: 0.08 } } }] }), models);

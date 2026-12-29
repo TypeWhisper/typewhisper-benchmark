@@ -58,6 +58,13 @@ describe("the phone leaderboard", () => {
     expect(rows.silent.values.speed.reason).toContain("no text for 17 of 30 clips");
   });
 
+  it("does not claim a missing speed when only the 10 s clip came back empty", () => {
+    const data = { ...summary, phone: { ...summary.phone!, entries: { gap: entry({ wait: null, emptyClips: 1 }) } } };
+    const [{ values }] = phoneRows(data, columns, { tw: "all", q: "" });
+    expect(values.speed.v).toBe(10);
+    expect(values.wait).toMatchObject({ v: null, reason: "The 10 s clip came back without text in this run, so there is no time for it" });
+  });
+
   it("filters by search text and by TypeWhisper for Android", () => {
     expect(phoneRows(summary, columns, { tw: "all", q: "own int8 sherpa" }).map((row) => row.id)).toEqual([]);
     expect(phoneRows(summary, columns, { tw: "all", q: "own sherpa" }).map((row) => row.id)).toEqual(["own"]);

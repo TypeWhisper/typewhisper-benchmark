@@ -296,7 +296,8 @@ export function phoneEntry(report, models) {
   }
   for (const check of report.text ?? []) {
     if (wer[check.language] || !modelId || !report.reference.sameWeights || check.referenceWer == null) continue;
-    if (Math.abs(check.wer - check.referenceWer) > PHONE_SAMPLE_TOLERANCE) continue;
+    // Both rates have four decimals; without rounding, 0.1 - 0.095 is above 0.005.
+    if (Number(Math.abs(check.wer - check.referenceWer).toFixed(4)) > PHONE_SAMPLE_TOLERANCE) continue;
     wer[check.language] = "mac";
     sample[check.language] = [check.sameWords, check.clips];
   }

@@ -309,37 +309,30 @@ class Measurement {
       throw error;
     }).finally(() => (running = false));
     const during: NonNullable<PhoneRun["during"]> = [];
-    while (options.watch && running) {
-      await Promise.race([sleep(10_000), output]);
-      if (!running) break;
-      const now = await phone.temperatures();
-      during.push({ ...now, atSeconds: Math.round((Date.now() - startedAt.getTime()) / 1000) });
-      if (options.stop && now.battery >= PAUSE_BATTERY) {
-        log(`  pausing at ${now.battery} °C battery temperature`);
-        await phone.shell(`pkill -STOP run-${model.runner}; true`);
-        try {
+    try {
+      while (options.watch && running) {
+        await Promise.race([sleep(10_000), output]);
+        if (!running) break;
+        const now = await phone.temperatures();
+        during.push({ ...now, atSeconds: Math.round((Date.now() - startedAt.getTime()) / 1000) });
+        if (options.stop && now.battery >= PAUSE_BATTERY) {
+          log(`  pausing at ${now.battery} °C battery temperature`);
+          await phone.shell(`pkill -STOP run-${model.runner}; true`);
           await waitForTextRun(phone, options.stop);
-        } catch (error) {
-          // A suspended process cannot handle SIGTERM until it resumes.
-          await phone.shell(`pkill -KILL run-${model.runner}; true`);
-          await output.catch(() => {});
-          throw error;
+          await phone.shell(`pkill -CONT run-${model.runner}; true`);
+          continue;
         }
-        await phone.shell(`pkill -CONT run-${model.runner}; true`);
-        continue;
+        if (now.battery >= MAX_BATTERY) throw new Error(`stopped at ${now.battery} °C battery temperature`);
+        if (Date.now() >= (options.stop?.at ?? Infinity)) throw new Stopped();
+        if ((await phone.charge()) < MIN_CHARGE) throw new LowBattery();
       }
-      if (now.battery >= MAX_BATTERY) {
-        await phone.shell(`pkill run-${model.runner}; true`);
-        throw new Error(`stopped at ${now.battery} °C battery temperature`);
+    } catch (error) {
+      // The next run must not start next to this one. SIGKILL, because a suspended process cannot handle SIGTERM.
+      if (running) {
+        await phone.shell(`pkill -KILL run-${model.runner}; true`).catch(() => {});
+        await output.catch(() => {});
       }
-      if (Date.now() >= (options.stop?.at ?? Infinity)) {
-        await phone.shell(`pkill run-${model.runner}; true`);
-        throw new Stopped();
-      }
-      if ((await phone.charge()) < MIN_CHARGE) {
-        await phone.shell(`pkill run-${model.runner}; true`);
-        throw new LowBattery();
-      }
+      throw error;
     }
     const parsed = await output.then(parseRunnerOutput).catch(async (error: Error) => {
       const stderr = await phone.shell(`tail -n 5 ${REMOTE}/stderr.txt`).catch(() => "");
@@ -410,7 +403,7 @@ async function checkText(model: PhoneModel, runs: PhoneRun[], tags: string[], cl
  * Transcribes the core suites, or with `sample` a few clips of them, and adds the texts to the
  * models' reports. Saves after every language and skips what the reports have already.
  */
-async function measureTexts(phone: Phone, folder: string, results: string, ids: string[], languages: string[], clips: TextClips, options: { references: string; sample: boolean; stop: { at: number } }): Promise<void> {
+async function measureTexts(phone: Phone, folder: string, results: string, ids: string[], languages: string[], clips: TextClips, options: { references: string; sample: boolean; keep: boolean; stop: { at: number } }): Promise<void> {
   const kind: RunKind = options.sample ? "sample" : "accuracy";
   const audio = join(folder, "core");
   const wanted: Record<string, Clip[]> = {};
@@ -459,7 +452,7 @@ async function measureTexts(phone: Phone, folder: string, results: string, ids: 
       const row = (options.sample ? report.text : report.accuracy)?.find((check) => check.language === language);
       log(`${id}: ${JSON.stringify(row)}, charge ${Math.round((await phone.charge()) * 100)} %`);
     }
-    await phone.shell(`rm -rf ${REMOTE}/${id}`);
+    if (!options.keep) await phone.shell(`rm -rf ${REMOTE}/${id}`);
   }
 }
 
@@ -539,7 +532,7 @@ async function main(): Promise<void> {
     if (options.accuracy || options.sample) {
       // Frees the phone within seconds; the languages that are done are saved.
       for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => (stop.at = 0));
-      await measureTexts(phone, folder, results, ids, languages, textClips, { references: options.references, sample: Boolean(options.sample), stop });
+      await measureTexts(phone, folder, results, ids, languages, textClips, { references: options.references, sample: Boolean(options.sample), keep: Boolean(options.keep), stop });
       return;
     }
     const clips = { ...(await pushClips(phone, folder, textClips)), sample: textClips.sample };

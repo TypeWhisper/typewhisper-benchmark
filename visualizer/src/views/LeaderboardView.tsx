@@ -3,7 +3,7 @@ import { useId, useMemo } from "react";
 import { Link } from "../lib/app-state";
 import { useAppState } from "../lib/app-state-context";
 import { MAX_COMPARE, withView, type Dir } from "../lib/url-state";
-import { formatCount, formatDate, formatMetric, formatUnit, listJoin, plural } from "../lib/format";
+import { formatCount, formatDate, formatUnit, listJoin, plural } from "../lib/format";
 import {
   allModelIds,
   betterFirst,
@@ -23,7 +23,7 @@ import {
 import { emptyNote, phoneColumns, phoneLabel, phoneRows, withoutPhone } from "../data/phone";
 import type { PhoneInfo, Summary } from "../data/types";
 import { FilterBar } from "../components/FilterBar";
-import { LeaderboardTable } from "../components/LeaderboardTable";
+import { LeaderboardTable, ValueText } from "../components/LeaderboardTable";
 import { PhoneCards } from "../components/PhoneCards";
 import { RankedBars } from "../components/charts/RankedBars";
 import { Scatter } from "../components/charts/Scatter";
@@ -235,7 +235,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
               <li key={column.id} className="border-b border-hairline py-4 sm:pr-6 lg:border-b-0">
                 <p className="meta uppercase">Lowest WER · {column.lang ? languageName(column.lang) : ""}</p>
                 <p className="mt-1.5 text-[1.75rem] leading-none font-semibold tracking-[-0.02em]">
-                  {formatMetric("wer", row.values[column.id].v)}
+                  <ValueText summary={summary} column={column} value={row.values[column.id]} />
                 </p>
                 {row.phone && !row.phone.modelId ? (
                   <span className="mt-1.5 inline-block text-sm text-muted">{row.meta.name}</span>
