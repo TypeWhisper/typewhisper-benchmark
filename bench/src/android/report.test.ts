@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBattery, parseRunnerOutput, parseTemperatures, summarizePhone, type ClipEvent, type PhoneRun } from "./report.js";
+import { parseBattery, parseRunnerOutput, parseTemperatures, summarizePhone, uniqueNames, type ClipEvent, type PhoneRun } from "./report.js";
 
 const cool = { battery: 28, skin: 29, cpu: 33, status: 0 };
 
@@ -19,6 +19,13 @@ describe("parseBattery", () => {
   it("reads the counter and the level, not the capacity level", () => {
     expect(parseBattery("  Max charging current: 2000000\n  Charge counter: 5071\n  level: 98\n  Capacity level: 5\n")).toEqual({ counter: 5071, level: 98 });
     expect(() => parseBattery("  level: 98\n")).toThrow("no charge counter");
+  });
+});
+
+describe("uniqueNames", () => {
+  it("keeps the first clip's name and tells the second one apart", () => {
+    const names = uniqueNames([{ suite: "fleurs-fr", name: "1.wav" }, { suite: "noisy-fr", name: "1.wav" }, { suite: "noisy-fr", name: "2.wav" }]).map((clip) => clip.name);
+    expect(names).toEqual(["1.wav", "noisy-fr-1.wav", "2.wav"]);
   });
 });
 

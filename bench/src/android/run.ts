@@ -27,7 +27,7 @@ import { computeMetrics } from "../metrics/index.js";
 import { loadSpeedSet } from "../speed.js";
 import type { TestSuite } from "../types.js";
 import { PHONE_LANGUAGES, PHONE_MODELS, type PhoneFile, type PhoneModel } from "./models.js";
-import { LENGTHS, parseBattery, parseRunnerOutput, parseTemperatures, summarizePhone, type PhoneRun, type PhoneSummary, type RunKind, type Temperatures } from "./report.js";
+import { LENGTHS, parseBattery, parseRunnerOutput, parseTemperatures, summarizePhone, uniqueNames, type PhoneRun, type PhoneSummary, type RunKind, type Temperatures } from "./report.js";
 
 const execFileAsync = promisify(execFile);
 const BENCH = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -53,6 +53,9 @@ const SAMPLE_SUITES = Object.entries(CORE_SUITES).filter(([language]) => languag
 const START_BATTERY = 35;
 const START_CPU = 42;
 const MAX_BATTERY = 42;
+/** Runs that only need the text pause in this range instead: heat changes their time, not their words. */
+const PAUSE_BATTERY = 41;
+const CONTINUE_BATTERY = 38;
 /** Below this charge a run stops; the charge counter also falls when the phone still says it is charging. */
 const MIN_CHARGE = 0.2;
 
@@ -222,6 +225,12 @@ async function suiteClips(id: string, count?: number): Promise<Clip[]> {
   return suite.tests.slice(0, count).map((test) => toClip(id, test.id, test.audioFile, suite.language));
 }
 
+/** The core suites of a language. Some suites reuse a file name for other audio, so the later clip gets its suite's name in front. */
+async function coreClips(language: string): Promise<Clip[]> {
+  const clips = (await Promise.all(CORE_SUITES[language].map((id) => suiteClips(id)))).flat();
+  return uniqueNames(clips);
+}
+
 /** Copies the speed clips and builds the 30 s one from two LibriSpeech clips of the speed set. */
 async function pushClips(phone: Phone, folder: string, { set, parity }: TextClips): Promise<Clips> {
   const clips: Clips = {
@@ -291,6 +300,13 @@ class Measurement {
       if (!running) break;
       const now = await phone.temperatures();
       during.push({ ...now, atSeconds: Math.round((Date.now() - startedAt.getTime()) / 1000) });
+      if (options.stop && now.battery >= PAUSE_BATTERY) {
+        log(`  pausing at ${now.battery} °C battery temperature`);
+        await phone.shell(`pkill -STOP run-${model.runner}; true`);
+        while (Date.now() < options.stop.at && (await phone.temperatures()).battery > CONTINUE_BATTERY) await sleep(10_000);
+        await phone.shell(`pkill -CONT run-${model.runner}; true`);
+        continue;
+      }
       if (now.battery >= MAX_BATTERY) {
         await phone.shell(`pkill run-${model.runner}; true`);
         throw new Error(`stopped at ${now.battery} °C battery temperature`);
@@ -326,7 +342,7 @@ async function readSuite(id: string): Promise<TestSuite> {
 async function checkTexts(model: PhoneModel, runs: PhoneRun[], clips: TextClips, references: string): Promise<Pick<PhoneReport, "text" | "accuracy">> {
   const text = await checkText(model, runs, ["set", "parity", "sample"], [...clips.set, ...clips.parity, ...clips.sample], references);
   if (!runs.some((run) => run.kind === "accuracy")) return { text };
-  const core = (await Promise.all(Object.values(CORE_SUITES).flat().map((id) => suiteClips(id)))).flat();
+  const core = (await Promise.all(Object.keys(CORE_SUITES).map(coreClips))).flat();
   return { text, accuracy: await checkText(model, runs, ["accuracy"], core, references) };
 }
 
@@ -377,7 +393,7 @@ async function measureTexts(phone: Phone, folder: string, results: string, ids: 
   for (const language of languages) {
     wanted[language] = options.sample
       ? clips.sample.filter((clip) => clip.language === language)
-      : (await Promise.all(CORE_SUITES[language].map((id) => suiteClips(id)))).flat();
+      : await coreClips(language);
     await mkdir(join(audio, language), { recursive: true }); // some clips of different languages share a name
     const queue = [...wanted[language]];
     await Promise.all(Array.from({ length: 4 }, async () => {
@@ -402,7 +418,7 @@ async function measureTexts(phone: Phone, folder: string, results: string, ids: 
     for (const language of missing) {
       const steps = wanted[language].map((clip) => ({ tag: kind, language, name: `${language}/${clip.name}` }));
       try {
-        await phone.coolDown();
+        while (Date.now() < options.stop.at && (await phone.temperatures()).battery > CONTINUE_BATTERY) await sleep(10_000);
         report.runs.push(await measurement.run(kind, steps, { watch: true, stop: options.stop }));
       } catch (error) {
         if (error instanceof LowBattery || error instanceof Stopped) throw error;
