@@ -1454,6 +1454,7 @@ const ENTRIES: Record<string, Entry> = {
       note: "A Qwen3-ASR 0.6B fine-tune for better Vietnamese and less invented text on silence, noise and music. Decoded with the model card's repetition penalty of 1.05 and the suite language.",
     },
     links: [hf("hynt/Qwen3-ASR-Enhanced-0.6B")],
+    pr: 63,
   },
   "mlx-audio:voxtral-mini-4b-realtime-4bit": {
     name: "Voxtral Mini 4B Realtime (4-bit)",
