@@ -21,6 +21,7 @@
  *   metric  metric of the ranked chart, e.g. wer, punct, digits, ms, wer-de
  *   sort    table column, e.g. wer, punct, ms, wer-de
  *   dir     asc | desc (only written when it differs from the column's "better first" order)
+ *   device  mac | phone   (where speed and memory were measured, view=leaderboard) (default mac)
  *   group   suite | category   (breakdown in the compare view)              (default suite)
  *   dset    ami-array | ami-headset | synthetic   (view=diarization)       (default ami-array)
  *   dref    only-words | forced-alignment   (AMI reference, view=diarization) (default only-words)
@@ -37,6 +38,7 @@ export const TIERS = ["core", "diagnostic", "all"] as const;
 export const ORIGINS = ["all", "public", "synthetic"] as const;
 export const DEPLOYS = ["all", "local", "cloud"] as const;
 export const TW_FILTERS = ["all", "engine", "candidate"] as const;
+export const DEVICES = ["mac", "phone"] as const;
 export const GROUPS = ["suite", "category"] as const;
 export const DIRS = ["asc", "desc"] as const;
 export const DIARIZATION_SETS = ["ami-array", "ami-headset", "synthetic"] as const;
@@ -51,6 +53,7 @@ export type Tier = (typeof TIERS)[number];
 export type Origin = (typeof ORIGINS)[number];
 export type Deploy = (typeof DEPLOYS)[number];
 export type TwFilter = (typeof TW_FILTERS)[number];
+export type Device = (typeof DEVICES)[number];
 export type Group = (typeof GROUPS)[number];
 export type Dir = (typeof DIRS)[number];
 export type DiarizationSetKey = (typeof DIARIZATION_SETS)[number];
@@ -59,6 +62,7 @@ export type Platform = (typeof PLATFORMS)[number];
 
 export interface AppState {
   view: View;
+  device: Device;
   models: string[];
   model: string | null;
   suite: string | null;
@@ -82,6 +86,7 @@ export interface AppState {
 
 export const DEFAULT_STATE: Readonly<AppState> = Object.freeze({
   view: "leaderboard",
+  device: "mac",
   models: [],
   model: null,
   suite: null,
@@ -106,6 +111,7 @@ export const DEFAULT_STATE: Readonly<AppState> = Object.freeze({
 /** Order in which keys are written, so equal states always give the same URL. */
 const KEY_ORDER: Array<keyof AppState> = [
   "view",
+  "device",
   "model",
   "suite",
   "models",
@@ -172,6 +178,7 @@ export function parseState(search: string): AppState {
 
   return {
     view,
+    device: pick(params.get("device"), DEVICES, DEFAULT_STATE.device),
     models,
     model,
     suite,
@@ -234,7 +241,7 @@ export function hrefFor(state: AppState): string {
  * Fields that belong to one view. Switching views clears them unless the patch sets them,
  * so a link from the compare view to a model page does not carry the compare sort along.
  */
-const VIEW_SCOPED: Array<keyof AppState> = ["model", "suite", "clip", "metric", "sort", "dir"];
+const VIEW_SCOPED: Array<keyof AppState> = ["device", "model", "suite", "clip", "metric", "sort", "dir"];
 
 export function withView(state: AppState, view: View, patch: Partial<AppState> = {}): AppState {
   const next: AppState = { ...state, view };

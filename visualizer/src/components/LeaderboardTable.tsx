@@ -1,17 +1,24 @@
 import clsx from "clsx";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Smartphone } from "lucide-react";
 import { MAX_COMPARE, type Dir } from "../lib/url-state";
 import { formatMetric } from "../lib/format";
 import { valueTitle } from "../lib/value-title";
 import { bestValue, METRICS, type Column, type Row, type Value } from "../data/metrics";
 import type { Summary } from "../data/types";
-import { ModelCell } from "./model-bits";
+import { ModelCell, PhoneModelCell } from "./model-bits";
 
 export function ValueText({ summary, column, value, best }: { summary: Summary; column: Column; value: Value; best?: boolean }) {
   if (value.v == null) {
     return (
       <span className="text-muted" title={valueTitle(summary, column, value)}>
-        {value.placeholder ?? "–"}
+        {value.reason ? (
+          <>
+            <span aria-hidden="true">{value.placeholder ?? "–"}</span>
+            <span className="visually-hidden">{value.reason}</span>
+          </>
+        ) : (
+          (value.placeholder ?? "–")
+        )}
       </span>
     );
   }
@@ -20,6 +27,12 @@ export function ValueText({ summary, column, value, best }: { summary: Summary; 
       title={valueTitle(summary, column, value)}
       className={clsx(best && "font-semibold text-accent", value.outside && !best && "text-muted")}
     >
+      {value.onPhone && (
+        <>
+          <Smartphone className="mr-1 inline size-3 align-[-0.08em] text-muted" aria-hidden="true" />
+          <span className="visually-hidden">computed on the phone: </span>
+        </>
+      )}
       {formatMetric(column.metric, value.v)}
       {value.missing.length > 0 && (
         <sup className="ml-0.5 text-muted" aria-label="ran on fewer suites">
@@ -75,7 +88,8 @@ interface Props {
   dir: Dir;
   onSort: (column: Column) => void;
   picked: string[];
-  onTogglePick: (id: string) => void;
+  /** Without it the rows have no checkbox. */
+  onTogglePick?: (id: string) => void;
   caption: string;
 }
 
@@ -92,7 +106,7 @@ export function LeaderboardTable({ summary, rows, columns, sortColumn, dir, onSo
   }
   return (
     <div className="table-scroll -mx-[var(--gutter)] px-[var(--gutter)]">
-      <table className="data-table sm:min-w-[56rem]">
+      <table className={clsx("data-table sm:min-w-[56rem]", rows[0]?.phone && "[&_.num]:px-2")}>
         <caption className="visually-hidden">{caption}</caption>
         <thead>
           <tr>
@@ -116,7 +130,7 @@ export function LeaderboardTable({ summary, rows, columns, sortColumn, dir, onSo
                 <td className="meta w-10 pr-0 text-right tabular-nums">{rank ?? "–"}</td>
                 <td className={clsx("sticky-col max-w-[11rem] sm:max-w-none", isPicked && "bg-[color-mix(in_srgb,var(--mark)_7%,var(--background))]")}>
                   <div className="flex items-start gap-2.5">
-                    <input
+                    {onTogglePick && <input
                       type="checkbox"
                       className="mt-1 size-4 flex-none accent-[color:var(--primary)]"
                       checked={isPicked}
@@ -124,8 +138,8 @@ export function LeaderboardTable({ summary, rows, columns, sortColumn, dir, onSo
                       onChange={() => onTogglePick(row.id)}
                       aria-label={`Compare ${row.meta.name}`}
                       title={!isPicked && full ? `Up to ${MAX_COMPARE} models` : `Add ${row.meta.name} to the comparison`}
-                    />
-                    <ModelCell id={row.id} meta={row.meta} />
+                    />}
+                    {row.phone ? <PhoneModelCell row={row} /> : <ModelCell id={row.id} meta={row.meta} />}
                   </div>
                 </td>
                 {columns.map((column) => {

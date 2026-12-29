@@ -61,6 +61,6 @@ export function documentTitle(summary: Summary, state: AppState): string {
     case "about":
       return "Method";
     default:
-      return `Speech-to-text leaderboard${lang}`;
+      return `Speech-to-text leaderboard${state.device === "phone" ? " · Phone" : ""}${lang}`;
   }
 }

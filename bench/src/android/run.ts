@@ -99,10 +99,10 @@ class LowBattery extends Error {
   }
 }
 
-/** The time of --until has come. */
-class TimeUp extends Error {
+/** The time of --until has come, or the run was interrupted. */
+class Stopped extends Error {
   constructor() {
-    super("stopped at the time given with --until");
+    super("stopped, start it again to continue");
   }
 }
 
@@ -263,7 +263,7 @@ class Measurement {
   constructor(private phone: Phone, private folder: string, private id: string, private model: PhoneModel, private round: number, private position: number) {}
 
   /** One process: `cold` drops the model from memory first; `seconds` repeats the plan's clips for that long. */
-  async run(kind: RunKind, steps: Step[], options: { cold?: boolean; watch?: boolean; stopAt?: number } = {}): Promise<PhoneRun> {
+  async run(kind: RunKind, steps: Step[], options: { cold?: boolean; watch?: boolean; stop?: { at: number } } = {}): Promise<PhoneRun> {
     const { phone, model, id } = this;
     const dir = `${REMOTE}/${id}`;
     const plan = join(this.folder, "plan.tsv");
@@ -274,7 +274,7 @@ class Measurement {
     const before = await phone.temperatures();
     if (before.battery >= MAX_BATTERY) throw new Error(`battery at ${before.battery} °C`);
     if ((await phone.charge()) < MIN_CHARGE) throw new LowBattery();
-    if (Date.now() >= (options.stopAt ?? Infinity)) throw new TimeUp();
+    if (Date.now() >= (options.stop?.at ?? Infinity)) throw new Stopped();
     // In a file, so the Mac's speed measurement does not take this adb process for a local benchmark.
     const command = `cd ${REMOTE} && LD_LIBRARY_PATH=${REMOTE} ./run-${model.runner} plan.tsv ${model.threads} ${args.join(" ")} 2>${REMOTE}/stderr.txt`;
     await writeFile(script, `${command}\n`);
@@ -295,9 +295,9 @@ class Measurement {
         await phone.shell(`pkill run-${model.runner}; true`);
         throw new Error(`stopped at ${now.battery} °C battery temperature`);
       }
-      if (Date.now() >= (options.stopAt ?? Infinity)) {
+      if (Date.now() >= (options.stop?.at ?? Infinity)) {
         await phone.shell(`pkill run-${model.runner}; true`);
-        throw new TimeUp();
+        throw new Stopped();
       }
       if ((await phone.charge()) < MIN_CHARGE) {
         await phone.shell(`pkill run-${model.runner}; true`);
@@ -370,7 +370,7 @@ async function checkText(model: PhoneModel, runs: PhoneRun[], tags: string[], cl
  * Transcribes the core suites, or with `sample` a few clips of them, and adds the texts to the
  * models' reports. Saves after every language and skips what the reports have already.
  */
-async function measureTexts(phone: Phone, folder: string, results: string, ids: string[], languages: string[], clips: TextClips, options: { references: string; sample: boolean; stopAt: number }): Promise<void> {
+async function measureTexts(phone: Phone, folder: string, results: string, ids: string[], languages: string[], clips: TextClips, options: { references: string; sample: boolean; stop: { at: number } }): Promise<void> {
   const kind: RunKind = options.sample ? "sample" : "accuracy";
   const audio = join(folder, "core");
   const wanted: Record<string, Clip[]> = {};
@@ -403,9 +403,9 @@ async function measureTexts(phone: Phone, folder: string, results: string, ids: 
       const steps = wanted[language].map((clip) => ({ tag: kind, language, name: `${language}/${clip.name}` }));
       try {
         await phone.coolDown();
-        report.runs.push(await measurement.run(kind, steps, { watch: true, stopAt: options.stopAt }));
+        report.runs.push(await measurement.run(kind, steps, { watch: true, stop: options.stop }));
       } catch (error) {
-        if (error instanceof LowBattery || error instanceof TimeUp) throw error;
+        if (error instanceof LowBattery || error instanceof Stopped) throw error;
         log(`${id} ${language} failed: ${(error as Error).message}`);
         await phone.shell("true"); // ends the run when the connection is gone
         continue;
@@ -459,8 +459,8 @@ async function main(): Promise<void> {
   for (const id of [...ids, ...sustainedIds]) if (!PHONE_MODELS[id]) throw new Error(`Unknown model '${id}'. Available: ${Object.keys(PHONE_MODELS).join(", ")}`);
   const languages: string[] = options.languages.split(",");
   for (const language of languages) if (!CORE_SUITES[language]) throw new Error(`Unknown language '${language}'. Available: ${PHONE_LANGUAGES.join(", ")}`);
-  const stopAt = options.until ? new Date(options.until).getTime() : Infinity;
-  if (Number.isNaN(stopAt)) throw new Error(`--until needs a time such as 2026-01-31T06:30, not '${options.until}'`);
+  const stop = { at: options.until ? new Date(options.until).getTime() : Infinity };
+  if (Number.isNaN(stop.at)) throw new Error(`--until needs a time such as 2026-01-31T06:30, not '${options.until}'`);
   const phone = new Phone(options.device);
   const property = async (name: string) => (await phone.shell(`getprop ${name}`)).trim();
   const memoryKb = Number((await phone.shell("cat /proc/meminfo")).match(/MemTotal:\s+(\d+)/)?.[1]);
@@ -493,7 +493,9 @@ async function main(): Promise<void> {
     release = await phone.stayAwake();
 
     if (options.accuracy || options.sample) {
-      await measureTexts(phone, folder, results, ids, languages, textClips, { references: options.references, sample: Boolean(options.sample), stopAt });
+      // Frees the phone within seconds; the languages that are done are saved.
+      for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => (stop.at = 0));
+      await measureTexts(phone, folder, results, ids, languages, textClips, { references: options.references, sample: Boolean(options.sample), stop });
       return;
     }
     const clips = { ...(await pushClips(phone, folder, textClips)), sample: textClips.sample };

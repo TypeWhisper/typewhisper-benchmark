@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PRICES } from "../src/data/prices.ts";
-import { SPEED_MACHINES, SPEED_REFERENCE, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus } from "./build-data.mjs";
+import { SPEED_MACHINES, SPEED_REFERENCE, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus, phoneEntry } from "./build-data.mjs";
 
 describe("prices", () => {
   it("has a list price entry for every result file the runner recorded as cloud", () => {
@@ -225,5 +225,31 @@ describe("diarization reports", () => {
     expect(reports.map((r) => r.id)).toEqual(["macos:nemotron3-fast32"]);
     expect(reports[0].items[0]).not.toHaveProperty("peakMemoryMb");
     expect(buildDiarization(join(dir, "missing")).reports).toEqual([]);
+  });
+});
+
+describe("phoneEntry", () => {
+  const models = { "acme:fast": { file: "acme_fast.json" } };
+  const text = (language, wer, referenceWer) => ({ language, clips: 30, wer, referenceWer, sameWords: 27 });
+  const report = (patch) => ({
+    name: "Fast (INT8)", runtime: "engine 1", inApp: true, sizeMb: 10, languages: ["en", "de", "fr"], measuredAt: "2026-12-29T01:00:00.000Z",
+    reference: { result: "acme_fast", sameWeights: true },
+    summary: { speedFactor: 9, emptyClips: 0, latency: { "10s": { warm: 800, cold: 1500 } }, memory: { peakAnonMb: 90 } },
+    runs: [{ clips: [{ tag: "set", file: "a.wav" }, { tag: "set", file: "a.wav" }, { tag: "warmup", file: "b.wav" }] }],
+    text: [text("en", 0.05, 0.051), text("de", 0.09, 0.05)],
+    ...patch,
+  });
+
+  it("takes the Mac's error rates only for languages whose sample agrees", () => {
+    const entry = phoneEntry(report({}), models);
+    expect(entry).toMatchObject({ name: "Fast", detail: "INT8", modelId: "acme:fast", wer: { en: "mac" }, sample: { en: [27, 30] }, wait: 800, idle: 1500, setClips: 1 });
+    expect(entry.wer.de).toBeUndefined();
+  });
+
+  it("does not take them for other weights, and prefers suites that ran on the phone", () => {
+    expect(phoneEntry(report({ reference: { result: "acme_fast", sameWeights: false } }), models).wer).toEqual({});
+    const entry = phoneEntry(report({ accuracy: [{ language: "de", suites: { "clean-de": { clips: 5, wer: 0.08 } } }] }), models);
+    expect(entry.wer).toEqual({ en: "mac", de: "phone" });
+    expect(entry.cells).toEqual({ "clean-de": { n: 5, ok: 5, wer: 0.08 } });
   });
 });

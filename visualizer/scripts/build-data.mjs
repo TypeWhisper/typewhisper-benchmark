@@ -8,6 +8,7 @@
  *
  *   public/data/speed/<providerId>_<model>.json     speed runs of local models, written by `npm run bench -- speed`
  *   public/data/speed-<machine>/<providerId>_<model>.json  the same on the other published machines (SPEED_MACHINES)
+ *   ../bench/android/results/<phone>/<model>.json    runs on an Android phone, written by `npm run android` in bench
  *   public/data/diarization/<platform>/<engine>.json diarization reports, written by `npm run bench -- diarization-score`
  *
  * Output (gitignored, regenerated on every build and dev start):
@@ -269,6 +270,73 @@ function loadSpeed(speedDir, models, published = SPEED_REFERENCE) {
   return speed;
 }
 
+/** The phone whose results the site shows, with the names people know. */
+export const PHONE = { dir: "pgt-n19", name: "Honor Magic5 Pro", soc: "Snapdragon 8 Gen 2" };
+/** Runs with other settings of a model that is in the list already. */
+const PHONE_VARIANTS = new Set(["kirinki-global-pinned"]);
+/** A model with the Mac's weights keeps the Mac's error rates when its WER on the sample is this close. */
+const PHONE_SAMPLE_TOLERANCE = 0.005;
+
+/**
+ * One phone report for the site. `wer` says per language where the error rate comes from: "phone"
+ * when the suites ran there (then in `cells`), "mac" when a sample gave the Mac's texts. Languages
+ * the model supports that are in neither are not measured yet.
+ */
+export function phoneEntry(report, models) {
+  const { summary } = report;
+  const macFile = report.reference && `${report.reference.result}.json`;
+  const modelId = macFile ? Object.keys(models).find((id) => models[id].file === macFile) : undefined;
+  const wer = {};
+  const sample = {};
+  const cells = {};
+  for (const check of report.accuracy ?? []) {
+    if (!check.suites) continue;
+    wer[check.language] = "phone";
+    for (const [suite, { clips, wer: value }] of Object.entries(check.suites)) cells[suite] = { n: clips, ok: clips, wer: value };
+  }
+  for (const check of report.text ?? []) {
+    if (wer[check.language] || !modelId || !report.reference.sameWeights || check.referenceWer == null) continue;
+    if (Math.abs(check.wer - check.referenceWer) > PHONE_SAMPLE_TOLERANCE) continue;
+    wer[check.language] = "mac";
+    sample[check.language] = [check.sameWords, check.clips];
+  }
+  const [name, detail = ""] = report.name.replace(/\)$/, "").split(" (");
+  const setClips = new Set(report.runs.flatMap((run) => run.clips).filter((clip) => clip.tag === "set").map((clip) => clip.file)).size;
+  return {
+    name: detail.startsWith("keyboard") ? `${name} keyboard` : name,
+    detail,
+    runtime: report.runtime,
+    modelId,
+    inApp: report.inApp,
+    sizeMb: report.sizeMb,
+    languages: report.languages,
+    speed: summary.speedFactor,
+    wait: summary.latency["10s"].warm,
+    idle: summary.latency["10s"].cold,
+    memoryMb: summary.memory.peakAnonMb,
+    emptyClips: summary.emptyClips,
+    setClips,
+    at: report.measuredAt.slice(0, 10),
+    wer,
+    sample,
+    cells,
+  };
+}
+
+function loadPhone(phoneDir, models) {
+  if (!phoneDir || !existsSync(phoneDir)) return undefined;
+  const entries = {};
+  let android;
+  for (const file of readdirSync(phoneDir).filter((name) => name.endsWith(".json")).sort()) {
+    const report = readJson(join(phoneDir, file));
+    if (PHONE_VARIANTS.has(report.id)) continue;
+    android = report.phone.android;
+    entries[report.id] = phoneEntry(report, models);
+    if (report.reference && !entries[report.id].modelId) console.warn(`build-data: phone report ${file} refers to ${report.reference.result}, which has no accuracy results`);
+  }
+  return Object.keys(entries).length ? { name: PHONE.name, soc: PHONE.soc, android, entries } : undefined;
+}
+
 /* ------------------------------------------------------------------------------------------ */
 /* Build                                                                                       */
 /* ------------------------------------------------------------------------------------------ */
@@ -298,7 +366,7 @@ const STATUS_CODE = { ok: 0, err: 1, skip: 2 };
 /**
  * speedDir holds the reference machine's speed runs; speedDirs the other published machines' by id.
  */
-export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {} }) {
+export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phoneDir }) {
   const suiteDefinitions = loadReferences(testsDir);
   const referenceById = new Map();
   for (const suite of suiteDefinitions.values()) {
@@ -448,7 +516,8 @@ export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {} }) {
     const entries = loadSpeed(speedDirs[published.id], models, published);
     if (Object.keys(entries).length) speedBy[published.id] = entries;
   }
-  const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed, speedBy };
+  const phone = loadPhone(phoneDir, models);
+  const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed, speedBy, phone };
   // The clip files are fetched with this version as their cache key, so their content counts too.
   const version = createHash("sha1").update(JSON.stringify(body)).update(JSON.stringify(clipFiles)).digest("hex").slice(0, 10);
   const summary = { ...body, version, generatedAt: new Date().toISOString() };
@@ -508,8 +577,8 @@ export function buildDiarization(diarizationDir) {
   return { schema: 1, reports };
 }
 
-export function writeData({ resultsDir, testsDir, speedDir, speedDirs, diarizationDir, outDir }) {
-  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs });
+export function writeData({ resultsDir, testsDir, speedDir, speedDirs, phoneDir, diarizationDir, outDir }) {
+  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs, phoneDir });
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "clips"), { recursive: true });
   writeFileSync(join(outDir, "summary.json"), JSON.stringify(summary));
@@ -530,6 +599,7 @@ if (isMain) {
     testsDir: join(root, "..", "bench", "tests"),
     speedDir: join(root, "public", "data", SPEED_REFERENCE.dir),
     speedDirs: Object.fromEntries(SPEED_MACHINES.slice(1).map((published) => [published.id, join(root, "public", "data", published.dir)])),
+    phoneDir: join(root, "..", "bench", "android", "results", PHONE.dir),
     diarizationDir: join(root, "public", "data", "diarization"),
     outDir: join(root, "public", "data", "generated"),
   });
