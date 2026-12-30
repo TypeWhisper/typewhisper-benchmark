@@ -1,3 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 TypeWhisper
+# Follows the GigaAM plugin of TypeWhisper/typewhisper-mac, so this file is under its license and not
+# under the MIT License of this repository: see licenses/GPL-3.0.txt.
+
 # /// script
 # requires-python = ">=3.10"
 # dependencies = [

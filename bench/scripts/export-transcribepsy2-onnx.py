@@ -1,3 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2025 Xiaomi Corp. (authors: Fangjun Kuang)
+# Copyright 2026 TypeWhisper (changes, listed below)
+# Licensed under the Apache License, Version 2.0, not the MIT License of this repository:
+# see licenses/Apache-2.0.txt or http://www.apache.org/licenses/LICENSE-2.0
+
 """Export TranscribePsy2-250M-EU-sub (Tether, Apache 2.0) to int8 ONNX for sherpa-onnx.
 
 Adapted from sherpa-onnx's scripts/nemo/parakeet-tdt-0.6b-v3/export_onnx.py (Apache 2.0, Xiaomi
