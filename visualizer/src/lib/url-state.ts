@@ -21,7 +21,7 @@
  *   metric  metric of the ranked chart, e.g. wer, punct, digits, ms, wer-de
  *   sort    table column, e.g. wer, punct, ms, wer-de
  *   dir     asc | desc (only written when it differs from the column's "better first" order)
- *   device  mac | phone   (where speed and memory were measured, view=leaderboard) (default mac)
+ *   device  mac | id of a phone, e.g. iphone-17   (where speed and memory were measured, view=leaderboard) (default mac)
  *   group   suite | category   (breakdown in the compare view)              (default suite)
  *   dset    ami-array | ami-headset | synthetic   (view=diarization)       (default ami-array)
  *   dref    only-words | forced-alignment   (AMI reference, view=diarization) (default only-words)
@@ -38,7 +38,8 @@ export const TIERS = ["core", "diagnostic", "all"] as const;
 export const ORIGINS = ["all", "public", "synthetic"] as const;
 export const DEPLOYS = ["all", "local", "cloud"] as const;
 export const TW_FILTERS = ["all", "engine", "candidate"] as const;
-export const DEVICES = ["mac", "phone"] as const;
+/** Device values of earlier links. */
+const DEVICE_ALIASES: Record<string, string> = { phone: "honor-magic5-pro", android: "honor-magic5-pro", iphone: "iphone-17" };
 export const GROUPS = ["suite", "category"] as const;
 export const DIRS = ["asc", "desc"] as const;
 export const DIARIZATION_SETS = ["ami-array", "ami-headset", "synthetic"] as const;
@@ -53,7 +54,6 @@ export type Tier = (typeof TIERS)[number];
 export type Origin = (typeof ORIGINS)[number];
 export type Deploy = (typeof DEPLOYS)[number];
 export type TwFilter = (typeof TW_FILTERS)[number];
-export type Device = (typeof DEVICES)[number];
 export type Group = (typeof GROUPS)[number];
 export type Dir = (typeof DIRS)[number];
 export type DiarizationSetKey = (typeof DIARIZATION_SETS)[number];
@@ -62,7 +62,8 @@ export type Platform = (typeof PLATFORMS)[number];
 
 export interface AppState {
   view: View;
-  device: Device;
+  /** "mac" or an id of `phones` in the data. */
+  device: string;
   models: string[];
   model: string | null;
   suite: string | null;
@@ -161,6 +162,11 @@ function parseBoolean(value: string | null): boolean {
   return value != null && ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
 }
 
+function parseDevice(value: string | null): string {
+  const device = id(value) ?? DEFAULT_STATE.device;
+  return DEVICE_ALIASES[device] ?? device;
+}
+
 export function parseState(search: string): AppState {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const model = id(params.get("model"));
@@ -178,7 +184,7 @@ export function parseState(search: string): AppState {
 
   return {
     view,
-    device: pick(params.get("device"), DEVICES, DEFAULT_STATE.device),
+    device: parseDevice(params.get("device")),
     models,
     model,
     suite,

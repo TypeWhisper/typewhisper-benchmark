@@ -70,7 +70,7 @@ export interface SpeedInfo {
   lang?: string;
 }
 
-/** A model on the Android phone (bench/android/results). */
+/** A model on one of the phones (bench/android/results, bench/ios/results). */
 export interface PhoneEntry {
   name: string;
   /** Quantization or settings, e.g. "INT8" or "keyboard, 5 s windows". */
@@ -78,7 +78,7 @@ export interface PhoneEntry {
   runtime: string;
   /** The same model in the Mac's results. */
   modelId?: string;
-  /** Offered in TypeWhisper for Android. */
+  /** Offered in TypeWhisper on this phone's system. */
   inApp: boolean;
   sizeMb: number;
   languages: string[];
@@ -87,6 +87,8 @@ export interface PhoneEntry {
   /** Milliseconds until the text of a 10 s clip is there, with the model loaded and after a cold start. */
   wait: number | null;
   idle: number | null;
+  /** First use after installing, when iOS prepares a Core ML model; only for those. */
+  firstUse?: number;
   memoryMb: number;
   emptyClips: number;
   setClips: number;
@@ -99,10 +101,16 @@ export interface PhoneEntry {
   cells: Record<string, Cell>;
 }
 
+export type PhonePlatform = "android" | "ios";
+
 export interface PhoneInfo {
   name: string;
   soc: string;
-  android: string;
+  platform: PhonePlatform;
+  /** System and version, e.g. "Android 16". */
+  system: string;
+  /** Submissions behind a community device; missing for the ones we measured. */
+  submissions?: number;
   entries: Record<string, PhoneEntry>;
 }
 
@@ -117,7 +125,8 @@ export interface Summary {
   speed?: Record<string, SpeedInfo>;
   /** Speed runs on the other published machines: machine id -> model id -> run. */
   speedBy?: Record<string, Record<string, SpeedInfo>>;
-  phone?: PhoneInfo;
+  /** By device id, as in ?device=. */
+  phones?: Record<string, PhoneInfo>;
 }
 
 export const ClipStatus = { Ok: 0, Error: 1, Skipped: 2 } as const;

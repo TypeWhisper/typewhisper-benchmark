@@ -227,7 +227,7 @@ function pcm(wav: Buffer): Buffer {
 }
 
 /** The Mac's speed set and the German clips whose text is compared. */
-async function loadClips(): Promise<TextClips> {
+export async function loadClips(): Promise<TextClips> {
   const set = await loadSpeedSet();
   const german = await Promise.all(PARITY_SUITES.map((id) => suiteClips(id, PARITY_CLIPS)));
   const sample = await Promise.all(SAMPLE_SUITES.map((id) => suiteClips(id, SAMPLE_CLIPS)));
@@ -245,14 +245,12 @@ async function coreClips(language: string): Promise<Clip[]> {
   return uniqueNames(clips);
 }
 
-/** Copies the speed clips and builds the 30 s one from two LibriSpeech clips of the speed set. */
-async function pushClips(phone: Phone, folder: string, { set, parity }: TextClips): Promise<Clips> {
-  const clips: Clips = {
-    set,
-    parity,
-    lengths: { "3s": "common_voice_en_31893855.wav", "10s": "1089-134686-0000.wav", "30s": "30s.wav" },
-  };
-  const parts = ["7127-75946-0000.wav", clips.lengths["10s"]].map((name) => clips.set.find((c) => c.name === name)!.path);
+/** The clip of each length, by name on the phone. */
+export const LENGTH_CLIPS: Record<(typeof LENGTHS)[number], string> = { "3s": "common_voice_en_31893855.wav", "10s": "1089-134686-0000.wav", "30s": "30s.wav" };
+
+/** Builds the 30 s clip in `folder` from two LibriSpeech clips of the speed set. */
+export async function writeLongClip(folder: string, set: Clip[]): Promise<string> {
+  const parts = ["7127-75946-0000.wav", LENGTH_CLIPS["10s"]].map((name) => set.find((c) => c.name === name)!.path);
   const wavs = await Promise.all(parts.map((path) => readFile(path)));
   const data = Buffer.concat(wavs.map(pcm));
   const header = Buffer.alloc(44);
@@ -268,8 +266,15 @@ async function pushClips(phone: Phone, folder: string, { set, parity }: TextClip
   header.writeUInt16LE(16, 34);
   header.write("data", 36);
   header.writeUInt32LE(data.length, 40);
-  const long = join(folder, clips.lengths["30s"]);
+  const long = join(folder, LENGTH_CLIPS["30s"]);
   await writeFile(long, Buffer.concat([header, data]));
+  return long;
+}
+
+/** Copies the speed clips and the 30 s one. */
+async function pushClips(phone: Phone, folder: string, { set, parity }: TextClips): Promise<Clips> {
+  const clips: Clips = { set, parity, lengths: LENGTH_CLIPS };
+  const long = await writeLongClip(folder, set);
   await phone.shell(`mkdir -p ${REMOTE}/audio`);
   // The phone needs 16 kHz mono 16-bit WAVs; the clips of both lists are.
   await phone.adb("push", ...new Set([...clips.set, ...parity].map((c) => c.path)), long, `${REMOTE}/audio/`);
@@ -346,7 +351,7 @@ class Measurement {
   }
 }
 
-type TextClips = Pick<Clips, "set" | "parity"> & { sample: Clip[] };
+export type TextClips = Pick<Clips, "set" | "parity"> & { sample: Clip[] };
 
 const toClip = (suite: string, testId: string, audioFile: string, language: string): Clip => ({
   suite, testId, language, path: join(BENCH, "audio", audioFile), name: basename(audioFile),
@@ -356,7 +361,7 @@ async function readSuite(id: string): Promise<TestSuite> {
   return JSON.parse(await readFile(join(BENCH, "tests", `${id}.json`), "utf-8"));
 }
 
-async function checkTexts(model: PhoneModel, runs: PhoneRun[], clips: TextClips, references: string): Promise<Pick<PhoneReport, "text" | "accuracy">> {
+export async function checkTexts(model: PhoneModel, runs: PhoneRun[], clips: TextClips, references: string): Promise<Pick<PhoneReport, "text" | "accuracy">> {
   const text = await checkText(model, runs, ["set", "parity", "sample"], [...clips.set, ...clips.parity, ...clips.sample], references);
   if (!runs.some((run) => run.kind === "accuracy")) return { text };
   const core = (await Promise.all(Object.keys(CORE_SUITES).map(coreClips))).flat();
