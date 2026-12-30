@@ -27,6 +27,7 @@ import { FishAudioProvider } from "./fish-audio.js";
 import { OpenRouterProvider } from "./openrouter.js";
 import { MicrosoftAIProvider } from "./microsoft-ai.js";
 import { SpeechifyProvider } from "./speechify.js";
+import { GeminiProvider } from "./gemini.js";
 import { TinyAsrProvider } from "./tinyasr.js";
 import { KirinkiProvider } from "./kirinki.js";
 
@@ -44,6 +45,7 @@ const ALL_PROVIDERS: STTProvider[] = [
   new OpenRouterProvider(),
   new MicrosoftAIProvider(),
   new SpeechifyProvider(),
+  new GeminiProvider(),
   new WhisperCppProvider(),
   new AppleSpeechProvider(),
   new SherpaOnnxProvider(),

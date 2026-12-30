@@ -37,6 +37,7 @@ const ASSEMBLYAI = "https://www.assemblyai.com/pricing";
 const COHERE = "https://cohere.com/pricing";
 const ELEVENLABS = "https://elevenlabs.io/pricing/api";
 const FISH_AUDIO = "https://docs.fish.audio/developer-guide/models-pricing/models/transcribe-2";
+const GEMINI = "https://ai.google.dev/gemini-api/docs/pricing";
 const GROQ = "https://groq.com/pricing";
 const AZURE_SPEECH = "https://azure.microsoft.com/pricing/details/speech/";
 const OPENAI = "https://developers.openai.com/api/docs/pricing";
@@ -46,6 +47,7 @@ const SPEECHIFY = "https://speechify.ai/pricing";
 const ZOOM = "https://www.zoom.com/en/products/ai-services/scribe-api/#pricing-container";
 
 const SESSION_BILLING = "Billed for the time the streaming session is open, not only for the audio.";
+const GEMINI_ESTIMATE = "Google bills tokens; this is its estimated cost per hour.";
 const GROQ_MINIMUM = "Billed for at least 10 s per request, so a shorter dictation costs as much as 10 s.";
 const OPENAI_ESTIMATE = "OpenAI bills audio tokens; this is its estimated cost per minute.";
 const COHERE_VIA_OPENROUTER =
@@ -89,6 +91,9 @@ export const PRICES: Record<string, ModelPrice> = {
   "fish-audio:transcribe-2-pro": usd(0.16, FISH_AUDIO, "Dec 2026", FISH_LAUNCH(0.06)),
   "fish-audio:transcribe-stream-2": usd(0.26, FISH_AUDIO, "Dec 2026", `${FISH_LAUNCH(0.12)} ${SESSION_BILLING}`),
 
+  "gemini:gemini-transcribe-1": usd(0.19, GEMINI, "Dec 2026", GEMINI_ESTIMATE),
+  "gemini:gemini-transcribe-live-1": usd(0.38, GEMINI, "Dec 2026", GEMINI_ESTIMATE),
+
   "groq:whisper-large-v3": usd(0.111, GROQ, "Dec 2026", GROQ_MINIMUM),
   "groq:whisper-large-v3-turbo": usd(0.04, GROQ, "Dec 2026", GROQ_MINIMUM),
 
@@ -100,6 +105,7 @@ export const PRICES: Record<string, ModelPrice> = {
     "Promotional price until 31 December 2026; Microsoft has not published the price after that."
   ),
 
+  "openai:gpt-transcribe": { usdPerHour: 0.27, stated: "$0.0045 per minute", source: OPENAI, asOf: "Dec 2026" },
   "openai:gpt-4o-transcribe": { usdPerHour: 0.36, stated: "$0.006 per minute", source: OPENAI, asOf: "Dec 2026", note: OPENAI_ESTIMATE },
   "openai:gpt-4o-mini-transcribe": { usdPerHour: 0.18, stated: "$0.003 per minute", source: OPENAI, asOf: "Dec 2026", note: OPENAI_ESTIMATE },
   "openai:whisper-1": { usdPerHour: 0.36, stated: "$0.006 per minute", source: OPENAI, asOf: "Dec 2026" },
