@@ -13,7 +13,7 @@ struct Cohere : Engine {
         cohere_v2_context_params params = cohere_v2_context_default_params();
         params.n_threads = threads;
         params.verbosity = 0;
-        params.use_gpu = false;
+        params.use_gpu = get(args, "gpu") == "1";
         params.beam_size = 1;
         params.word_timestamps = true;
         params.timestamp_mode = COHERE_V2_TIMESTAMPS_BOUNDARY;

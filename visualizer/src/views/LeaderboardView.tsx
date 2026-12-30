@@ -20,7 +20,7 @@ import {
   sortRows,
   type Column,
 } from "../data/metrics";
-import { emptyNote, phoneColumns, phoneLabel, phoneRows, withoutPhone } from "../data/phone";
+import { emptyNote, phoneColumns, phoneLabel, phoneRows, selectedPhone, withoutPhone, withValues } from "../data/phone";
 import type { PhoneInfo, Summary } from "../data/types";
 import { FilterBar } from "../components/FilterBar";
 import { LeaderboardTable, ValueText } from "../components/LeaderboardTable";
@@ -46,15 +46,19 @@ export function SpeedCaveat() {
 function PhoneSpeedNote({ phone }: { phone: PhoneInfo }) {
   return (
     <p className="note max-w-3xl">
-      Measured on one phone, the {phoneLabel(phone)}, on its CPU with the screen off and the phone on its charger. Another
-      phone gives other times. The wait is for one 10 s clip with the model loaded.
+      Measured on one phone, the {phoneLabel(phone)}, {phone.platform === "ios"
+        ? "charging by cable, with the measuring app open. Each model runs on the CPU, the GPU or through Core ML, as named in its row."
+        : "on its CPU with the screen off and the phone on its charger."}{" "}
+      Another phone gives other times. The wait is for one 10 s clip with the model loaded.
     </p>
   );
 }
 
-function PhoneNotes({ summary, phone }: { summary: Summary; phone: PhoneInfo }) {
+function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: PhoneInfo; hidden: string[] }) {
   const { navigate } = useAppState();
-  const { cloud, local } = withoutPhone(summary);
+  const { cloud, local } = withoutPhone(summary, phone);
+  const ios = phone.platform === "ios";
+  const firstUses = Object.values(phone.entries).flatMap((entry) => entry.firstUse ?? []).map((ms) => Math.round(ms / 1000));
   const incomplete = Object.values(phone.entries).filter((entry) => entry.speed == null);
   return (
     <>
@@ -71,15 +75,33 @@ function PhoneNotes({ summary, phone }: { summary: Summary; phone: PhoneInfo }) 
         </button>
       </p>
       <div className="note mt-4 flex max-w-3xl flex-col gap-1">
+        {hidden.length > 0 && (
+          <p>
+            No error rates on this phone yet for {listJoin(hidden.map(languageName))}, so {hidden.length > 1 ? "their columns are" : "its column is"} left out.
+          </p>
+        )}
         <p>
           <Smartphone className="mr-1 inline size-3 align-[-0.08em]" aria-hidden="true" />
           Error rate computed on the phone. Without the icon it is the Mac&apos;s: a sample on the phone gave nearly the
           same texts. Speed, wait and memory are always the phone&apos;s.
         </p>
         <p>– : the model does not support the language. “not yet”: supported, but not measured on the phone so far.</p>
+        <p>
+          Memory is counted differently on iPhones and Android phones, so compare it only between models on one phone.{" "}
+          {ios
+            ? "Here it is all memory iOS counts for the app, with what the GPU and the Neural Engine use."
+            : "Here it is the memory of the model and its runtime without the mapped model file."}
+        </p>
+        {firstUses.length > 0 && (
+          <p>
+            Core ML models take longer at their first use after installing, when iOS prepares them: {Math.min(...firstUses)} to{" "}
+            {Math.max(...firstUses)} s here. “After idle” is without that.
+          </p>
+        )}
+        {ios && <p>TypeWhisper for iOS can have other versions of these runtimes, and so other times.</p>}
         <p>* Ran on fewer of the suites in scope, so the value is not directly comparable.</p>
         {incomplete.map((entry) => (
-          <p key={entry.name}>
+          <p key={`${entry.name} ${entry.runtime}`}>
             {entry.name}: {emptyNote(entry)}.
           </p>
         ))}
@@ -91,20 +113,20 @@ function PhoneNotes({ summary, phone }: { summary: Summary; phone: PhoneInfo }) 
 export function LeaderboardView({ summary }: { summary: Summary }) {
   const { state, navigate } = useAppState();
   const { lang, tier, cat, origin, acc, deploy, tw, q } = state;
-  const phone = state.device === "phone" ? summary.phone : undefined;
+  const phone = selectedPhone(summary, state.device);
   const metricSelectId = useId();
 
   // Prices are for cloud APIs only, so the column goes when the table shows local models alone.
-  const columns = useMemo(
+  const { columns, hidden } = useMemo(
     () =>
       phone
-        ? phoneColumns(summary, { lang, tier, cat, origin, acc })
-        : [...buildColumns(summary, { lang, tier, cat, origin, acc }), ...(deploy === "local" ? [] : [priceColumn()])],
+        ? withValues(summary, phone, phoneColumns(summary, phone, { lang, tier, cat, origin, acc }))
+        : { columns: [...buildColumns(summary, { lang, tier, cat, origin, acc }), ...(deploy === "local" ? [] : [priceColumn()])], hidden: [] },
     [summary, phone, lang, tier, cat, origin, acc, deploy]
   );
   const hasPrice = columns.some((column) => column.metric === "price");
   const rows = useMemo(() => {
-    if (phone) return phoneRows(summary, columns, { tw, q });
+    if (phone) return phoneRows(summary, phone, columns, { tw, q });
     const ids = allModelIds(summary).filter((id) => matchesModelFilters(summary, id, { deploy, tw, q }));
     return buildRows(summary, ids, columns);
   }, [summary, phone, columns, deploy, tw, q]);
@@ -167,7 +189,9 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
     .filter((row) => row.values[chartColumn.id]?.v != null)
     .map((row) => ({
       id: row.id,
-      label: row.meta.short,
+      label: phone ? row.meta.name : row.meta.short,
+      sub: row.meta.short === row.meta.name ? undefined : row.place,
+      model: phone ? (row.phone?.modelId ?? null) : row.id,
       v: row.values[chartColumn.id].v as number,
       emphasis: row.meta.tw.status === "engine",
       picked: picked.includes(row.id),
@@ -222,7 +246,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
         }
       />
 
-      <FilterBar summary={summary} controls={[...(summary.phone ? (["device"] as const) : []), "lang", "tier", "cat", "origin", "acc", ...(phone ? [] : (["deploy"] as const)), "tw", "q"]} />
+      <FilterBar summary={summary} controls={[...(summary.phones && Object.keys(summary.phones).length ? (["device"] as const) : []), "lang", "tier", "cat", "origin", "acc", ...(phone ? [] : (["deploy"] as const)), "tw", "q"]} />
 
       <div className="wrap pt-4">
         <ScopeNote />
@@ -363,7 +387,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
 
           <Section
             id="table"
-            title={phone ? `${plural(rows.length, "model")} on the phone` : "All models"}
+            title={phone ? `${plural(rows.length, "model")} ${phone.platform === "ios" ? "on the iPhone" : "on the Android phone"}` : "All models"}
             lede={
               phone ? (
                 <span className="flex items-start gap-1.5">
@@ -395,7 +419,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
               caption={`Speech-to-text models sorted by ${sortColumn.label}`}
             />
             </div>
-            {phone ? <PhoneNotes summary={summary} phone={phone} /> : <div className="note mt-4 flex flex-col gap-1">
+            {phone ? <PhoneNotes summary={summary} phone={phone} hidden={hidden} /> : <div className="note mt-4 flex flex-col gap-1">
               <p>* Ran on fewer of the suites in scope than other models, so the value is not directly comparable.</p>
               <p>Grey values: the model is not trained for that language. – : skipped (language not supported) or not run.</p>
               {hasPrice && (

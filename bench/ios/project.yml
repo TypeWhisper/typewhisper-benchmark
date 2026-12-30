@@ -1,0 +1,40 @@
+name: TWSpeed
+options:
+  bundleIdPrefix: com.typewhisper
+  deploymentTarget: { iOS: "18.0" }
+packages:
+  CoreMLEngines: { path: coreml }
+targets:
+  TWSpeed:
+    type: application
+    platform: iOS
+    sources:
+      - app
+      - path: ../android/runner/main.cpp
+        compilerFlags: "-Dmain=speed_main"
+      - path: ../android/runner/tinyasr.cpp
+        compilerFlags: "-Dload_engine=load_tinyasr"
+      - path: ../android/runner/kirinki.cpp
+        compilerFlags: "-Dload_engine=load_kirinki"
+      - path: ../android/runner/crispasr.cpp
+        compilerFlags: "-Dload_engine=load_crispasr"
+      - path: ../android/runner/sherpa.cpp
+        compilerFlags: "-Dload_engine=load_sherpa"
+    dependencies:
+      - package: CoreMLEngines
+      - framework: crispasr/crispasr.xcframework
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.typewhisper.speedbench
+      TARGETED_DEVICE_FAMILY: 1
+      GENERATE_INFOPLIST_FILE: true
+      INFOPLIST_KEY_CFBundleDisplayName: TW Speed
+      INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
+      INFOPLIST_KEY_UILaunchScreen_Generation: true
+      INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+      ARCHS: arm64
+      CLANG_CXX_LANGUAGE_STANDARD: c++20
+      CLANG_ENABLE_OBJC_ARC: true
+      HEADER_SEARCH_PATHS: $(PROJECT_DIR)/kirinki/cpp/include $(PROJECT_DIR)/crispasr $(PROJECT_DIR)/sherpa/src/sherpa-onnx/c-api
+      LIBRARY_SEARCH_PATHS: $(PROJECT_DIR)/lib-$(PLATFORM_NAME)
+      OTHER_LDFLAGS: -ltinyasr_c -lkirinki -lsherpa -framework UIKit -framework Accelerate
+      CODE_SIGN_STYLE: Automatic

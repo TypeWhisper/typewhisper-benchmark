@@ -41,7 +41,7 @@ export function ModelLink({ id, meta, className }: { id: string; meta: ModelMeta
 export function PhoneModelCell({ row }: { row: Row }) {
   const { meta, phone } = row;
   const modelId = phone?.modelId;
-  const facts = [meta.org, meta.runtime.split(" ")[0], meta.quant].filter(Boolean).join(" · ");
+  const facts = [meta.org, meta.runtime.split(" ")[0], row.place, meta.quant].filter(Boolean).join(" · ");
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
