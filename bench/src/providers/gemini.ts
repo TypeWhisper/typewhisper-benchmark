@@ -103,6 +103,12 @@ const FINISH_TIMEOUT_MS = 30_000;
 
 class RetryableError extends Error {}
 
+/** A used-up daily quota, which another try would not change. The other 429 codes are limits per minute or second. */
+export const isDailyQuota = (body: string): boolean => /"quota_exceeded"|per day/i.test(body);
+
+/** 1007 is an invalid request and 1008 a refused key, model or region, unless the reason is an idle session. */
+export const isRetryableClose = (code: number, reason: string): boolean => code !== 1007 && (code !== 1008 || /inactivity/i.test(reason));
+
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, ms);
@@ -149,7 +155,7 @@ export class GeminiProvider implements STTProvider {
         const result = entry.api === "live" ? await this.live(pcm, model, audio.language, key, signal) : await this.recorded(pcm, model, audio.language, key, signal);
         return { ...result, model, cost: (audio.durationSeconds / 3600) * entry.costPerHour };
       } catch (error) {
-        const retryable = error instanceof RetryableError || (error instanceof TypeError && /fetch failed/i.test(error.message));
+        const retryable = error instanceof RetryableError;
         if (!retryable || attempt >= RETRIES) throw error;
         await sleep(2_000 * 2 ** (attempt - 1), signal);
       }
@@ -159,15 +165,23 @@ export class GeminiProvider implements STTProvider {
   private async recorded(pcm: Buffer, model: string, language: string, key: string, signal?: AbortSignal) {
     const body = JSON.stringify(interactionPayload(model, wavFile(pcm), language));
     const start = performance.now();
-    const res = await fetch(`${BASE_URL}/interactions`, {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "content-type": "application/json" },
-      body,
-      signal,
-    });
-    const text = await res.text();
+    let res: Response;
+    let text: string;
+    try {
+      res = await fetch(`${BASE_URL}/interactions`, {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body,
+        signal,
+      });
+      text = await res.text();
+    } catch (error) {
+      // fetch reports a connection that failed or broke off in the answer as a TypeError.
+      if (error instanceof TypeError) throw new RetryableError(`Gemini: ${error.message}`, { cause: error });
+      throw error;
+    }
     const durationMs = Math.round(performance.now() - start);
-    if ((res.status === 429 && !/per day/i.test(text)) || res.status >= 500) throw new RetryableError(`Gemini ${res.status}: ${text.slice(0, 300)}`);
+    if ((res.status === 429 && !isDailyQuota(text)) || res.status >= 500) throw new RetryableError(`Gemini ${res.status}: ${text.slice(0, 300)}`);
     if (!res.ok) throw new Error(`Gemini ${res.status}: ${text.slice(0, 300)}`);
     return { text: interactionText(JSON.parse(text) as Interaction), durationMs };
   }
@@ -194,7 +208,10 @@ export class GeminiProvider implements STTProvider {
       }
     };
     ws.onopen = () => ws.send(JSON.stringify(setupPayload(model, language)));
-    ws.onclose = (event) => fail(new RetryableError(`Gemini live closed (${event.code} ${event.reason.slice(0, 200)})`));
+    ws.onclose = (event) => {
+      const message = `Gemini live closed (${event.code} ${event.reason.slice(0, 200)})`;
+      fail(isRetryableClose(event.code, event.reason) ? new RetryableError(message) : new Error(message));
+    };
     ws.onerror = () => fail(new RetryableError("Gemini live: connection error"));
     ws.onmessage = (event) => {
       try {
@@ -202,11 +219,11 @@ export class GeminiProvider implements STTProvider {
         const message = JSON.parse(raw);
         if (message.error) return fail(new Error(`Gemini live: ${String(message.error.message ?? message.error).slice(0, 300)}`));
         if (message.setupComplete) state.ready = true;
-        const final = message.serverContent?.inputTranscription?.text;
-        if (typeof final === "string") {
+        const transcription = message.serverContent?.inputTranscription;
+        if (transcription) {
           // The plugin drops a session whose text is final before the dictation ended, and transcribes the recording.
           if (!state.sent) return fail(new Error("Gemini live: final text before the end of the audio"));
-          state.final = final;
+          state.final = transcription.text ?? ""; // unset when a spoken edit removed all text
         }
         if (message.voiceActivity?.type === "ACTIVITY_END" && state.sent) state.ended = true;
         wake?.();

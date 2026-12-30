@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GeminiProvider, interactionPayload, interactionText, setupPayload, wavFile } from "./gemini.js";
+import { GeminiProvider, interactionPayload, interactionText, isDailyQuota, isRetryableClose, setupPayload, wavFile } from "./gemini.js";
 
 describe("GeminiProvider", () => {
   it("takes the plugin's languages and auto-detection", () => {
@@ -33,6 +33,19 @@ describe("GeminiProvider", () => {
     ).toBe("Hello there");
     expect(interactionText({ status: "completed", steps: [] })).toBe("");
     expect(() => interactionText({ status: "incomplete" })).toThrow(/incomplete/);
+  });
+
+  it("retries limits per minute, but not a used-up daily quota", () => {
+    expect(isDailyQuota('{"error":{"code":"quota_exceeded","message":"Daily quota exceeded"}}')).toBe(true);
+    expect(isDailyQuota('{"error":{"code":"rate_limit_exceeded","message":"Too many requests"}}')).toBe(false);
+  });
+
+  it("reconnects after a dropped connection, but not after a refused key or request", () => {
+    expect(isRetryableClose(1006, "")).toBe(true);
+    expect(isRetryableClose(1011, "rate limit exceeded")).toBe(true);
+    expect(isRetryableClose(1008, "Session closed due to client inactivity.")).toBe(true);
+    expect(isRetryableClose(1008, "API key not valid")).toBe(false);
+    expect(isRetryableClose(1007, "invalid argument")).toBe(false);
   });
 
   it("writes a 16 kHz mono WAV", () => {
