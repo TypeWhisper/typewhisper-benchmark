@@ -5,6 +5,7 @@ import {
   TRELIS_REVISION,
   MLX_MODELS,
   MlxAudioProvider,
+  QWEN3_ENHANCED_REVISION,
   generateOptions,
   germanMedicineTerms,
   nemotronTranscribePrompt,
@@ -44,6 +45,7 @@ describe("MlxAudioProvider", () => {
       "rumble-2-flash-bf16",
       "kitten-asr-medium-enhanced",
       "trelis-streaming-transcription-1",
+      "qwen3-asr-enhanced-0.6b",
     ]);
   });
 
@@ -203,6 +205,23 @@ describe("MlxAudioProvider.release", () => {
     const provider = new MlxAudioProvider();
     for (const language of ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"]) {
       expect(provider.supportsLanguage("trelis-streaming-transcription-1", language)).toBe(true);
+    }
+  });
+
+  it("runs Qwen3-ASR-Enhanced 0.6B from its pinned repo with the model card's repetition penalty", () => {
+    expect(MLX_MODELS["qwen3-asr-enhanced-0.6b"]).toMatchObject({
+      repo: "hynt/Qwen3-ASR-Enhanced-0.6B",
+      revision: QWEN3_ENHANCED_REVISION,
+    });
+    expect(generateOptions("qwen3-asr-enhanced-0.6b", "de")).toEqual({
+      repetition_penalty: 1.05,
+      repetition_context_size: 512,
+      language: "German",
+    });
+    expect(generateOptions("qwen3-asr-enhanced-0.6b", "auto").language).toBeUndefined();
+    const provider = new MlxAudioProvider();
+    for (const language of ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"]) {
+      expect(provider.supportsLanguage("qwen3-asr-enhanced-0.6b", language)).toBe(true);
     }
   });
 });
