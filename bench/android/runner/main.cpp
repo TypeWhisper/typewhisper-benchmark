@@ -10,8 +10,14 @@
 // "ms" is wall-clock time of the engine call without reading the WAV, "cpuMs" the CPU time of all
 // threads in it. Memory comes from /proc/self/statm, sampled every 20 ms: "anon" is what the
 // process cannot give back (heap), "rss" also counts the model files mapped into memory.
+//
+// The iPhone app (bench/ios) runs the same code. There "anon" is phys_footprint, the number iOS
+// ends an app for, its peak is the one the kernel keeps, "baseMb" is the app before loading, and
+// "thermal" the system's thermal state (0 nominal to 3 critical) and "peakMb" the peak so far.
+// relief=1 returns freed heap to iOS after every clip.
 #include "runner.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -24,6 +30,14 @@
 #include <sys/resource.h>
 #include <thread>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <filesystem>
+#include <mach/mach.h>
+#include <malloc/malloc.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+extern "C" int thermal_state();
+#endif
 
 namespace {
 
@@ -41,9 +55,18 @@ double cpu_ms() {
 }
 
 struct Memory {
-    double rss = 0, anon = 0;
+    double rss = 0, anon = 0, peak_anon = 0;
 };
 
+#ifdef __APPLE__
+Memory memory_now() {
+    task_vm_info_data_t info{};
+    mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS) return {};
+    const double mb = 1024.0 * 1024.0;
+    return {info.resident_size / mb, info.phys_footprint / mb, info.ledger_phys_footprint_peak / mb};
+}
+#else
 Memory memory_now() {
     long total = 0, resident = 0, shared = 0;
     if (FILE* file = std::fopen("/proc/self/statm", "r")) {
@@ -53,6 +76,7 @@ Memory memory_now() {
     const double page = static_cast<double>(sysconf(_SC_PAGESIZE)) / (1024.0 * 1024.0);
     return {resident * page, (resident - shared) * page};
 }
+#endif
 
 /** Follows the process's memory in the background and keeps the peaks. */
 class MemoryPeak {
@@ -61,7 +85,7 @@ public:
         while (!stop_) {
             const Memory now = memory_now();
             if (now.rss > rss_) rss_ = now.rss;
-            if (now.anon > anon_) anon_ = now.anon;
+            if (std::max(now.anon, now.peak_anon) > anon_) anon_ = std::max(now.anon, now.peak_anon);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
     }) {}
@@ -119,6 +143,34 @@ std::vector<float> read_wav(const std::string& path) {
     throw std::runtime_error("expected 16 kHz mono 16-bit PCM: " + path);
 }
 
+#ifdef __APPLE__
+void drop_file(const std::string& path) {
+    const int fd = open(path.c_str(), O_RDONLY);
+    struct stat info{};
+    if (fd < 0 || fstat(fd, &info) != 0) throw std::runtime_error("cannot open " + path);
+    if (info.st_size > 0) {
+        void* pages = mmap(nullptr, info.st_size, PROT_READ, MAP_SHARED, fd, 0);
+        if (pages == MAP_FAILED) throw std::runtime_error("cannot map " + path);
+        msync(pages, info.st_size, MS_INVALIDATE);
+        munmap(pages, info.st_size);
+    }
+    close(fd);
+}
+
+/** Files or folders; Core ML models are folders. */
+void drop_from_cache(const std::string& files) {
+    std::stringstream list(files);
+    for (std::string path; std::getline(list, path, ',');) {
+        if (!std::filesystem::is_directory(path)) {
+            drop_file(path);
+            continue;
+        }
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
+            if (entry.is_regular_file()) drop_file(entry.path().string());
+        }
+    }
+}
+#else
 void drop_from_cache(const std::string& files) {
     std::stringstream list(files);
     for (std::string path; std::getline(list, path, ',');) {
@@ -129,6 +181,16 @@ void drop_from_cache(const std::string& files) {
         posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED);
         close(fd);
     }
+}
+#endif
+
+/** Fields only the iPhone reports, for the end of an event. */
+std::string platform_fields() {
+#ifdef __APPLE__
+    return ",\"thermal\":" + std::to_string(thermal_state()) + ",\"peakMb\":" + std::to_string(memory_now().peak_anon);
+#else
+    return "";
+#endif
 }
 
 struct Step {
@@ -160,14 +222,15 @@ int run(int argc, char** argv) {
     if (steps.empty()) throw std::runtime_error("empty plan");
     if (args.count("cold")) drop_from_cache(args["cold"]);
 
+    const Memory base = memory_now();
     MemoryPeak peak;
     const double cpu_before = cpu_ms();
     const auto start = Clock::now();
     auto engine = load_engine(args, threads);
     const double load_ms = ms_since(start);
     const Memory loaded = memory_now();
-    std::printf("{\"event\":\"load\",\"ms\":%.1f,\"cpuMs\":%.1f,\"rssMb\":%.1f,\"anonMb\":%.1f}\n", load_ms,
-                cpu_ms() - cpu_before, loaded.rss, loaded.anon);
+    std::printf("{\"event\":\"load\",\"ms\":%.1f,\"cpuMs\":%.1f,\"rssMb\":%.1f,\"anonMb\":%.1f,\"baseMb\":%.1f%s}\n", load_ms,
+                cpu_ms() - cpu_before, loaded.rss, loaded.anon, base.anon, platform_fields().c_str());
     std::fflush(stdout);
 
     for (const Step& step : steps) {
@@ -178,10 +241,17 @@ int run(int argc, char** argv) {
         const double ms = ms_since(begin), used = cpu_ms() - cpu;
         const Memory now = memory_now();
         std::printf("{\"event\":\"clip\",\"tag\":%s,\"file\":%s,\"language\":%s,\"audioSeconds\":%.3f,\"ms\":%.1f,"
-                    "\"cpuMs\":%.1f,\"atMs\":%.0f,\"rssMb\":%.1f,\"anonMb\":%.1f,\"text\":%s}\n",
+                    "\"cpuMs\":%.1f,\"atMs\":%.0f,\"rssMb\":%.1f,\"anonMb\":%.1f,\"text\":%s%s}\n",
                     json(step.tag).c_str(), json(step.file).c_str(), json(step.language).c_str(), samples.size() / 16000.0, ms,
-                    used, ms_since(start), now.rss, now.anon, json(text).c_str());
+                    used, ms_since(start), now.rss, now.anon, json(text).c_str(), platform_fields().c_str());
         std::fflush(stdout);
+#ifdef __APPLE__
+        // Hands freed heap pages back to iOS between dictations, as a keyboard would have to.
+        if (get(args, "relief") == "1") {
+            malloc_zone_pressure_relief(nullptr, 0);
+            std::printf("{\"event\":\"relief\",\"anonMb\":%.1f}\n", memory_now().anon);
+        }
+#endif
     }
     std::printf("{\"event\":\"end\",\"peakRssMb\":%.1f,\"peakAnonMb\":%.1f}\n", peak.rss(), peak.anon());
     return 0;

@@ -440,6 +440,8 @@ export interface Row {
   /** Missing for models that only ran on the phone. */
   run?: ModelRun;
   phone?: PhoneEntry;
+  /** What the model runs on, for phones where that differs between models. */
+  place?: string;
   values: Record<string, Value>;
 }
 

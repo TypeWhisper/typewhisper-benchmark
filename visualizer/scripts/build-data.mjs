@@ -9,6 +9,7 @@
  *   public/data/speed/<providerId>_<model>.json     speed runs of local models, written by `npm run bench -- speed`
  *   public/data/speed-<machine>/<providerId>_<model>.json  the same on the other published machines (SPEED_MACHINES)
  *   ../bench/android/results/<phone>/<model>.json    runs on an Android phone, written by `npm run android` in bench
+ *   ../bench/ios/results/<iPhone>/<model>.json       runs on an iPhone, written by `npm run ios` in bench
  *   public/data/diarization/<platform>/<engine>.json diarization reports, written by `npm run bench -- diarization-score`
  *
  * Output (gitignored, regenerated on every build and dev start):
@@ -270,10 +271,13 @@ function loadSpeed(speedDir, models, published = SPEED_REFERENCE) {
   return speed;
 }
 
-/** The phone whose results the site shows, with the names people know. */
-export const PHONE = { dir: "pgt-n19", name: "Honor Magic5 Pro", soc: "Snapdragon 8 Gen 2" };
+/** The phones whose results the site shows, by the id in its links, with the names people know. */
+export const PHONES = {
+  "iphone-17": { dir: "ios/results/iphone-17", name: "iPhone 17", soc: "A19", platform: "ios" },
+  "honor-magic5-pro": { dir: "android/results/pgt-n19", name: "Honor Magic5 Pro", soc: "Snapdragon 8 Gen 2", platform: "android" },
+};
 /** Runs with other settings of a model that is in the list already. */
-const PHONE_VARIANTS = new Set(["kirinki-global-pinned"]);
+const PHONE_VARIANTS = new Set(["kirinki-global-pinned", "tinyasr-lean-4", "tinyasr-lean-2", "tinyasr-lean-1", "cohere-transcribe-2-q4_k-metal"]);
 /** A model with the Mac's weights keeps the Mac's error rates when its WER on the sample is this close. */
 const PHONE_SAMPLE_TOLERANCE = 0.005;
 
@@ -314,6 +318,7 @@ export function phoneEntry(report, models) {
     speed: summary.speedFactor,
     wait: summary.latency["10s"].warm,
     idle: summary.latency["10s"].cold,
+    ...(summary.firstLoadMs != null && { firstUse: summary.firstLoadMs }),
     memoryMb: summary.memory.peakAnonMb,
     emptyClips: summary.emptyClips,
     setClips,
@@ -324,18 +329,18 @@ export function phoneEntry(report, models) {
   };
 }
 
-function loadPhone(phoneDir, models) {
+function loadPhone(phoneDir, models, phone) {
   if (!phoneDir || !existsSync(phoneDir)) return undefined;
   const entries = {};
-  let android;
+  let system;
   for (const file of readdirSync(phoneDir).filter((name) => name.endsWith(".json")).sort()) {
     const report = readJson(join(phoneDir, file));
     if (PHONE_VARIANTS.has(report.id)) continue;
-    android = report.phone.android;
+    system = phone.platform === "ios" ? `iOS ${report.phone.system}` : `Android ${report.phone.android}`;
     entries[report.id] = phoneEntry(report, models);
     if (report.reference && !entries[report.id].modelId) console.warn(`build-data: phone report ${file} refers to ${report.reference.result}, which has no accuracy results`);
   }
-  return Object.keys(entries).length ? { name: PHONE.name, soc: PHONE.soc, android, entries } : undefined;
+  return Object.keys(entries).length ? { name: phone.name, soc: phone.soc, platform: phone.platform, system, entries } : undefined;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -367,7 +372,7 @@ const STATUS_CODE = { ok: 0, err: 1, skip: 2 };
 /**
  * speedDir holds the reference machine's speed runs; speedDirs the other published machines' by id.
  */
-export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phoneDir }) {
+export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phoneDirs = {} }) {
   const suiteDefinitions = loadReferences(testsDir);
   const referenceById = new Map();
   for (const suite of suiteDefinitions.values()) {
@@ -517,8 +522,12 @@ export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phon
     const entries = loadSpeed(speedDirs[published.id], models, published);
     if (Object.keys(entries).length) speedBy[published.id] = entries;
   }
-  const phone = loadPhone(phoneDir, models);
-  const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed, speedBy, phone };
+  const phones = {};
+  for (const [id, published] of Object.entries(PHONES)) {
+    const phone = loadPhone(phoneDirs[id], models, published);
+    if (phone) phones[id] = phone;
+  }
+  const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed, speedBy, phones };
   // The clip files are fetched with this version as their cache key, so their content counts too.
   const version = createHash("sha1").update(JSON.stringify(body)).update(JSON.stringify(clipFiles)).digest("hex").slice(0, 10);
   const summary = { ...body, version, generatedAt: new Date().toISOString() };
@@ -578,8 +587,8 @@ export function buildDiarization(diarizationDir) {
   return { schema: 1, reports };
 }
 
-export function writeData({ resultsDir, testsDir, speedDir, speedDirs, phoneDir, diarizationDir, outDir }) {
-  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs, phoneDir });
+export function writeData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, diarizationDir, outDir }) {
+  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs });
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "clips"), { recursive: true });
   writeFileSync(join(outDir, "summary.json"), JSON.stringify(summary));
@@ -600,7 +609,7 @@ if (isMain) {
     testsDir: join(root, "..", "bench", "tests"),
     speedDir: join(root, "public", "data", SPEED_REFERENCE.dir),
     speedDirs: Object.fromEntries(SPEED_MACHINES.slice(1).map((published) => [published.id, join(root, "public", "data", published.dir)])),
-    phoneDir: join(root, "..", "bench", "android", "results", PHONE.dir),
+    phoneDirs: Object.fromEntries(Object.entries(PHONES).map(([id, published]) => [id, join(root, "..", "bench", published.dir)])),
     diarizationDir: join(root, "public", "data", "diarization"),
     outDir: join(root, "public", "data", "generated"),
   });

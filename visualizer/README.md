@@ -78,6 +78,7 @@ the defaults, unknown model ids are dropped with a note.
 | `model` | one model id; alone it opens the model page | – |
 | `suite` | suite id; alone it opens the suite page | – |
 | `clip` | clip id inside `suite` | – |
+| `device` | `iphone-17`, `honor-magic5-pro`: the phone whose values the leaderboard shows; `iphone` and `phone` still work | the Mac |
 | `lang` | `all`, `en`, `de`, `ru`, `auto` | `all` |
 | `tier` | `core`, `diagnostic`, `all` | `core` |
 | `cat` | suite category, e.g. `noisy-environment` | every category |

@@ -2,9 +2,11 @@ import clsx from "clsx";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useAppState } from "../lib/app-state-context";
-import { DEFAULT_STATE, DEVICES, type AppState, type Lang } from "../lib/url-state";
+import { DEFAULT_STATE, type AppState, type Lang } from "../lib/url-state";
 import { ACCENTED, categoriesIn, categoryName, langLabel, LANGUAGE_ORDER, languageName } from "../data/metrics";
+import { devicesOf } from "../data/devices";
 import type { Summary } from "../data/types";
+import { DevicePicker } from "./DevicePicker";
 
 export type FilterControl = "device" | "lang" | "tier" | "cat" | "origin" | "acc" | "deploy" | "tw" | "q";
 
@@ -54,22 +56,15 @@ export function LanguageSwitch({ summary, allowAll = true }: { summary: Summary;
 }
 
 /** Which device's speed and memory the table shows. */
-function DeviceSwitch() {
+function DeviceField({ summary }: { summary: Summary }) {
   const { state, navigate } = useAppState();
   return (
-    <div className="segmented" role="group" aria-label="Measured on">
-      {DEVICES.map((device) => (
-        <button
-          key={device}
-          type="button"
-          aria-pressed={state.device === device}
-          // The columns differ, so a sort order of the other device would point nowhere.
-          onClick={() => device !== state.device && navigate((s) => ({ ...s, device, sort: null, dir: null, metric: null }), { replace: true })}
-        >
-          {device === "mac" ? "Mac" : "Phone"}
-        </button>
-      ))}
-    </div>
+    <DevicePicker
+      devices={devicesOf(summary)}
+      value={state.device}
+      // The columns differ, so a sort order of the other device would point nowhere.
+      onChange={(device) => navigate((s) => ({ ...s, device, sort: null, dir: null, metric: null }), { replace: true })}
+    />
   );
 }
 
@@ -189,8 +184,8 @@ export function FilterBar({ summary, controls, trailing }: { summary: Summary; c
   return (
     <div className="border-y border-hairline bg-surface/60">
       <div className="wrap flex flex-col gap-3 py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          {has("device") && <DeviceSwitch />}
+        <div className="flex flex-wrap items-end gap-3">
+          {has("device") && <DeviceField summary={summary} />}
           {has("lang") && <LanguageSwitch summary={summary} />}
           <button
             type="button"
