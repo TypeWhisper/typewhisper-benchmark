@@ -63,7 +63,9 @@ export const PROVIDERS: Record<string, ProviderInfo> = {
   "fish-audio": { name: "Fish Audio", runtime: "Fish Audio API", deployment: "cloud" },
   "gigaam-onnx": { name: "GigaAM", runtime: "ONNX Runtime 1.24.2 (CPU, uv worker)", deployment: "local" },
   fluidaudio: { name: "FluidAudio", runtime: "FluidAudio 0.18.7 (Core ML)", deployment: "local" },
+  gemini: { name: "Google Gemini", runtime: "Gemini API", deployment: "cloud" },
   groq: { name: "Groq", runtime: "Groq API", deployment: "cloud" },
+  kirinki: { name: "Kirinki", runtime: "Kirinki 0.2.0 (Core ML)", deployment: "local" },
   "kyutai-stt": { name: "Kyutai STT", runtime: "moshi_mlx 0.3.0 (MLX)", deployment: "local" },
   "microsoft-ai": { name: "Microsoft AI", runtime: "Azure Speech fast transcription", deployment: "cloud" },
   "mlx-audio": { name: "MLX Audio", runtime: "mlx-audio (MLX, Python)", deployment: "local" },
@@ -183,6 +185,22 @@ const lfm3 = (quant: string, note?: string): Entry => ({
   tw: { status: "candidate", note },
   links: [hf("LiquidAI/LFM3-Audio-2B")],
   pr: 11,
+});
+
+const kirinki = (mode: string, short: string, note: string): Entry => ({
+  name: `Kirinki Global (${mode})`,
+  short,
+  org: "Feanor Labs",
+  family: "Cohere Transcribe",
+  params: "0.46B",
+  size: "135 MB",
+  quant: "2 to 4-bit mixed, quantization-aware trained",
+  license: "Apache 2.0",
+  languages: "12 languages, no Dutch or Russian, auto-detect",
+  trainedFor: [...EN_DE, ...ROMANCE],
+  tw: { status: "candidate", note },
+  links: [hf("FeanorLabs/Kirinki-Global"), { label: "GitHub", href: "https://github.com/Feanor-Labs/kirinki" }],
+  pr: 62,
 });
 
 const EN_DE_RU = ["en", "de", "ru"];
@@ -1013,6 +1031,26 @@ const ENTRIES: Record<string, Entry> = {
     links: [hf("Mediform/parakeet-medical-de"), hf("hohmannc1/parakeet-medical-de-coreml")],
     pr: 22,
   }),
+  "gemini:gemini-transcribe-1": {
+    name: "Gemini Transcribe 1",
+    short: "Gemini Transcribe 1",
+    org: "Google",
+    family: "Gemini Transcribe",
+    license: "Proprietary API",
+    languages: "Up to 93 languages",
+    tw: { status: "engine", plugin: "Gemini", note: "Measured in Smart mode, the plugin's default." },
+    links: [{ label: "Docs", href: "https://ai.google.dev/gemini-api/docs/models/gemini-transcribe-1" }],
+  },
+  "gemini:gemini-transcribe-live-1": {
+    name: "Gemini Transcribe Live 1",
+    short: "Gemini Transcribe Live 1",
+    org: "Google",
+    family: "Gemini Transcribe",
+    license: "Proprietary API",
+    languages: "88 languages",
+    tw: { status: "engine", plugin: "Gemini", note: "Measured in Smart mode, the plugin's default." },
+    links: [{ label: "Docs", href: "https://ai.google.dev/gemini-api/docs/models/gemini-transcribe-live-1" }],
+  },
   "groq:whisper-large-v3": {
     name: "Whisper large-v3 (Groq)",
     short: "Groq large-v3",
@@ -1508,6 +1546,15 @@ const ENTRIES: Record<string, Entry> = {
     languages: "Multilingual",
     tw: { status: "engine", plugin: "OpenAI" },
   },
+  "openai:gpt-transcribe": {
+    name: "GPT Transcribe",
+    short: "gpt-transcribe",
+    org: "OpenAI",
+    family: "GPT Transcribe",
+    license: "Proprietary API",
+    languages: "Multilingual",
+    tw: { status: "engine", plugin: "OpenAI" },
+  },
   "openai:whisper-1": {
     name: "Whisper (OpenAI API)",
     short: "OpenAI whisper-1",
@@ -1750,6 +1797,9 @@ const ENTRIES: Record<string, Entry> = {
   },
   "sherpa-onnx:kroko-community-64": krokoCommunity(64),
   "sherpa-onnx:kroko-community-128": krokoCommunity(128),
+  "kirinki:kirinki-global-clean": kirinki("clean mode", "Kirinki Global", "The authors' Core ML bundle and Swift library on the Neural Engine, 15 s windows. Clean mode leaves out filler words and false starts."),
+  "kirinki:kirinki-global-verbatim": kirinki("verbatim mode", "Kirinki Global verbatim", "The same weights and settings as clean mode, with the verbatim prompt that keeps filler words."),
+  "kirinki:kirinki-global-keyboard": kirinki("keyboard profile", "Kirinki Global keyboard", "The low-memory profile the authors made for iPhone keyboards: 5 s windows on the CPU only, clean mode."),
   "tinyasr:tinyasr": {
     name: "TinyASR (full pass, INT4)",
     short: "TinyASR",

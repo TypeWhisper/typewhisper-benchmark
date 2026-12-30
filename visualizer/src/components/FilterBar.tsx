@@ -2,11 +2,11 @@ import clsx from "clsx";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useAppState } from "../lib/app-state-context";
-import { DEFAULT_STATE, type AppState, type Lang } from "../lib/url-state";
+import { DEFAULT_STATE, DEVICES, type AppState, type Lang } from "../lib/url-state";
 import { ACCENTED, categoriesIn, categoryName, langLabel, LANGUAGE_ORDER, languageName } from "../data/metrics";
 import type { Summary } from "../data/types";
 
-export type FilterControl = "lang" | "tier" | "cat" | "origin" | "acc" | "deploy" | "tw" | "q";
+export type FilterControl = "device" | "lang" | "tier" | "cat" | "origin" | "acc" | "deploy" | "tw" | "q";
 
 const FILTER_KEYS: Array<keyof AppState> = ["tier", "cat", "origin", "acc", "deploy", "tw", "q"];
 
@@ -47,6 +47,26 @@ export function LanguageSwitch({ summary, allowAll = true }: { summary: Summary;
           onClick={() => navigate((s) => ({ ...s, lang }), { replace: true })}
         >
           {lang === "all" ? "All languages" : langLabel(lang)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Which device's speed and memory the table shows. */
+function DeviceSwitch() {
+  const { state, navigate } = useAppState();
+  return (
+    <div className="segmented" role="group" aria-label="Measured on">
+      {DEVICES.map((device) => (
+        <button
+          key={device}
+          type="button"
+          aria-pressed={state.device === device}
+          // The columns differ, so a sort order of the other device would point nowhere.
+          onClick={() => device !== state.device && navigate((s) => ({ ...s, device, sort: null, dir: null, metric: null }), { replace: true })}
+        >
+          {device === "mac" ? "Mac" : "Phone"}
         </button>
       ))}
     </div>
@@ -170,6 +190,7 @@ export function FilterBar({ summary, controls, trailing }: { summary: Summary; c
     <div className="border-y border-hairline bg-surface/60">
       <div className="wrap flex flex-col gap-3 py-3">
         <div className="flex flex-wrap items-center gap-3">
+          {has("device") && <DeviceSwitch />}
           {has("lang") && <LanguageSwitch summary={summary} />}
           <button
             type="button"

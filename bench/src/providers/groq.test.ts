@@ -1,5 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { GroqProvider } from "./groq.js";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 describe("GroqProvider", () => {
   it("has correct provider metadata", () => {
@@ -27,8 +32,8 @@ describe("GroqProvider", () => {
 
   it("records the hourly price, billing at least 10 s per request", async () => {
     const provider = new GroqProvider();
-    const create = async () => ({ text: "Hello." });
-    (provider as unknown as { client: unknown }).client = { audio: { transcriptions: { create } } };
+    vi.stubEnv("GROQ_API_KEY", "key");
+    vi.stubGlobal("fetch", async () => Response.json({ text: "Hello." }));
     const audio = (durationSeconds: number) => ({
       filePath: new URL("../../audio/samples-en/clean-01.wav", import.meta.url).pathname,
       format: "wav" as const,

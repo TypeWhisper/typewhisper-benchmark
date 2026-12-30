@@ -15,10 +15,10 @@
 import type { AppState, Dir, Lang, Origin, Tier } from "../lib/url-state";
 import { modelMeta, type ModelMeta } from "./model-meta";
 import { modelPrice, type ModelPrice } from "./prices";
-import type { Cell, ModelRun, SuiteInfo, Summary } from "./types";
+import type { Cell, ModelRun, PhoneEntry, SuiteInfo, Summary } from "./types";
 
-export type MetricKey = "wer" | "cer" | "punct" | "fmt" | "digits" | "terms" | "ms" | "rtf" | "speed" | "price";
-export type Unit = "pct" | "ms" | "rtf" | "x" | "usd";
+export type MetricKey = "wer" | "cer" | "punct" | "fmt" | "digits" | "terms" | "ms" | "rtf" | "speed" | "price" | "wait" | "idle" | "memory";
+export type Unit = "pct" | "ms" | "rtf" | "x" | "usd" | "s" | "mb";
 
 export interface MetricDef {
   key: MetricKey;
@@ -38,6 +38,9 @@ export const METRICS: Record<MetricKey, MetricDef> = {
   ms: { key: "ms", label: "ms/clip", name: "Time per clip", better: "lower", unit: "ms" },
   rtf: { key: "rtf", label: "RTF", name: "Real-time factor", better: "lower", unit: "rtf" },
   speed: { key: "speed", label: "Speed", name: "Speed factor", better: "higher", unit: "x" },
+  wait: { key: "wait", label: "10 s clip", name: "Wait for a 10 s clip", better: "lower", unit: "s" },
+  idle: { key: "idle", label: "After idle", name: "Wait for a 10 s clip after a cold start", better: "lower", unit: "s" },
+  memory: { key: "memory", label: "Memory", name: "Peak memory", better: "lower", unit: "mb" },
   price: { key: "price", label: "$/h", name: "Price per audio hour", better: "lower", unit: "usd" },
 };
 
@@ -158,7 +161,7 @@ export interface Column {
   /** Suites pooled. Empty for kind "all" (every suite of the model). */
   suites: string[];
   /** scoped: follows tier/category/audio filters; fixed: one suite; all: every clip of the model; speed: the speed run. */
-  kind: "scoped" | "fixed" | "all" | "speed";
+  kind: "scoped" | "fixed" | "all" | "speed" | "phone";
   help: string;
   /** Speed columns of a machine other than the reference Mac mini: its id in summary.speedBy. */
   machine?: string;
@@ -174,7 +177,7 @@ function scopeText(scope: Scope): string {
   return parts.join(", ");
 }
 
-function scopedColumn(summary: Summary, scope: Scope, metric: "wer" | "cer", lang: string, id: string, label: string): Column {
+export function scopedColumn(summary: Summary, scope: Scope, metric: "wer" | "cer", lang: string, id: string, label: string): Column {
   const what = metric === "wer" ? "Word error rate" : "Character error rate";
   return {
     id,
@@ -247,7 +250,7 @@ export function speedMachineLabel(column: Column): string {
 
 /** Chart axis for a unit: times and speed factors span orders of magnitude. */
 export function chartScale(unit: Unit): "log" | "linear" {
-  return unit === "ms" || unit === "rtf" || unit === "x" ? "log" : "linear";
+  return unit === "ms" || unit === "rtf" || unit === "x" || unit === "s" || unit === "mb" ? "log" : "linear";
 }
 
 /** Fixed upper bound of a linear chart: 100% for scores, none for error rates. */
@@ -335,9 +338,16 @@ export interface Value {
   detail?: string;
   /** Shown instead of a dash when there is no value, e.g. "local" in the price column. */
   placeholder?: string;
+  /** Why there is no value, for hover text and screen readers. */
+  reason?: string;
+  /** The error rate was computed on the phone, not taken from the Mac. */
+  onPhone?: boolean;
 }
 
-const VALUE_KEYS: Record<Exclude<MetricKey, "price" | "speed">, [keyof Cell, keyof Cell]> = {
+/** Measured once per model, not per suite. */
+type NotPooled = "price" | "speed" | "wait" | "idle" | "memory";
+
+const VALUE_KEYS: Record<Exclude<MetricKey, NotPooled>, [keyof Cell, keyof Cell]> = {
   wer: ["wer", "ok"],
   cer: ["cer", "ok"],
   ms: ["ms", "ok"],
@@ -350,8 +360,8 @@ const VALUE_KEYS: Record<Exclude<MetricKey, "price" | "speed">, [keyof Cell, key
 
 /** Pools a metric over suites, weighting each suite mean by its own count. Speed and price are not per suite. */
 export function pool(cells: Record<string, Cell> | undefined, suites: string[], metric: MetricKey): { v: number | null; n: number } {
-  if (!cells || metric === "speed" || metric === "price") return { v: null, n: 0 };
-  const [valueKey, countKey] = VALUE_KEYS[metric];
+  if (!cells || !(metric in VALUE_KEYS)) return { v: null, n: 0 };
+  const [valueKey, countKey] = VALUE_KEYS[metric as keyof typeof VALUE_KEYS];
   let sum = 0;
   let n = 0;
   for (const suite of suites) {
@@ -427,7 +437,9 @@ export function columnValue(summary: Summary, modelId: string, column: Column, m
 export interface Row {
   id: string;
   meta: ModelMeta;
-  run: ModelRun;
+  /** Missing for models that only ran on the phone. */
+  run?: ModelRun;
+  phone?: PhoneEntry;
   values: Record<string, Value>;
 }
 
@@ -448,18 +460,17 @@ export function isLocal(summary: Summary, id: string): boolean {
   return modelMeta(id, summary.models[id]?.type).deployment === "local";
 }
 
+/** Every word of the search text appears in one of the facts. */
+export function matchesQuery(q: string, facts: Array<string | undefined>): boolean {
+  const haystack = facts.join(" ").toLowerCase();
+  return q.trim().toLowerCase().split(/\s+/).every((word) => haystack.includes(word));
+}
+
 export function matchesModelFilters(summary: Summary, id: string, state: Pick<AppState, "deploy" | "tw" | "q">): boolean {
   const meta = modelMeta(id, summary.models[id]?.type);
   if (state.deploy !== "all" && meta.deployment !== state.deploy) return false;
   if (state.tw !== "all" && meta.tw.status !== state.tw) return false;
-  const query = state.q.trim().toLowerCase();
-  if (query) {
-    const haystack = [id, meta.name, meta.short, meta.org, meta.family, meta.runtime, meta.tw.plugin ?? ""]
-      .join(" ")
-      .toLowerCase();
-    if (!query.split(/\s+/).every((word) => haystack.includes(word))) return false;
-  }
-  return true;
+  return matchesQuery(state.q, [id, meta.name, meta.short, meta.org, meta.family, meta.runtime, meta.tw.plugin]);
 }
 
 export function buildRows(summary: Summary, ids: string[], columns: Column[]): Row[] {
