@@ -16,6 +16,7 @@ import { join, relative } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseArgs } from "node:util";
 import { AUDIO_DIR, CLIPS, HELP, HERE, KIT, MODELS, resultName, RESULTS_DIR, ROUNDS, RUNTIME, summarize, SUSTAINED_MINUTES, threadsFor } from "./kit.mjs";
+import { watchPrograms } from "./programs.mjs";
 import { conditionProblems, cpuInUse, MAX_ATTEMPTS, MAX_OTHER_CPU, readComputer, undisturbed } from "./system.mjs";
 import { validate } from "./validate.mjs";
 
@@ -83,12 +84,26 @@ function runModel(id, dir, threads, minutes) {
   });
 }
 
+const busiest = (names) => (names ? ` Busiest: ${names}.` : "");
+
+/** Tells before the download what has to be closed. Not a stop: there is time until the first round. */
+async function reportLoad() {
+  const programs = watchPrograms();
+  const inUse = await cpuInUse(5);
+  if (inUse > MAX_OTHER_CPU) console.log(`Other programs use ${percent(inUse)} of the processor.${busiest(programs())} ${CLOSE} before the first round.`);
+}
+
+/** Waits until the computer is quiet and keeps watching for the round that follows. */
 async function waitForIdle() {
+  let programs = watchPrograms();
   for (let waited = 0; ; waited += 5) {
     const inUse = await cpuInUse(5);
-    if (inUse <= MAX_OTHER_CPU) return;
-    if (waited % 60 === 0) console.log(`  Waiting: other programs use ${percent(inUse)} of the processor. ${CLOSE}.`);
-    if (waited >= IDLE_MINUTES * 60) throw new Stop(`The computer did not come to rest within ${IDLE_MINUTES} minutes. ${CLOSE} and start again.`);
+    if (inUse <= MAX_OTHER_CPU) return programs;
+    if (waited >= IDLE_MINUTES * 60) throw new Stop(`The computer did not come to rest within ${IDLE_MINUTES} minutes.${busiest(programs())} ${CLOSE} and start again.`);
+    if (waited % 60 === 0) {
+      console.log(`  Waiting: other programs use ${percent(inUse)} of the processor.${busiest(programs())} ${CLOSE}.`);
+      programs = watchPrograms();
+    }
   }
 }
 
@@ -117,6 +132,7 @@ async function main() {
   console.log(`${device.chip}, ${device.cores} cores, ${device.threads} threads, ${device.memoryGb} GB, ${device.system}, ${device.laptop ? "laptop" : "desktop"}`);
   const problems = conditionProblems(conditions);
   if (problems.length && !quick) throw new Stop(problems.join("\n"));
+  if (!quick) await reportLoad();
 
   await ensureClips();
   const missing = ids.filter((id) => MODELS[id].files.some(([local]) => !existsSync(join(MODELS_DIR, id, local))));
@@ -137,14 +153,15 @@ async function main() {
         runs[id].push(await runModel(id, dirs[id], threads));
         continue;
       }
+      let programs;
       const run = await undisturbed(
         async (attempt) => {
           await sleep(PAUSE_SECONDS);
-          await waitForIdle();
+          programs = await waitForIdle();
           console.log(attempt === 1 ? title : `${title}, again`);
           return runModel(id, dirs[id], threads);
         },
-        (otherCpu) => console.log(`  This round does not count: other programs used ${percent(otherCpu)} of the processor.`)
+        (otherCpu) => console.log(`  This round does not count: other programs used ${percent(otherCpu)} of the processor.${busiest(programs())}`)
       );
       if (!run) throw new Stop(`Other programs disturbed this round ${MAX_ATTEMPTS} times, so the result could not be submitted. ${CLOSE} and start again. The models are kept.`);
       runs[id].push(run);

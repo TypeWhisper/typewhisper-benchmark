@@ -82,7 +82,7 @@ export function SubmitView({ summary }: { summary: Summary }) {
             <Command>{GET}</Command>
             <p className="mt-3">
               If PowerShell says that running scripts is disabled, write <code className="font-mono text-[0.8125rem] text-fg">npm.cmd</code>{" "}
-              instead of <code className="font-mono text-[0.8125rem] text-fg">npm</code>.
+              instead of <code className="font-mono text-[0.8125rem] text-fg">npm</code> or use the Command Prompt.
             </p>
           </li>
           <li className={item}>

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse, submittedFile } from "./check.mjs";
 import { CLIPS, HERE, MODELS, resultName, summarize } from "./kit.mjs";
 import { sampleResult } from "./sample.mjs";
+import { busiest, parseLinuxStat, parsePrograms } from "./programs.mjs";
 import { chipName, conditionProblems, MAX_ATTEMPTS, memoryGb, undisturbed, VIRTUAL, windowsPowerProfile } from "./system.mjs";
 import { validate, wordDifference, wordEdits } from "./validate.mjs";
 
@@ -33,6 +34,21 @@ describe("a round while other programs run", () => {
 
   it("is given up after a few attempts", async () => {
     expect(await measure(...Array(9).fill(0.12))).toEqual({ result: null, passes: MAX_ATTEMPTS, disturbed: Array(MAX_ATTEMPTS).fill(0.12) });
+  });
+
+  it("names the busiest programs", () => {
+    const before = parsePrograms("10 100.5 brave\r\n11 20 brave\r\n12 7 parsecd\r\n13 5 idler\r\n99 0 node\r\n");
+    const after = parsePrograms("10 108.5 brave\r\n11 24 brave\r\n12 10.2 parsecd\r\n13 5.1 idler\r\n14 16 Discord\r\n99 50 node\r\n");
+    const shares = busiest(before, after, 10, 16, 99).map(({ name, share }) => [name, Math.round(share * 1000)]);
+    expect(shares).toEqual([["Discord", 100], ["brave", 75], ["parsecd", 20]]);
+  });
+
+  it("reads the programs of every system without control characters", () => {
+    expect(parsePrograms("  110   1:01.50 /Apps/My App.app/My App\n 5 1-00:00:01 x\u001b[31my\n\nnonsense")).toEqual({
+      110: { name: "My App", seconds: 61.5 },
+      5: { name: "x31my", seconds: 86401 },
+    });
+    expect(parsePrograms(parseLinuxStat("42 (Web (Co) x) S 1 1 1 0 -1 4 1 1 1 1 250 50 0 0 20 0"))).toEqual({ 42: { name: "Web (Co) x", seconds: 3 } });
   });
 });
 

@@ -32,6 +32,14 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
+      # The names of busy programs come from another source on every system.
+      - run: >-
+          node --input-type=module -e
+          'import { spawn } from "node:child_process";
+          import { watchPrograms } from "./programs.mjs";
+          const programs = watchPrograms();
+          const busy = spawn(process.execPath, ["-e", "for (;;);"]);
+          setTimeout(() => { const names = programs(); busy.kill(); console.log(names); process.exit(/node [(]/.test(names) ? 0 : 1); }, 5000);'
       - run: npm run measure -- --quick --models all
       # Its times mean nothing on a shared machine; its texts show how far processors differ.
       - run: node -e "console.log(require('fs').readFileSync('quick-result.json', 'utf-8'))"
