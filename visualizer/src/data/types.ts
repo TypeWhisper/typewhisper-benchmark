@@ -41,8 +41,6 @@ export interface Cell {
   rtf?: number;
   /** Mean audio seconds per ok clip. */
   sec?: number;
-  /** Total API cost of the ok clips, USD. */
-  usd?: number;
   p?: number;
   pn?: number;
   f?: number;
@@ -54,7 +52,7 @@ export interface Cell {
   tn?: number;
 }
 
-/** A local model's speed run on the reference Mac mini (bench/speed/speed-set.json). */
+/** A local model's speed run on a published machine (bench/speed/speed-set.json). */
 export interface SpeedInfo {
   /** Speed factor: audio seconds transcribed per second of processing. */
   x: number;
@@ -72,6 +70,50 @@ export interface SpeedInfo {
   lang?: string;
 }
 
+/** A model on one of the phones (bench/android/results, bench/ios/results). */
+export interface PhoneEntry {
+  name: string;
+  /** Quantization or settings, e.g. "INT8" or "keyboard, 5 s windows". */
+  detail: string;
+  runtime: string;
+  /** The same model in the Mac's results. */
+  modelId?: string;
+  /** Offered in TypeWhisper on this phone's system. */
+  inApp: boolean;
+  sizeMb: number;
+  languages: string[];
+  /** Audio seconds per second of processing; null when more than one clip in ten came back empty. */
+  speed: number | null;
+  /** Milliseconds until the text of a 10 s clip is there, with the model loaded and after a cold start. */
+  wait: number | null;
+  idle: number | null;
+  /** First use after installing, when iOS prepares a Core ML model; only for those. */
+  firstUse?: number;
+  memoryMb: number;
+  emptyClips: number;
+  setClips: number;
+  at: string;
+  /** Per language: suites ran on the phone, or a sample gave the Mac's texts. Without entry: not measured. */
+  wer: Record<string, "phone" | "mac">;
+  /** Behind each "mac": clips with the same words, of how many. */
+  sample: Record<string, [same: number, clips: number]>;
+  /** Suites that ran on the phone. */
+  cells: Record<string, Cell>;
+}
+
+export type PhonePlatform = "android" | "ios";
+
+export interface PhoneInfo {
+  name: string;
+  soc: string;
+  platform: PhonePlatform;
+  /** System and version, e.g. "Android 16". */
+  system: string;
+  /** Submissions behind a community device; missing for the ones we measured. */
+  submissions?: number;
+  entries: Record<string, PhoneEntry>;
+}
+
 export interface Summary {
   schema: number;
   version: string;
@@ -79,8 +121,12 @@ export interface Summary {
   suites: Record<string, SuiteInfo>;
   models: Record<string, ModelRun>;
   cells: Record<string, Record<string, Cell>>;
-  /** Speed runs by model id; only local models that were measured. */
+  /** Speed runs on the reference Mac mini by model id; only local models that were measured. */
   speed?: Record<string, SpeedInfo>;
+  /** Speed runs on the other published machines: machine id -> model id -> run. */
+  speedBy?: Record<string, Record<string, SpeedInfo>>;
+  /** By device id, as in ?device=. */
+  phones?: Record<string, PhoneInfo>;
 }
 
 export const ClipStatus = { Ok: 0, Error: 1, Skipped: 2 } as const;

@@ -119,6 +119,14 @@ export const KITTEN_REVISION = "f29a5f182e92c172315e1f306fdf29b2a615c3ce";
 // without a reference transcript, as for audio-only transcription.
 export const KITTEN_PROMPT = "Reference Transcript: \nEnriched Transcript:";
 
+// The Trelis/streaming-transcription-1 revision the benchmark ran.
+export const TRELIS_REVISION = "653644a05787ee9443c39587f748c41a292c4f36";
+// The system prompt of the model card's examples: clean text without hesitation fillers.
+export const TRELIS_PROMPT = "mode=clean";
+
+// The hynt/Qwen3-ASR-Enhanced-0.6B revision the benchmark ran.
+export const QWEN3_ENHANCED_REVISION = "6362c7389ac55a6ab9cbff8bbc1c8b2fc9fbec3c";
+
 // SOV-Transcribe-1's languages; it has no Russian.
 const SOV_LANGUAGES = ["en", "de", "fr", "es", "it", "pt", "nl", "auto"];
 
@@ -189,12 +197,13 @@ export const MLX_MODELS: Record<string, MlxModel> = {
   },
   // NVIDIA Canary 1B v2 (CC BY 4.0) in the MLX conversion mlx-audio documents (NVIDIA's own repo
   // lacks the tokenizer file mlx-audio reads): source = target language, punctuation on.
-  // TypeWhisper's Canary plugin allows 512 tokens per chunk.
+  // TypeWhisper's Canary plugin cuts recordings over 20 s at quiet points and allows 512 tokens per
+  // piece (CanaryPlugin.transcriptionChunks); the worker does the same with `chunk_seconds`.
   "canary-1b-v2": {
     repo: "qfuxa/canary-mlx",
     revision: "1d2d321f7bfd2026ee2dcb5639f524ab8b5f0c96",
     language: "code",
-    options: { max_tokens: 512 },
+    options: { max_tokens: 512, chunk_seconds: 20 },
     languages: ["en", "de", "ru", "fr", "es", "it", "pt", "nl"],
   },
   // The Greek/English Canary fine-tune TypeWhisper's Canary plugin offers. The suites have no
@@ -202,7 +211,7 @@ export const MLX_MODELS: Record<string, MlxModel> = {
   "sophea-canary": {
     repo: "KIEFERSA/Sophea-Canary-ASR-mlx",
     revision: "1d0827f8f869dfad40f6b6980434cf34b1987963",
-    options: { max_tokens: 512, language: "en" },
+    options: { max_tokens: 512, chunk_seconds: 20, language: "en" },
     languages: ["en", "de", "ru"],
   },
   // Candidates added with mlx-audio 0.6.3.
@@ -318,6 +327,30 @@ export const MLX_MODELS: Record<string, MlxModel> = {
     options: { system_prompt: KITTEN_PROMPT },
     stripKittenMarkup: true,
     languages: ["en", "de", "ru", "fr", "es", "it", "auto"],
+  },
+  // Trelis Streaming Transcription 1 (Apache 2.0, released 2026-12-10): Qwen3-ASR's architecture and
+  // weight layout, trained for 480 ms chunked streaming with interleaved wait-k decoding. mlx-audio
+  // runs it offline, the whole clip in one pass with the audio in the user turn of the repo's chat
+  // template, as Trelis's own GGUF build does in llama.cpp. Prompted with the model card's
+  // "mode=clean" system prompt and the suite language; no language for auto-detect.
+  "trelis-streaming-transcription-1": {
+    repo: "Trelis/streaming-transcription-1",
+    revision: TRELIS_REVISION,
+    language: "name",
+    options: { system_prompt: TRELIS_PROMPT },
+    languages: [...Object.keys(QWEN3_LANGUAGES), "auto"],
+  },
+  // hynt's Qwen3-ASR-Enhanced-0.6B (Apache 2.0, released 2026-12-25): Qwen3-ASR 0.6B fine-tuned on 30
+  // languages, mostly Vietnamese, and on non-speech audio with empty targets. Same architecture and
+  // prompt format, in the repo's BF16 weights. Decoded as the model card does: greedy, no system
+  // prompt, repetition penalty 1.05. mlx-audio applies the penalty to a window of recent tokens; 512
+  // is the card's own output limit. No language for auto-detect.
+  "qwen3-asr-enhanced-0.6b": {
+    repo: "hynt/Qwen3-ASR-Enhanced-0.6B",
+    revision: QWEN3_ENHANCED_REVISION,
+    language: "name",
+    options: { repetition_penalty: 1.05, repetition_context_size: 512 },
+    languages: [...Object.keys(QWEN3_LANGUAGES), "auto"],
   },
 };
 

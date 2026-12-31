@@ -1,3 +1,4 @@
+import { selectedPhone } from "./phone";
 import type { AppState } from "../lib/url-state";
 import { categoriesIn, languageName } from "./metrics";
 import { modelMeta, splitModelId } from "./model-meta";
@@ -60,7 +61,9 @@ export function documentTitle(summary: Summary, state: AppState): string {
       return "Speaker diarization";
     case "about":
       return "Method";
-    default:
-      return `Speech-to-text leaderboard${lang}`;
+    default: {
+      const phone = selectedPhone(summary, state.device);
+      return `Speech-to-text leaderboard${phone ? ` · ${phone.name}` : ""}${lang}`;
+    }
   }
 }

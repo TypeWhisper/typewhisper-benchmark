@@ -28,8 +28,12 @@ import os
 import sys
 import time
 
+import mlx.core as mx
 import numpy as np
 import soundfile as sf
+
+# Caps MLX's buffer cache so a 16 GB Mac does not swap; see mlx-audio-worker.py.
+mx.set_cache_limit(512 * 1024 * 1024)
 
 models_dir = sys.argv[1]
 cache = {}

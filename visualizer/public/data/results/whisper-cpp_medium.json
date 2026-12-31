@@ -3,15 +3,15 @@
     "providerId": "whisper-cpp",
     "model": "medium",
     "providerType": "local",
-    "avgWerNormalized": 0.09179474505566408,
-    "avgCer": 0.03537874629533642,
+    "avgWerNormalized": 0.0918108265547755,
+    "avgCer": 0.03539567522035914,
     "avgPunctuationScore": 0.767888888888889,
     "avgFormattingScore": 0.8670539923039927,
     "avgTermRecall": 0.805555555555556,
-    "avgRealtimeFactor": 0.2288062453923676,
-    "avgDurationMs": 1289.1718290752883,
+    "avgRealtimeFactor": 0.22876468482221265,
+    "avgDurationMs": 1291.256555153707,
     "costPerHourAudio": 0,
-    "totalTests": 4423,
+    "totalTests": 4424,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 0
@@ -457,6 +457,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of KREWKAST #321 (https://www.youtube.com/watch?v=oQ4TdPVDIaQ), a German tech podcast: two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -119755,6 +119764,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T15:23:24.987Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "whisper-cpp",
+        "model": "medium",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moin moin, liebe Leute, und herzlich willkommen zu einer neuen Episode des Crewcasts. Wir sind die Crew, und heute wird's gechillt, mal wieder mit Ostfriesen-Tee am Start. Prost, Julian. Jetzt hab ich heute keinen Ostfriesen-Tee. Aber ich bin jetzt ja auch wieder gesund. Da wird der Julian direkt mal vorgeführt. Ist richtig so. Sorry, sorry. Aber ich hab eh ein viel besseres Getränk. Ja? - Mhm. Besser als Ostfriesen-Tee. Das kann ich mir gar nicht vorstellen. Ja, ich habe tatsächlich aus den Blüten von Holunder in meinem Garten Holunder Blütensirup gemacht. Eingekocht. - Oha. Und genieße das jetzt. - Oha. Fuck, jetzt bin ich echt neidisch sogar. Da! Ja, wenn du jetzt schon mit Getränken rumprotzen willst. Das hab ich jetzt davon. Aber gut, willkommen zurück beim Crewcast. Es wurde ein neues Apple-Event angekündigt. Da müssen wir natürlich drüber sprechen. Ein Welcome-Home-Event. Es gibt natürlich eine ordentliche Runde was gegen die Woche. Es gibt einen neuen Jaguar, dieser sehr verhasste Jaguar, der ist jetzt echt in Serienversion vorgestellt worden. Wir müssen auch über diese YouTube-AB-Videotestgeschichte sprechen. Das war ja auch schon von letzter Woche eigentlich, aber das ist irgendwie durch die Themenliste durchgerutscht. Und wollen wir diese Woche auf jeden Fall mal auch noch angehen. Und Microsoft hat einen supercoolen neuen Laptop vorgestellt. Wirklich? - Der mich aber überhaupt nicht interessiert. Nur der USB-C-Ladeport ist so geil, dass ich alleine über den 20 Minuten mit dir sprechen könnte, Julian. Das ist so richtig von der Kategorie \"Warum ist da noch nie jemand vorher drauf gekommen?\" Das ist so Dramas. Also ... Ja. Ich bin gespannt, Diggy. Und Kommentarskis machen wir natürlich auch. Entspanto. - Ja. Du kannst gerne direkt reinstarten. Ja, und wir starten direkt mit einem Kommentar rein. Denn Snügg hat geschrieben von der letzten Episode oder zur letzten Episode ... Also, manchmal hab ich das Gefühl, man lebt schon unterm Stein. Bei gewissen Dingen. Manchmal hast du das Gefühl, du weißt zwar, dass Microsoft das neue Surface Ultra vorgestellt hat, mit dem neuen Anschluss und dies und das. Aber bei anderen Dingen kriegst du nix mit. Also, es ist schon tatsächlich manchmal der Fall. Nee, ich wollt den Kommentar mal hier ganz vorne mit reinnehmen, weil eine Sache, die mich eigentlich oft stört, auch ist, dass, wenn man irgendwo was Falsches sagt oder irgendwo eine falsche Info rauskommt, dass dann die Korrektur oft nicht annähernd so präsent platziert wird, wie die falsche Aussage. Deswegen hab ich jetzt mal den Spieß umgedreht und will hier die Korrektur an der Stelle viel präsenter platzieren als die nur in einem Nebensatz gefallene Aussage in der letzten Episode. Aber ist richtig, ich hab scheinbar unter einem Stein gelebt. Ich hab das nicht mitbekommen, dass diese Zuckersteuer auf Zero wieder vom Tisch ist. Find ich aber sehr, sehr gut und ich freu mich darüber. Aber wie es auch so oft ist, die Falsch-Info, über die sich dann alle aufreden, oder halt generell die Info, die sich bringt, die wird natürlich groß weitererzählt und breitgetreten. Und wenn's mal die guten News gibt, dass sich dann doch irgendwas zum Besseren gewendet hat, da sprechen dann nicht so viele drüber. Und da gibt's dann nicht ... Also, ich hab wahrscheinlich so zehn Reels oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuer-Thema aufgeregt haben. Aber kein einziges Reel von irgendwem, der meinte, ey Leute, Entwarnung, es ist wieder vom Tisch.",
+        "werRaw": 0.2315112540192926,
+        "werNormalized": 0.16293929712460065,
+        "cer": 0.11027231059584794,
+        "durationMs": 10512,
+        "realtimeFactor": 0.044942283026934586,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:47:09.926Z"
       }
     ]
   }

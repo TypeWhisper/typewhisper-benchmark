@@ -1,5 +1,5 @@
 // NVIDIA Nemotron 3 Diarization (streaming Sortformer successor, up to 8 speakers) through
-// FluidAudio's Nemotron3Diarizer, which FluidAudio 0.17.5 in the apps does not have yet.
+// FluidAudio's Nemotron3Diarizer.
 // The preset picks chunk size and latency; see FluidAudio's Documentation/Diarization/Nemotron3.md.
 // Frame probabilities become turns with FluidAudio's own defaults: threshold 0.5, turns of at
 // least 0.2 s.

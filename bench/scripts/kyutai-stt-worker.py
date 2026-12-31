@@ -27,6 +27,9 @@ import sphn
 from huggingface_hub import hf_hub_download
 from moshi_mlx import models, utils
 
+# Caps MLX's buffer cache so a 16 GB Mac does not swap; see mlx-audio-worker.py.
+mx.set_cache_limit(512 * 1024 * 1024)
+
 FRAME = 1920  # 80 ms at 24 kHz
 cache = {}
 

@@ -96,6 +96,13 @@ onnx.save(onnx.load(path), path + ".tmp", save_as_external_data=False)
   fi
 done
 
+# TranscribePsy2-0.6B (Tether, Apache 2.0), a fine-tune of Parakeet TDT 0.6B v3: a community int8
+# export in the layout of the Parakeet build above (~670 MB)
+REVISION="baa9bdcd8521cbe1f3885c204c16646502872a74" download_model \
+  "mujoosmanovic/sherpa-onnx-transcribepsy2-0.6b-int8" \
+  "transcribepsy2-0.6b-int8" \
+  encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt README.md
+
 # Canary 180M Flash (~207 MB)
 download_model \
   "csukuangfj/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8" \
@@ -189,6 +196,33 @@ else
   done
   mv "$tmp" "$speedasr"
   echo "=> Done: speedasr-v1-65m"
+fi
+
+# VoxNexus-ASR-en-24M-v1 (VoxNexus ASR Community License 1.0): an English zipformer transducer in its
+# full-context int8 export (~31 MB). The repository is gated: accept the licence on
+# https://huggingface.co/voxnexusai/VoxNexus-ASR-en-24M-v1 and set HF_TOKEN to a token of that account.
+# Evaluation needs no registration; commercial use does.
+VOXNEXUS_REVISION="4e25a9508c73841d9cf364dc3e807095a3cc2410"
+voxnexus="$MODELS_DIR/voxnexus-asr-en-24m-v1-offline-int8"
+if [ -d "$voxnexus" ]; then
+  echo "=> Skipping voxnexus-asr-en-24m-v1-offline-int8 (already exists)"
+else
+  hf_token="${HF_TOKEN-$(env_setting HF_TOKEN)}"
+  if [ -z "$hf_token" ]; then
+    echo "=> Skipping voxnexus-asr-en-24m-v1-offline-int8: gated, set HF_TOKEN after accepting its licence" >&2
+  else
+    echo "=> Downloading voxnexus-asr-en-24m-v1-offline-int8 ..."
+    tmp="$(mktemp -d "$MODELS_DIR/.download.XXXXXX")"
+    for file in offline-int8/encoder.onnx offline-int8/decoder.onnx offline-int8/joiner.onnx \
+      offline-int8/tokens.txt offline-int8/SHA256SUMS LICENSE NOTICE; do
+      echo "   $file"
+      curl -fSL --progress-bar -H "Authorization: Bearer $hf_token" -o "$tmp/$(basename "$file")" \
+        "$HF_BASE/voxnexusai/VoxNexus-ASR-en-24M-v1/resolve/$VOXNEXUS_REVISION/$file"
+    done
+    (cd "$tmp" && shasum -a 256 -c SHA256SUMS)
+    mv "$tmp" "$voxnexus"
+    echo "=> Done: voxnexus-asr-en-24m-v1-offline-int8"
+  fi
 fi
 
 echo ""

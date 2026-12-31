@@ -44,6 +44,8 @@ struct Request: Decodable {
     let threshold: Double?
     /// Keep the segments without speaker evidence that TypeWhisper drops
     let keepUnbacked: Bool?
+    /// Keep FluidAudio's overlapping segments instead of one speaker per stretch
+    let overlapping: Bool?
 }
 
 struct Failure: Error, CustomStringConvertible {
@@ -217,6 +219,8 @@ func handle(_ request: Request) async throws -> [String: Any] {
     let result = try await transcribe(manager, samples)
     let elapsed = ContinuousClock.now - start
     let ms = Double(elapsed.components.seconds) * 1000 + Double(elapsed.components.attoseconds) / 1e15
+    // The text as FluidAudio returns it. Since 0.18 that leaves out "<unk>", which 0.17.5 wrote
+    // where a model wanted a character its vocabulary lacks (quotes, dashes, "&", "§").
     return ["text": result.text, "durationMs": ms]
 }
 

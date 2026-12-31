@@ -3,15 +3,15 @@
     "providerId": "whisper-cpp",
     "model": "large-v3-turbo",
     "providerType": "local",
-    "avgWerNormalized": 0.08947230594229505,
-    "avgCer": 0.055517849981549364,
+    "avgWerNormalized": 0.08950648488200416,
+    "avgCer": 0.05554961930864538,
     "avgPunctuationScore": 0.7052857142857145,
     "avgFormattingScore": 0.8391825396825395,
     "avgTermRecall": 0.9065840549417756,
-    "avgRealtimeFactor": 0.1439442678921452,
-    "avgDurationMs": 913.7867647058823,
+    "avgRealtimeFactor": 0.14393262243431904,
+    "avgDurationMs": 914.1503440475068,
     "costPerHourAudio": 0,
-    "totalTests": 10608,
+    "totalTests": 10609,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 0
@@ -565,6 +565,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of KREWKAST #321 (https://www.youtube.com/watch?v=oQ4TdPVDIaQ), a German tech podcast: two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -281628,6 +281637,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T15:16:59.920Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "whisper-cpp",
+        "model": "large-v3-turbo",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moin, moin, liebe Leute und herzlich willkommen zu einer neuen Episode des Crewcasts. Wir sind die Crew und heute wird's gechillt, mal wieder mit Ostfriesentee am Start. Prost, Julian! Jetzt hab ich heute keinen Ostfriesentee, aber ich bin jetzt ja auch wieder gesund. Da wird der Julian direkt mal vorgeführt. Das ist richtig so. Sorry, sorry. Aber ich hab eh ein viel besseres Getränk. Besser als Ostfriesentee. Das kann ich mir gar nicht vorstellen. Ja, ich habe tatsächlich aus den Blüten von Holunder in meinem Garten Holunder-Blütensirup gemacht, eingekocht und genieße das jetzt. Oha. Fuck, jetzt bin ich echt leidisch. Ja, wenn du jetzt schon mit Getränken rumprotzen willst. Das hab ich jetzt davon. Aber gut, willkommen zurück beim Crewcast. Es wird wieder eppelig heute. Es wurde ein neues Apple-Event angekündigt. Da müssen wir natürlich drüber sprechen. Ein Welcome-Home-Event. Es gibt natürlich eine ordentliche Runde, was gegen die Woche. Es gibt einen neuen Jaguar. Dieser sehr verhasste Jaguar, der ist jetzt echt und in Serien-Version vorgestellt worden. Wir müssen noch über diese YouTube-AB-Videotest-Geschichte sprechen. Das war ja auch schon von letzter Woche eigentlich, aber das ist irgendwie durch die Themenliste durchgerutscht. Und wollen wir diese Woche auf jeden Fall mal auch noch angehen. Und Microsoft hat einen supercoolen neuen Laptop vorgestellt. Wirklich? Der mich aber überhaupt nicht interessiert. Nur der USB-C-Ladeport ist so geil, dass ich alleine über den 20 Minuten mit dir sprechen könnte, Julian. Deswegen machen wir das auch. Ja, das ist so richtig von der Kategorie, warum ist da noch nie jemand vorher draufgekommen. Das ist so, ja, was? Also, ja. Ich bin gespannt, Digi. Und Kommentarskills machen wir natürlich auch. Entspannto. Ich muss gerne direkt rein. Ja, und wir starten direkt mit einem Kommentar rein. Und wir starten direkt mit einem Kommentar. Und das ist eine Falschaussage. Und da gibt's dann nicht. Die wird natürlich groß weitererzählt und breit getreten. Und wenn's mal die guten News gibt, dass sich dann doch irgendwas zum Besseren gewendet hat, da sprechen dann nicht so viele drüber. Und da gibt's dann nicht, also ich hab wahrscheinlich so zehn Reels oder so gesehen von irgendwelchen Leuten, die sich über dieses Zuckersteuerthema aufgeregt haben. Aber kein einziges Reel von irgendwem, der meinte, ey Leute, Entwarnung, es ist wieder vom Tisch.",
+        "werRaw": 0.5016077170418006,
+        "werNormalized": 0.4520766773162939,
+        "cer": 0.3925586411431653,
+        "durationMs": 4771,
+        "realtimeFactor": 0.02039760581445062,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T16:50:25.254Z"
       }
     ]
   }

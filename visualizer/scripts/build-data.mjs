@@ -7,6 +7,9 @@
  *   ../bench/tests/<suiteId>.json                    references (groundTruth) for transcripts and Digits
  *
  *   public/data/speed/<providerId>_<model>.json     speed runs of local models, written by `npm run bench -- speed`
+ *   public/data/speed-<machine>/<providerId>_<model>.json  the same on the other published machines (SPEED_MACHINES)
+ *   ../bench/android/results/<phone>/<model>.json    runs on an Android phone, written by `npm run android` in bench
+ *   ../bench/ios/results/<iPhone>/<model>.json       runs on an iPhone, written by `npm run ios` in bench
  *   public/data/diarization/<platform>/<engine>.json diarization reports, written by `npm run bench -- diarization-score`
  *
  * Output (gitignored, regenerated on every build and dev start):
@@ -141,7 +144,7 @@ const round = (value, digits) => {
 function emptyAccumulator() {
   return {
     n: 0, ok: 0, err: 0, skip: 0,
-    wer: 0, cer: 0, ms: 0, rtf: 0, audioMs: 0, cost: 0,
+    wer: 0, cer: 0, ms: 0, rtf: 0, audioMs: 0,
     p: 0, pn: 0, f: 0, fn: 0, dg: 0, dn: 0, tr: 0, tn: 0,
   };
 }
@@ -163,7 +166,6 @@ export function accumulate(acc, row, reference) {
   acc.ms += row.durationMs ?? 0;
   acc.rtf += row.realtimeFactor ?? 0;
   acc.audioMs += row.audioDurationMs ?? 0;
-  acc.cost += row.costUsd ?? 0;
   if (row.punctuationScore != null) {
     acc.p += row.punctuationScore;
     acc.pn += 1;
@@ -197,7 +199,6 @@ export function finalizeCell(acc) {
     cell.ms = round(acc.ms / acc.ok, 1);
     cell.rtf = round(acc.rtf / acc.ok, 6);
     cell.sec = round(acc.audioMs / acc.ok / 1000, 2);
-    if (acc.cost > 0) cell.usd = round(acc.cost, 6);
   }
   if (acc.pn > 0) Object.assign(cell, { p: round(acc.p / acc.pn, 5), pn: acc.pn });
   if (acc.fn > 0) Object.assign(cell, { f: round(acc.f / acc.fn, 5), fn: acc.fn });
@@ -206,17 +207,26 @@ export function finalizeCell(acc) {
   return cell;
 }
 
-/** Speeds are published only from this machine, so they stay comparable (bench/src/speed.ts). */
-export const SPEED_REFERENCE = { model: "Mac17,16", chip: "Apple M5 Pro", memoryGb: 48 };
+/**
+ * Machines whose speed runs are published, each from its own folder under public/data (keep in sync
+ * with bench/src/speed.ts). The first is the reference behind the headline speed; the MacBook Pro
+ * shows what an older laptop gets.
+ */
+export const SPEED_MACHINES = [
+  { id: "mac-mini-m5-pro", dir: "speed", model: "Mac17,16", chip: "Apple M5 Pro", memoryGb: 48 },
+  { id: "macbook-pro-m1-pro", dir: "speed-macbook-pro-m1-pro", model: "MacBookPro18,3", chip: "Apple M1 Pro", memoryGb: 16 },
+];
+/** Headline speeds come only from this machine, so they stay comparable. */
+export const SPEED_REFERENCE = SPEED_MACHINES[0];
 /** ...and only from the published clip set and number of passes. */
 export const SPEED_METHOD = { set: "speed-en-v1", passes: 3 };
 
-/** The compact speed entry of summary.json, or null for a run that is not a published measurement. */
-export function speedEntry(report) {
+/** The compact speed entry of summary.json, or null for a run that is not a published measurement on `published`. */
+export function speedEntry(report, published = SPEED_REFERENCE) {
   const machine = report?.machine;
   const summary = report?.summary;
   if (!summary?.speedFactor || !machine) return null;
-  if (machine.model !== SPEED_REFERENCE.model || machine.chip !== SPEED_REFERENCE.chip || machine.memoryGb !== SPEED_REFERENCE.memoryGb) {
+  if (machine.model !== published.model || machine.chip !== published.chip || machine.memoryGb !== published.memoryGb) {
     return null;
   }
   if (report.speedSet?.id !== SPEED_METHOD.set || report.settings?.passes !== SPEED_METHOD.passes) return null;
@@ -234,7 +244,7 @@ export function speedEntry(report) {
   return entry;
 }
 
-function loadSpeed(speedDir, models) {
+function loadSpeed(speedDir, models, published = SPEED_REFERENCE) {
   const speed = {};
   if (!speedDir || !existsSync(speedDir)) return speed;
   for (const file of readdirSync(speedDir).filter((name) => name.endsWith(".json")).sort()) {
@@ -249,9 +259,9 @@ function loadSpeed(speedDir, models) {
       continue;
     }
     const modelId = `${report.providerId}:${report.model}`;
-    const entry = speedEntry(report);
+    const entry = speedEntry(report, published);
     if (!entry) {
-      console.warn(`build-data: skipped speed file ${file}, not measured on the reference machine with set ${SPEED_METHOD.set} and ${SPEED_METHOD.passes} passes`);
+      console.warn(`build-data: skipped speed file ${published.dir}/${file}, not measured on ${published.id} with set ${SPEED_METHOD.set} and ${SPEED_METHOD.passes} passes`);
     } else if (!models[modelId]) {
       console.warn(`build-data: skipped speed file ${file}, ${modelId} has no accuracy results`);
     } else {
@@ -259,6 +269,78 @@ function loadSpeed(speedDir, models) {
     }
   }
   return speed;
+}
+
+/** The phones whose results the site shows, by the id in its links, with the names people know. */
+export const PHONES = {
+  "iphone-17": { dir: "ios/results/iphone-17", name: "iPhone 17", soc: "A19", platform: "ios" },
+  "honor-magic5-pro": { dir: "android/results/pgt-n19", name: "Honor Magic5 Pro", soc: "Snapdragon 8 Gen 2", platform: "android" },
+};
+/** Runs with other settings of a model that is in the list already. */
+const PHONE_VARIANTS = new Set(["kirinki-global-pinned", "tinyasr-lean-4", "tinyasr-lean-2", "tinyasr-lean-1", "cohere-transcribe-2-q4_k-metal"]);
+/** A model with the Mac's weights keeps the Mac's error rates when its WER on the sample is this close. */
+const PHONE_SAMPLE_TOLERANCE = 0.005;
+
+/**
+ * One phone report for the site. `wer` says per language where the error rate comes from: "phone"
+ * when the suites ran there (then in `cells`), "mac" when a sample gave the Mac's texts. Languages
+ * the model supports that are in neither are not measured yet.
+ */
+export function phoneEntry(report, models) {
+  const { summary } = report;
+  const macFile = report.reference && `${report.reference.result}.json`;
+  const modelId = macFile ? Object.keys(models).find((id) => models[id].file === macFile) : undefined;
+  const wer = {};
+  const sample = {};
+  const cells = {};
+  for (const check of report.accuracy ?? []) {
+    if (!check.suites) continue;
+    wer[check.language] = "phone";
+    for (const [suite, { clips, wer: value }] of Object.entries(check.suites)) cells[suite] = { n: clips, ok: clips, wer: value };
+  }
+  for (const check of report.text ?? []) {
+    if (wer[check.language] || !modelId || !report.reference.sameWeights || check.referenceWer == null) continue;
+    // Both rates have four decimals; without rounding, 0.1 - 0.095 is above 0.005.
+    if (Number(Math.abs(check.wer - check.referenceWer).toFixed(4)) > PHONE_SAMPLE_TOLERANCE) continue;
+    wer[check.language] = "mac";
+    sample[check.language] = [check.sameWords, check.clips];
+  }
+  const [name, detail = ""] = report.name.replace(/\)$/, "").split(" (");
+  const setClips = new Set(report.runs.flatMap((run) => run.clips).filter((clip) => clip.tag === "set").map((clip) => clip.file)).size;
+  return {
+    name: detail.startsWith("keyboard") ? `${name} keyboard` : name,
+    detail,
+    runtime: report.runtime,
+    modelId,
+    inApp: report.inApp,
+    sizeMb: report.sizeMb,
+    languages: report.languages,
+    speed: summary.speedFactor,
+    wait: summary.latency["10s"].warm,
+    idle: summary.latency["10s"].cold,
+    ...(summary.firstLoadMs != null && { firstUse: summary.firstLoadMs }),
+    memoryMb: summary.memory.peakAnonMb,
+    emptyClips: summary.emptyClips,
+    setClips,
+    at: report.measuredAt.slice(0, 10),
+    wer,
+    sample,
+    cells,
+  };
+}
+
+function loadPhone(phoneDir, models, phone) {
+  if (!phoneDir || !existsSync(phoneDir)) return undefined;
+  const entries = {};
+  let system;
+  for (const file of readdirSync(phoneDir).filter((name) => name.endsWith(".json")).sort()) {
+    const report = readJson(join(phoneDir, file));
+    if (PHONE_VARIANTS.has(report.id)) continue;
+    system = phone.platform === "ios" ? `iOS ${report.phone.system}` : `Android ${report.phone.android}`;
+    entries[report.id] = phoneEntry(report, models);
+    if (report.reference && !entries[report.id].modelId) console.warn(`build-data: phone report ${file} refers to ${report.reference.result}, which has no accuracy results`);
+  }
+  return Object.keys(entries).length ? { name: phone.name, soc: phone.soc, platform: phone.platform, system, entries } : undefined;
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -287,7 +369,10 @@ function loadReferences(testsDir) {
 
 const STATUS_CODE = { ok: 0, err: 1, skip: 2 };
 
-export function buildData({ resultsDir, testsDir, speedDir }) {
+/**
+ * speedDir holds the reference machine's speed runs; speedDirs the other published machines' by id.
+ */
+export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phoneDirs = {} }) {
   const suiteDefinitions = loadReferences(testsDir);
   const referenceById = new Map();
   for (const suite of suiteDefinitions.values()) {
@@ -432,7 +517,17 @@ export function buildData({ resultsDir, testsDir, speedDir }) {
   }
 
   const speed = loadSpeed(speedDir, models);
-  const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed };
+  const speedBy = {};
+  for (const published of SPEED_MACHINES.slice(1)) {
+    const entries = loadSpeed(speedDirs[published.id], models, published);
+    if (Object.keys(entries).length) speedBy[published.id] = entries;
+  }
+  const phones = {};
+  for (const [id, published] of Object.entries(PHONES)) {
+    const phone = loadPhone(phoneDirs[id], models, published);
+    if (phone) phones[id] = phone;
+  }
+  const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed, speedBy, phones };
   // The clip files are fetched with this version as their cache key, so their content counts too.
   const version = createHash("sha1").update(JSON.stringify(body)).update(JSON.stringify(clipFiles)).digest("hex").slice(0, 10);
   const summary = { ...body, version, generatedAt: new Date().toISOString() };
@@ -492,8 +587,8 @@ export function buildDiarization(diarizationDir) {
   return { schema: 1, reports };
 }
 
-export function writeData({ resultsDir, testsDir, speedDir, diarizationDir, outDir }) {
-  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir });
+export function writeData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, diarizationDir, outDir }) {
+  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs });
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "clips"), { recursive: true });
   writeFileSync(join(outDir, "summary.json"), JSON.stringify(summary));
@@ -512,14 +607,18 @@ if (isMain) {
   const { summary, fileCount, clipFileCount, diarizationReports } = writeData({
     resultsDir: join(root, "public", "data", "results"),
     testsDir: join(root, "..", "bench", "tests"),
-    speedDir: join(root, "public", "data", "speed"),
+    speedDir: join(root, "public", "data", SPEED_REFERENCE.dir),
+    speedDirs: Object.fromEntries(SPEED_MACHINES.slice(1).map((published) => [published.id, join(root, "public", "data", published.dir)])),
+    phoneDirs: Object.fromEntries(Object.entries(PHONES).map(([id, published]) => [id, join(root, "..", "bench", published.dir)])),
     diarizationDir: join(root, "public", "data", "diarization"),
     outDir: join(root, "public", "data", "generated"),
   });
   const size = Buffer.byteLength(JSON.stringify(summary));
   console.log(
     `build-data: ${fileCount} result files -> ${Object.keys(summary.models).length} models, ` +
-      `${Object.keys(summary.suites).length} suites, ${Object.keys(summary.speed).length} speeds; summary.json ${(size / 1024).toFixed(0)} KB, ` +
+      `${Object.keys(summary.suites).length} suites, ${Object.keys(summary.speed).length} speeds` +
+      Object.entries(summary.speedBy).map(([id, entries]) => ` (+${Object.keys(entries).length} on ${id})`).join("") +
+      `; summary.json ${(size / 1024).toFixed(0)} KB, ` +
       `${clipFileCount} clip files, ${diarizationReports} diarization reports (version ${summary.version})`
   );
 }

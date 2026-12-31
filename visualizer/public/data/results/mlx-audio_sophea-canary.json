@@ -3,15 +3,15 @@
     "providerId": "mlx-audio",
     "model": "sophea-canary",
     "providerType": "local",
-    "avgWerNormalized": 0.5632968671725329,
-    "avgCer": 0.4404634030337404,
+    "avgWerNormalized": 0.5636243382494247,
+    "avgCer": 0.440613331624771,
     "avgPunctuationScore": 0.6111746031746031,
     "avgFormattingScore": 0.7489707862370403,
     "avgTermRecall": 0.6805555555555557,
-    "avgRealtimeFactor": 0.03311184214469587,
-    "avgDurationMs": 197.4331983805668,
+    "avgRealtimeFactor": 0.03310595540127509,
+    "avgDurationMs": 202.1626213592233,
     "costPerHourAudio": 0,
-    "totalTests": 1260,
+    "totalTests": 1261,
     "errorCount": 0,
     "errorRate": 0,
     "skipCount": 25
@@ -250,6 +250,15 @@
       "tier": "diagnostic",
       "origin": "synthetic",
       "testCount": 60
+    },
+    "long-form-speech-podcast-de": {
+      "name": "Long-form: Podcast conversation (German)",
+      "description": "The first 3:54 of KREWKAST #321 (https://www.youtube.com/watch?v=oQ4TdPVDIaQ), a German tech podcast: two speakers, casual talk with English loanwords, in one clip. The audio is not committed; scripts/curate-podcast.sh rebuilds it from YouTube",
+      "language": "de",
+      "category": "long-form-speech",
+      "tier": "diagnostic",
+      "origin": "public",
+      "testCount": 1
     }
   },
   "resultsBySuite": {
@@ -34016,6 +34025,34 @@
         "audioDurationMs": 5120.5,
         "costUsd": 0,
         "timestamp": "2026-11-23T14:56:46.730Z"
+      }
+    ],
+    "long-form-speech-podcast-de": [
+      {
+        "testId": "krewkast-321-intro",
+        "suiteId": "long-form-speech-podcast-de",
+        "providerId": "mlx-audio",
+        "model": "sophea-canary",
+        "run": 1,
+        "suiteCategory": "long-form-speech",
+        "suiteLanguage": "de",
+        "testTags": [
+          "long-form",
+          "conversation",
+          "two-speakers",
+          "real-speech"
+        ],
+        "testSource": "podcast",
+        "status": "ok",
+        "transcription": "Moi moi de beau folks and welcome to a new episode of the Crewcast. We're the crew and today we're getting chilled, sometimes with Ostfriezent tea at start Groß Julian. Now I don't have any Ostfriezent tea today, but I'm now healthy again. That's right. Sorry, sorry. But I have a much better drink. Yeah. Besser than some fresh tea. I can't even imagine that. Yeah, I have actually made holunda flowering syrup from the bluments of holunda in my garden. Oha! And enjoy this now. Oha! Fuck, now I'm really jealous of you. Yeah! Yeah, if you're already here with drinks rumbling, then you'll see. That's what I've got now. But good, welcome back to Fruitcast. Uh. It's going to be Apple again today. It's going to be a new Apple event. Angekündigt, we must of course talk about it, a welcome home event, uh, there's of course a proper round, what went the week, uh, there's a new Jaguar, this very fashionable Jaguar, that is now really in serial version presented We still have to talk about this YouTube AB video test story. That was also from last week actually, but that somehow through the them list slipped. And we want to address that this week in any case. And Microsoft has a super cool new laptop presented, which I'm not interested in at all. Only the USB-C charging port is so geil that I couldn't talk to you about it for 20 minutes, Julian. Yeah, that's so right from the category Why hasn't anyone before come up with that? Yeah, what? Yeah, I'm excited, Dicky. And comment skills, we'll do that of course, Enspanto. Yeah. And yeah, from there let's get right right rein started. Yes, and we start directly with a comment, because Snick has written, uh, about the last episode or the last episode, what red Felix there? Tax on drinks with sweets was maybe a week long a topic, then it was backgerudded, leaving him under a stone, that he didn't notice that. So sometimes I have the feeling, one lives already under a stone. Because of certain things. Sometimes you have the feeling, you know, that Microsoft has presented the new Surface Ultra with the new answers and this and that, but with other things you get nothing with it. So that's actually sometimes the case. I wanted to comment on this right here at the front, because one. One thing that actually often bothers me is that when you say something wrong somewhere or someone gives false information, then the correction is often not nearly as present as the false statement. That's why I've now turned the space around and want to place the correction much more present here. As the only in a nebulax falling statement in the last episode. But it's right, I have apparently under a stone lived, I have not noticed that this sugar tax of zero is again off the table, but I think it's very, very good and I'm happy about it. As it also so often is, the false information, about which they then all talk out, or generally the information that brings up excitement, is of course greatly furthered and spread. And when there's some good news, that something has turned out better. There's not that many people talking about it. I've probably seen about 10 Reels or something from some people who got upset about this sugar tax issue, but not a single Reel from anyone who thought, hey people, warning, it's off the table again.",
+        "werRaw": 0.9726688102893891,
+        "werNormalized": 0.9680511182108626,
+        "cer": 0.625775141547587,
+        "durationMs": 6043,
+        "realtimeFactor": 0.02583582727661394,
+        "audioDurationMs": 233900,
+        "costUsd": 0,
+        "timestamp": "2026-12-17T17:31:59.907Z"
       }
     ]
   }

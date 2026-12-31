@@ -1,10 +1,10 @@
-import { copyFile, mkdtemp, rm } from "fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join, relative } from "path";
 import { fileURLToPath } from "url";
-import { afterEach, describe, expect, it } from "vitest";
-import { runBenchmark, type RunnerEvent } from "./runner.js";
-import type { BenchmarkConfig, STTProvider, TestSuite } from "./types.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clipTimeoutMs, mergeResultFiles, runBenchmark, summaryJson, type RunnerEvent } from "./runner.js";
+import type { BenchmarkConfig, BenchmarkSummary, STTProvider, TestSuite } from "./types.js";
 
 const tempDirs: string[] = [];
 
@@ -19,6 +19,66 @@ afterEach(async () => {
     const dir = tempDirs.pop();
     if (dir) await rm(dir, { recursive: true, force: true });
   }
+});
+
+describe("clipTimeoutMs", () => {
+  it("keeps the configured timeout for dictation-length clips", () => {
+    expect(clipTimeoutMs(120, 8)).toBe(120_000);
+    expect(clipTimeoutMs(120, 60)).toBe(120_000);
+    expect(clipTimeoutMs(1, 3)).toBe(1_000);
+  });
+
+  it("allows twice the audio length for a long recording", () => {
+    expect(clipTimeoutMs(120, 233.9)).toBe(468_000);
+  });
+});
+
+describe("summaryJson", () => {
+  it("writes the same text as JSON.stringify, in one piece per suite", () => {
+    const summary = {
+      rankings: [{ providerId: "mock", model: "baseline" }],
+      metadata: { version: "t", suites: ["hard-de", "hard-en"] },
+      resultsBySuite: {
+        "hard-de": [{ testId: "a", transcription: 'Zeile eins\nZeile "zwei"', testTags: [] }],
+        "hard-en": [{ testId: "b", transcription: "$& stays" }, { testId: "c", transcription: "" }],
+      },
+    } as unknown as BenchmarkSummary;
+    const pieces = [...summaryJson(summary)];
+    expect(pieces).toHaveLength(4);
+    expect(pieces.join("")).toBe(JSON.stringify(summary, null, 2) + "\n");
+  });
+
+  it("writes the same text as JSON.stringify without results", () => {
+    const summary = { rankings: [], resultsBySuite: {} } as unknown as BenchmarkSummary;
+    expect([...summaryJson(summary)].join("")).toBe(JSON.stringify(summary, null, 2) + "\n");
+  });
+});
+
+describe("mergeResultFiles", () => {
+  const result = { testId: "a", suiteId: "hard-de", providerId: "mock", model: "baseline", run: 1, status: "ok", suiteCategory: "hard", suiteLanguage: "de" };
+
+  it("keeps the previous file when writing the new one fails", async () => {
+    const root = await createTempDir();
+    const dataDir = join(root, "visualizer/public/data");
+    const merged = join(dataDir, "benchmark-results.json");
+    await mkdir(join(dataDir, "results"), { recursive: true });
+    await writeFile(join(dataDir, "results/mock_baseline.json"), JSON.stringify({ resultsBySuite: { "hard-de": [result] } }));
+
+    await mergeResultFiles(root);
+    const previous = await readFile(merged, "utf-8");
+    expect(JSON.parse(previous).resultsBySuite["hard-de"]).toHaveLength(1);
+
+    const stringify = vi.spyOn(JSON, "stringify").mockImplementation(() => {
+      throw new RangeError("Invalid string length");
+    });
+    try {
+      await expect(mergeResultFiles(root)).rejects.toThrow("Invalid string length");
+    } finally {
+      stringify.mockRestore();
+    }
+    expect(await readFile(merged, "utf-8")).toBe(previous);
+    expect((await readdir(dataDir)).sort()).toEqual(["benchmark-results.json", "results"]);
+  });
 });
 
 describe("runBenchmark", () => {
@@ -80,6 +140,37 @@ describe("runBenchmark", () => {
     expect(summary.rankings[0].skipCount).toBe(1);
     expect(summary.rankings[0].errorCount).toBe(0);
     expect(summary.resultsBySuite["code-switching-auto"][0].status).toBe("skipped");
+  });
+
+  it("skips a clip the provider cannot take as one recording, with its reason", async () => {
+    const seen: number[] = [];
+    const provider: STTProvider = {
+      id: "mock-short",
+      name: "Mock Short",
+      type: "local",
+      models: ["short"],
+      async transcribe() {
+        throw new Error("should not be called");
+      },
+      async isAvailable() {
+        return true;
+      },
+      supportsLanguage() {
+        return true;
+      },
+      unsupportedAudio(audio) {
+        seen.push(audio.durationSeconds);
+        return audio.durationSeconds > 1 ? "too long" : undefined;
+      },
+    };
+
+    const summary = await runBenchmark({ suites: [suiteWith(1)], providers: [provider], config: await configWith(1), version: "t" });
+
+    const result = summary.resultsBySuite["clean-speech-en"][0];
+    expect(seen[0]).toBeGreaterThan(1);
+    expect(result.status).toBe("skipped");
+    expect(result.skipReason).toBe("too long");
+    expect(summary.rankings[0].errorCount).toBe(0);
   });
 
   function suiteWith(count: number): TestSuite {

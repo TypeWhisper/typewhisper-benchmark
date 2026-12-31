@@ -3,11 +3,13 @@ import PackageDescription
 
 // FluidAudio is pinned to the release TypeWhisper for macOS ships
 // (TypeWhisperPluginSDK/Package.swift in typewhisper-mac), so results match the app's runtime.
+// The Diarizer trait brings in the offline diarizer behind Speaker Detection; TTS and NeMo text
+// processing stay out, as in the app.
 let package = Package(
     name: "FluidAudioWorker",
     platforms: [.macOS(.v15)],
     dependencies: [
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.17.5", traits: []),
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.7", traits: ["Diarizer"]),
     ],
     targets: [
         .executableTarget(

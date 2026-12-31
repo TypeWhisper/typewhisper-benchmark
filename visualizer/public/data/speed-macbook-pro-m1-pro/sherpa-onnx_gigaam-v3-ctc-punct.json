@@ -1,0 +1,595 @@
+{
+  "schema": 1,
+  "providerId": "sherpa-onnx",
+  "model": "gigaam-v3-ctc-punct",
+  "providerType": "local",
+  "speedSet": {
+    "id": "speed-en-v1",
+    "clips": 30,
+    "audioSeconds": 305.11
+  },
+  "language": "ru",
+  "machine": {
+    "model": "MacBookPro18,3",
+    "chip": "Apple M1 Pro",
+    "memoryGb": 16,
+    "cores": 10,
+    "os": "macOS 27.2.1",
+    "lowPowerMode": false,
+    "power": "ac"
+  },
+  "measuredAt": "2026-12-07T23:41:48.454Z",
+  "settings": {
+    "passes": 3,
+    "warmupClips": 3,
+    "timeoutSeconds": 120
+  },
+  "prepareMs": 0,
+  "summary": {
+    "speedFactor": 58.71,
+    "engineSpeedFactor": 58.75,
+    "buckets": {
+      "short": {
+        "clips": 10,
+        "audioSeconds": 48.74,
+        "medianMs": 94.6,
+        "speedFactor": 55.58
+      },
+      "medium": {
+        "clips": 10,
+        "audioSeconds": 102.89,
+        "medianMs": 173.5,
+        "speedFactor": 59.47
+      },
+      "long": {
+        "clips": 10,
+        "audioSeconds": 153.47,
+        "medianMs": 253.2,
+        "speedFactor": 59.27
+      }
+    },
+    "passSpread": 0.0143,
+    "wer": null
+  },
+  "conditions": {
+    "loadBefore": [
+      3.96,
+      4.84,
+      5.21
+    ],
+    "loadAfter": [
+      5.1,
+      5.05,
+      5.27
+    ],
+    "busyProcesses": [
+      {
+        "pid": 49867,
+        "cpu": 16.6,
+        "command": "bluetoothd"
+      },
+      {
+        "pid": 71728,
+        "cpu": 13.3,
+        "command": "Brave Browser Helper (Aperitif Renderer)"
+      },
+      {
+        "pid": 733,
+        "cpu": 11.9,
+        "command": "sharingd"
+      }
+    ]
+  },
+  "clips": [
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_10166454",
+      "bucket": "short",
+      "audioSeconds": 5.184,
+      "wallMs": [
+        91.3,
+        91.8,
+        92.1
+      ],
+      "engineMs": [
+        91,
+        92,
+        92
+      ],
+      "wer": 1
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-1089-134686-0000",
+      "bucket": "medium",
+      "audioSeconds": 10.435,
+      "wallMs": [
+        175.3,
+        174.7,
+        173.5
+      ],
+      "engineMs": [
+        175,
+        175,
+        173
+      ],
+      "wer": 0.6429
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-7127-75946-0000",
+      "bucket": "long",
+      "audioSeconds": 19.475,
+      "wallMs": [
+        336,
+        333.2,
+        335
+      ],
+      "engineMs": [
+        336,
+        333,
+        335
+      ],
+      "wer": 0.6885
+    },
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_17263741",
+      "bucket": "short",
+      "audioSeconds": 5.976,
+      "wallMs": [
+        105.5,
+        103.8,
+        105.6
+      ],
+      "engineMs": [
+        105,
+        104,
+        106
+      ],
+      "wer": 0.25
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-1188-133604-0001",
+      "bucket": "medium",
+      "audioSeconds": 9.04,
+      "wallMs": [
+        151.4,
+        151.4,
+        153.2
+      ],
+      "engineMs": [
+        151,
+        151,
+        153
+      ],
+      "wer": 0.7778
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-8224-274381-0000",
+      "bucket": "long",
+      "audioSeconds": 17.74,
+      "wallMs": [
+        300.5,
+        300.3,
+        300
+      ],
+      "engineMs": [
+        300,
+        300,
+        300
+      ],
+      "wer": 0.5667
+    },
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_18188256",
+      "bucket": "short",
+      "audioSeconds": 3.744,
+      "wallMs": [
+        70.2,
+        70.6,
+        70.5
+      ],
+      "engineMs": [
+        70,
+        70,
+        70
+      ],
+      "wer": 1
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-1284-1180-0000",
+      "bucket": "medium",
+      "audioSeconds": 8.12,
+      "wallMs": [
+        136.8,
+        138.5,
+        138.6
+      ],
+      "engineMs": [
+        137,
+        138,
+        138
+      ],
+      "wer": 0.375
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-1221-135766-0001",
+      "bucket": "long",
+      "audioSeconds": 16.715,
+      "wallMs": [
+        282.2,
+        291.1,
+        282.1
+      ],
+      "engineMs": [
+        282,
+        291,
+        282
+      ],
+      "wer": 0.5625
+    },
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_18373122",
+      "bucket": "short",
+      "audioSeconds": 5.544,
+      "wallMs": [
+        98.6,
+        99.8,
+        98.9
+      ],
+      "engineMs": [
+        99,
+        100,
+        99
+      ],
+      "wer": 0.75
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-1580-141083-0001",
+      "bucket": "medium",
+      "audioSeconds": 10.255,
+      "wallMs": [
+        172.2,
+        172,
+        173.5
+      ],
+      "engineMs": [
+        172,
+        172,
+        173
+      ],
+      "wer": 0.7941
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-5639-40744-0000",
+      "bucket": "long",
+      "audioSeconds": 15.77,
+      "wallMs": [
+        267.3,
+        269.9,
+        267
+      ],
+      "engineMs": [
+        266,
+        269,
+        267
+      ],
+      "wer": 0.551
+    },
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_20141506",
+      "bucket": "short",
+      "audioSeconds": 5.976,
+      "wallMs": [
+        104.1,
+        104.7,
+        103.8
+      ],
+      "engineMs": [
+        104,
+        105,
+        104
+      ],
+      "wer": 0.2308
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-1995-1826-0001",
+      "bucket": "medium",
+      "audioSeconds": 10.17,
+      "wallMs": [
+        171.7,
+        172.4,
+        170.7
+      ],
+      "engineMs": [
+        172,
+        172,
+        171
+      ],
+      "wer": 0.7778
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-2094-142345-0002",
+      "bucket": "long",
+      "audioSeconds": 15.52,
+      "wallMs": [
+        261.1,
+        258.8,
+        261
+      ],
+      "engineMs": [
+        261,
+        259,
+        261
+      ],
+      "wer": 0.7143
+    },
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_25314993",
+      "bucket": "short",
+      "audioSeconds": 5.76,
+      "wallMs": [
+        100.6,
+        99.2,
+        98.7
+      ],
+      "engineMs": [
+        100,
+        99,
+        99
+      ],
+      "wer": 0.75
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-3570-5694-0000",
+      "bucket": "medium",
+      "audioSeconds": 12.085,
+      "wallMs": [
+        202.5,
+        201.6,
+        203.1
+      ],
+      "engineMs": [
+        202,
+        201,
+        203
+      ],
+      "wer": 0.7297
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-2300-131720-0001",
+      "bucket": "long",
+      "audioSeconds": 14.63,
+      "wallMs": [
+        245.3,
+        246.7,
+        245.3
+      ],
+      "engineMs": [
+        245,
+        247,
+        245
+      ],
+      "wer": 0.7879
+    },
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_31893855",
+      "bucket": "short",
+      "audioSeconds": 3.348,
+      "wallMs": [
+        63.9,
+        63.3,
+        63.3
+      ],
+      "engineMs": [
+        64,
+        63,
+        63
+      ],
+      "wer": 1
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-3729-6852-0000",
+      "bucket": "medium",
+      "audioSeconds": 11.17,
+      "wallMs": [
+        214.3,
+        185.6,
+        186
+      ],
+      "engineMs": [
+        214,
+        185,
+        186
+      ],
+      "wer": 0.7188
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-6930-75918-0001",
+      "bucket": "long",
+      "audioSeconds": 14.225,
+      "wallMs": [
+        247.1,
+        237.2,
+        238.6
+      ],
+      "engineMs": [
+        247,
+        237,
+        239
+      ],
+      "wer": 0.4651
+    },
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_37007562",
+      "bucket": "short",
+      "audioSeconds": 5.508,
+      "wallMs": [
+        102.5,
+        96.7,
+        97.3
+      ],
+      "engineMs": [
+        102,
+        97,
+        97
+      ],
+      "wer": 0.8333
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-4507-16021-0001",
+      "bucket": "medium",
+      "audioSeconds": 11.32,
+      "wallMs": [
+        195.8,
+        190.3,
+        190.8
+      ],
+      "engineMs": [
+        196,
+        190,
+        191
+      ],
+      "wer": 0.6
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-1320-122612-0000",
+      "bucket": "long",
+      "audioSeconds": 13.48,
+      "wallMs": [
+        228.7,
+        225.1,
+        224.5
+      ],
+      "engineMs": [
+        229,
+        225,
+        224
+      ],
+      "wer": 0.6341
+    },
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_456493",
+      "bucket": "short",
+      "audioSeconds": 3.768,
+      "wallMs": [
+        76.4,
+        70.4,
+        72.1
+      ],
+      "engineMs": [
+        76,
+        70,
+        72
+      ],
+      "wer": 1
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-7021-79730-0001",
+      "bucket": "medium",
+      "audioSeconds": 11.49,
+      "wallMs": [
+        197.2,
+        192.6,
+        190.5
+      ],
+      "engineMs": [
+        197,
+        193,
+        190
+      ],
+      "wer": 0.6538
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-237-126133-0000",
+      "bucket": "long",
+      "audioSeconds": 13.29,
+      "wallMs": [
+        226.2,
+        221.7,
+        222.4
+      ],
+      "engineMs": [
+        226,
+        222,
+        222
+      ],
+      "wer": 0.6154
+    },
+    {
+      "suite": "clean-speech-commonvoice-en",
+      "testId": "cv-en-common_voice_en_561706",
+      "bucket": "short",
+      "audioSeconds": 3.936,
+      "wallMs": [
+        74.5,
+        73.3,
+        74.3
+      ],
+      "engineMs": [
+        74,
+        73,
+        74
+      ],
+      "wer": 0.25
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-8230-279154-0000",
+      "bucket": "medium",
+      "audioSeconds": 8.805,
+      "wallMs": [
+        155.8,
+        149.8,
+        148.2
+      ],
+      "engineMs": [
+        156,
+        150,
+        148
+      ],
+      "wer": 0.625
+    },
+    {
+      "suite": "clean-speech-librispeech-en",
+      "testId": "librispeech-908-157963-0000",
+      "bucket": "long",
+      "audioSeconds": 12.62,
+      "wallMs": [
+        212,
+        212.6,
+        211.8
+      ],
+      "engineMs": [
+        212,
+        212,
+        212
+      ],
+      "wer": 0.4667
+    }
+  ]
+}

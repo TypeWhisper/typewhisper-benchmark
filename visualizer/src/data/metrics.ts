@@ -7,15 +7,18 @@
  * - Punct <lang>: punctuation score on punctuation-formatting-<lang>.
  * - Digits <lang>: share of number-formatting-<lang> clips whose numbers all appear verbatim, as whole numbers.
  * - ms/clip and RTF: mean over all ok clips of the model, every suite.
- * - Speed: speed factor from the separate speed run of local models on the reference Mac mini
+ * - Speed: speed factor from the separate speed run of local models on the reference Mac mini, and on a
+ *   MacBook Pro (M1 Pro) as an older laptop
  *   (audio seconds per second of processing, one model and one clip at a time).
+ * - $/audio h: list price per hour of audio of the cloud APIs, from prices.ts.
  */
 import type { AppState, Dir, Lang, Origin, Tier } from "../lib/url-state";
 import { modelMeta, type ModelMeta } from "./model-meta";
-import type { Cell, ModelRun, SuiteInfo, Summary } from "./types";
+import { modelPrice, type ModelPrice } from "./prices";
+import type { Cell, ModelRun, PhoneEntry, SuiteInfo, Summary } from "./types";
 
-export type MetricKey = "wer" | "cer" | "punct" | "fmt" | "digits" | "terms" | "ms" | "rtf" | "speed" | "price";
-export type Unit = "pct" | "ms" | "rtf" | "x" | "usd";
+export type MetricKey = "wer" | "cer" | "punct" | "fmt" | "digits" | "terms" | "ms" | "rtf" | "speed" | "price" | "wait" | "idle" | "memory";
+export type Unit = "pct" | "ms" | "rtf" | "x" | "usd" | "s" | "mb";
 
 export interface MetricDef {
   key: MetricKey;
@@ -35,6 +38,9 @@ export const METRICS: Record<MetricKey, MetricDef> = {
   ms: { key: "ms", label: "ms/clip", name: "Time per clip", better: "lower", unit: "ms" },
   rtf: { key: "rtf", label: "RTF", name: "Real-time factor", better: "lower", unit: "rtf" },
   speed: { key: "speed", label: "Speed", name: "Speed factor", better: "higher", unit: "x" },
+  wait: { key: "wait", label: "10 s clip", name: "Wait for a 10 s clip", better: "lower", unit: "s" },
+  idle: { key: "idle", label: "After idle", name: "Wait for a 10 s clip after a cold start", better: "lower", unit: "s" },
+  memory: { key: "memory", label: "Memory", name: "Peak memory", better: "lower", unit: "mb" },
   price: { key: "price", label: "$/h", name: "Price per audio hour", better: "lower", unit: "usd" },
 };
 
@@ -155,8 +161,10 @@ export interface Column {
   /** Suites pooled. Empty for kind "all" (every suite of the model). */
   suites: string[];
   /** scoped: follows tier/category/audio filters; fixed: one suite; all: every clip of the model; speed: the speed run. */
-  kind: "scoped" | "fixed" | "all" | "speed";
+  kind: "scoped" | "fixed" | "all" | "speed" | "phone";
   help: string;
+  /** Speed columns of a machine other than the reference Mac mini: its id in summary.speedBy. */
+  machine?: string;
 }
 
 function scopeText(scope: Scope): string {
@@ -169,7 +177,7 @@ function scopeText(scope: Scope): string {
   return parts.join(", ");
 }
 
-function scopedColumn(summary: Summary, scope: Scope, metric: "wer" | "cer", lang: string, id: string, label: string): Column {
+export function scopedColumn(summary: Summary, scope: Scope, metric: "wer" | "cer", lang: string, id: string, label: string): Column {
   const what = metric === "wer" ? "Word error rate" : "Character error rate";
   return {
     id,
@@ -195,9 +203,17 @@ const DIGITS_HELP = (lang: string) =>
 const MS_HELP =
   "Mean time per clip over all of the model's clips. Measured inside each runtime (cloud APIs include the network), so compare across runtimes with care. Lower is better.";
 const RTF_HELP = "Real-time factor: processing time divided by audio length, over all clips. Lower is better.";
-const SPEED_HELP =
-  "Speed factor: seconds of audio transcribed per second, on a fixed set of 30 English clips (3-20 s), measured on a Mac mini (M5 Pro, 48 GB) one model and one clip at a time. Local models only. Higher is better.";
-const PRICE_HELP = "API cost per hour of audio, from the costs the runner recorded. Local models cost nothing to run.";
+/** Machines with published speed runs besides the reference Mac mini (visualizer/scripts/build-data.mjs). */
+export const SPEED_MACHINES: Record<string, { label: string; columnId: string; columnLabel: string }> = {
+  "macbook-pro-m1-pro": { label: "MacBook Pro (M1 Pro, 16 GB)", columnId: "speed-m1", columnLabel: "Speed M1" },
+};
+export const SPEED_REFERENCE_LABEL = "Mac mini (M5 Pro, 48 GB)";
+
+const speedHelp = (machine: string) =>
+  `Speed factor: seconds of audio transcribed per second, on a fixed set of 30 English clips (3-20 s), measured on a ${machine} one model and one clip at a time. Local models only. Higher is better.`;
+const SPEED_HELP = speedHelp(SPEED_REFERENCE_LABEL);
+const PRICE_HELP =
+  "List price per hour of audio for the cloud APIs, from the providers' price pages. Hover a value for the price as stated and how it is billed. Local models run on your device and have no price per hour. Lower is better.";
 
 export function msColumn(): Column {
   return { id: "ms", metric: "ms", lang: null, label: "ms/clip", suites: [], kind: "all", help: MS_HELP };
@@ -208,12 +224,33 @@ export function rtfColumn(): Column {
 }
 
 export function speedColumn(): Column {
-  return { id: "speed", metric: "speed", lang: null, label: "Speed", suites: [], kind: "speed", help: SPEED_HELP };
+  return { id: "speed", metric: "speed", lang: null, label: "Speed M5", suites: [], kind: "speed", help: SPEED_HELP };
+}
+
+/** Speed columns of the other published machines that have runs, e.g. the MacBook Pro M1 Pro. */
+export function machineSpeedColumns(summary: Summary): Column[] {
+  return Object.entries(SPEED_MACHINES)
+    .filter(([machine]) => Object.keys(summary.speedBy?.[machine] ?? {}).length > 0)
+    .map(([machine, info]) => ({
+      id: info.columnId,
+      metric: "speed" as const,
+      lang: null,
+      label: info.columnLabel,
+      suites: [],
+      kind: "speed" as const,
+      help: speedHelp(info.label),
+      machine,
+    }));
+}
+
+/** Name of the machine behind a speed column. */
+export function speedMachineLabel(column: Column): string {
+  return column.machine ? (SPEED_MACHINES[column.machine]?.label ?? column.machine) : SPEED_REFERENCE_LABEL;
 }
 
 /** Chart axis for a unit: times and speed factors span orders of magnitude. */
 export function chartScale(unit: Unit): "log" | "linear" {
-  return unit === "ms" || unit === "rtf" || unit === "x" ? "log" : "linear";
+  return unit === "ms" || unit === "rtf" || unit === "x" || unit === "s" || unit === "mb" ? "log" : "linear";
 }
 
 /** Fixed upper bound of a linear chart: 100% for scores, none for error rates. */
@@ -246,7 +283,7 @@ export function buildColumns(summary: Summary, state: Pick<AppState, "lang" | "t
         columns.push(fixedColumn(`digits-${lang}`, "digits", lang, `Digits ${langLabel(lang)}`, numberSuite(lang), DIGITS_HELP(lang)));
       }
     }
-    columns.push(msColumn(), speedColumn());
+    columns.push(msColumn(), speedColumn(), ...machineSpeedColumns(summary));
     return columns;
   }
 
@@ -256,7 +293,7 @@ export function buildColumns(summary: Summary, state: Pick<AppState, "lang" | "t
   if (has(punctSuite(lang))) columns.push(fixedColumn("punct", "punct", lang, "Punct", punctSuite(lang), PUNCT_HELP(lang)));
   if (lang === "en" && has(CV_EN)) columns.push(fixedColumn("fmt", "fmt", "en", "CV fmt", CV_EN, FMT_HELP));
   if (has(numberSuite(lang))) columns.push(fixedColumn("digits", "digits", lang, "Digits", numberSuite(lang), DIGITS_HELP(lang)));
-  columns.push(msColumn(), rtfColumn(), speedColumn());
+  columns.push(msColumn(), rtfColumn(), speedColumn(), ...machineSpeedColumns(summary));
   return columns;
 }
 
@@ -299,9 +336,18 @@ export interface Value {
   outside: boolean;
   /** Extra hover text, e.g. the clip-length times behind a speed factor. */
   detail?: string;
+  /** Shown instead of a dash when there is no value, e.g. "local" in the price column. */
+  placeholder?: string;
+  /** Why there is no value, for hover text and screen readers. */
+  reason?: string;
+  /** The error rate was computed on the phone, not taken from the Mac. */
+  onPhone?: boolean;
 }
 
-const VALUE_KEYS: Record<Exclude<MetricKey, "price" | "speed">, [keyof Cell, keyof Cell]> = {
+/** Measured once per model, not per suite. */
+type NotPooled = "price" | "speed" | "wait" | "idle" | "memory";
+
+const VALUE_KEYS: Record<Exclude<MetricKey, NotPooled>, [keyof Cell, keyof Cell]> = {
   wer: ["wer", "ok"],
   cer: ["cer", "ok"],
   ms: ["ms", "ok"],
@@ -312,21 +358,10 @@ const VALUE_KEYS: Record<Exclude<MetricKey, "price" | "speed">, [keyof Cell, key
   terms: ["tr", "tn"],
 };
 
-/** Pools a metric over suites, weighting each suite mean by its own count. */
+/** Pools a metric over suites, weighting each suite mean by its own count. Speed and price are not per suite. */
 export function pool(cells: Record<string, Cell> | undefined, suites: string[], metric: MetricKey): { v: number | null; n: number } {
-  if (!cells || metric === "speed") return { v: null, n: 0 };
-  if (metric === "price") {
-    let usd = 0;
-    let seconds = 0;
-    for (const suite of suites) {
-      const cell = cells[suite];
-      if (!cell?.ok) continue;
-      usd += cell.usd ?? 0;
-      seconds += (cell.sec ?? 0) * cell.ok;
-    }
-    return usd > 0 && seconds > 0 ? { v: (usd / seconds) * 3600, n: 0 } : { v: null, n: 0 };
-  }
-  const [valueKey, countKey] = VALUE_KEYS[metric];
+  if (!cells || !(metric in VALUE_KEYS)) return { v: null, n: 0 };
+  const [valueKey, countKey] = VALUE_KEYS[metric as keyof typeof VALUE_KEYS];
   let sum = 0;
   let n = 0;
   for (const suite of suites) {
@@ -340,8 +375,8 @@ export function pool(cells: Record<string, Cell> | undefined, suites: string[], 
   return { v: n > 0 ? sum / n : null, n };
 }
 
-function speedValue(summary: Summary, modelId: string): Value {
-  const speed = summary.speed?.[modelId];
+function speedValue(summary: Summary, modelId: string, machine?: string): Value {
+  const speed = machine ? summary.speedBy?.[machine]?.[modelId] : summary.speed?.[modelId];
   const value: Value = { v: speed?.x ?? null, n: speed?.clips ?? 0, missing: [], skipped: false, outside: false };
   if (speed) {
     const times = (["short", "medium", "long"] as const)
@@ -355,8 +390,22 @@ function speedValue(summary: Summary, modelId: string): Value {
   return value;
 }
 
+/** The price as stated, how it is billed and when it was read, for hover text. */
+export function priceDetail(price: ModelPrice): string {
+  return [price.stated, price.note?.replace(/\.$/, ""), `price list of ${price.asOf}`].filter(Boolean).join(" · ");
+}
+
+function priceValue(modelId: string, meta: ModelMeta): Value {
+  const price = modelPrice(modelId);
+  const value: Value = { v: price?.usdPerHour ?? null, n: 0, missing: [], skipped: false, outside: false };
+  if (meta.deployment === "local") value.placeholder = "local";
+  if (price) value.detail = priceDetail(price);
+  return value;
+}
+
 export function columnValue(summary: Summary, modelId: string, column: Column, meta = modelMeta(modelId)): Value {
-  if (column.kind === "speed") return speedValue(summary, modelId);
+  if (column.kind === "speed") return speedValue(summary, modelId, column.machine);
+  if (column.metric === "price") return priceValue(modelId, meta);
   const cells = summary.cells[modelId] ?? {};
   const suites = column.kind === "all" ? Object.keys(cells) : column.suites;
   const missing: string[] = [];
@@ -388,7 +437,11 @@ export function columnValue(summary: Summary, modelId: string, column: Column, m
 export interface Row {
   id: string;
   meta: ModelMeta;
-  run: ModelRun;
+  /** Missing for models that only ran on the phone. */
+  run?: ModelRun;
+  phone?: PhoneEntry;
+  /** What the model runs on, for phones where that differs between models. */
+  place?: string;
   values: Record<string, Value>;
 }
 
@@ -409,18 +462,17 @@ export function isLocal(summary: Summary, id: string): boolean {
   return modelMeta(id, summary.models[id]?.type).deployment === "local";
 }
 
+/** Every word of the search text appears in one of the facts. */
+export function matchesQuery(q: string, facts: Array<string | undefined>): boolean {
+  const haystack = facts.join(" ").toLowerCase();
+  return q.trim().toLowerCase().split(/\s+/).every((word) => haystack.includes(word));
+}
+
 export function matchesModelFilters(summary: Summary, id: string, state: Pick<AppState, "deploy" | "tw" | "q">): boolean {
   const meta = modelMeta(id, summary.models[id]?.type);
   if (state.deploy !== "all" && meta.deployment !== state.deploy) return false;
   if (state.tw !== "all" && meta.tw.status !== state.tw) return false;
-  const query = state.q.trim().toLowerCase();
-  if (query) {
-    const haystack = [id, meta.name, meta.short, meta.org, meta.family, meta.runtime, meta.tw.plugin ?? ""]
-      .join(" ")
-      .toLowerCase();
-    if (!query.split(/\s+/).every((word) => haystack.includes(word))) return false;
-  }
-  return true;
+  return matchesQuery(state.q, [id, meta.name, meta.short, meta.org, meta.family, meta.runtime, meta.tw.plugin]);
 }
 
 export function buildRows(summary: Summary, ids: string[], columns: Column[]): Row[] {

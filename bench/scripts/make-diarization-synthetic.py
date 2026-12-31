@@ -16,11 +16,18 @@ each conversation:
 The speech is close-talk parliament audio without overlap, so the files test
 speaker counts, turn changes, and languages, not table acoustics. Taken from
 typewhisper-ios (scripts/make-diarization-test-set.py), where the set was
-first used. The published files (diarization-set-v1 release asset) come from
-the default seed:
+first used.
 
-  bench/scripts/make-diarization-synthetic.py bench/audio/datasets/diarization/synthetic
+Recordings without a speaker id are left out: VoxPopuli writes "None" for
+them, and different people would count as one speaker. The published files
+(diarization-set-v1 release asset) were drawn with the default seed before
+this rule. --published-v1 repeats that draw and leaves out the conversations
+with such recordings (en-2sp-45s and fr-2sp-45s), as the set does:
+
+  bench/scripts/make-diarization-synthetic.py --published-v1 bench/audio/datasets/diarization/synthetic
 """
+
+from __future__ import annotations
 
 import argparse
 import pathlib
@@ -28,9 +35,6 @@ import random
 import subprocess
 import sys
 from collections import defaultdict
-
-import fsspec
-import pyarrow.parquet as pq
 
 PARQUET_URL = (
     "https://huggingface.co/datasets/facebook/voxpopuli/resolve/"
@@ -54,15 +58,37 @@ def decode(audio_bytes: bytes) -> bytes:
     ).stdout
 
 
-def load_speakers(language: str) -> dict[str, list[bytes]]:
-    """Decoded utterances of 2–20 s per speaker from the first row group."""
-    handle = fsspec.filesystem("https").open(PARQUET_URL.format(language=language), block_size=2**22)
-    table = pq.ParquetFile(handle).read_row_group(0, columns=["speaker_id", "audio"])
+def has_speaker_id(speaker_id: str | None) -> bool:
+    """Whether VoxPopuli knows who speaks; it writes the text "None" when it does not."""
+    return speaker_id is not None and speaker_id.strip().lower() not in ("", "none", "nan")
+
+
+def group_speakers(language: str, rows, keep_unknown: bool = False) -> dict[str, list[bytes]]:
+    """Utterances of 2–20 s per speaker from (speaker id, PCM) rows."""
     speakers: dict[str, list[bytes]] = defaultdict(list)
-    for speaker, audio in zip(table.column("speaker_id").to_pylist(), table.column("audio").to_pylist()):
-        pcm = decode(audio["bytes"])
+    for speaker, pcm in rows:
+        if not (keep_unknown or has_speaker_id(speaker)):
+            continue
         if 2 * BYTES_PER_SECOND <= len(pcm) <= 20 * BYTES_PER_SECOND:
             speakers[f"{language}-{speaker}"].append(pcm)
+    return speakers
+
+
+def unknown_speakers(turns: list[tuple[str, float, float]]) -> bool:
+    """Whether a conversation has a turn without a known speaker."""
+    return any(not has_speaker_id(speaker.partition("-")[2]) for speaker, _, _ in turns)
+
+
+def load_speakers(language: str, keep_unknown: bool = False) -> dict[str, list[bytes]]:
+    """Decoded utterances per speaker from the first row group."""
+    # Imported here, so the tests of the functions above run without these packages.
+    import fsspec
+    import pyarrow.parquet as pq
+
+    handle = fsspec.filesystem("https").open(PARQUET_URL.format(language=language), block_size=2**22)
+    table = pq.ParquetFile(handle).read_row_group(0, columns=["speaker_id", "audio"])
+    rows = zip(table.column("speaker_id").to_pylist(), table.column("audio").to_pylist())
+    speakers = group_speakers(language, ((speaker, decode(audio["bytes"])) for speaker, audio in rows), keep_unknown)
     print(f"{language}: {len(speakers)} speakers")
     return speakers
 
@@ -97,7 +123,7 @@ def compose(pools: list[dict[str, list[bytes]]], speaker_count: int, target_seco
         if not options:
             # Also reached when only the previous speaker is left in `order`, although other speakers
             # still have audio; en-3sp-240s (70 s) and es-3sp-240s (74 s) end here. Kept as it is,
-            # because the default seed must reproduce the published diarization-v1 files; main() warns.
+            # because --published-v1 must reproduce the published diarization-v1 files; write() warns.
             break
         speaker = options[0] if order else rng.choice(options)
         if order:
@@ -121,7 +147,11 @@ def warn_if_short(name: str, pcm: bytes, target_seconds: float) -> None:
               file=sys.stderr)
 
 
-def write(out: pathlib.Path, name: str, pcm: bytes, turns, mp3_dir: pathlib.Path | None) -> None:
+def write(out: pathlib.Path, name: str, pcm: bytes, turns, mp3_dir: pathlib.Path | None,
+          target_seconds: float) -> None:
+    if unknown_speakers(turns):
+        print(f"{name}: left out, it has recordings without a speaker id", file=sys.stderr)
+        return
     wav = out / f"{name}.wav"
     subprocess.run(
         ["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(SAMPLE_RATE), "-ac", "1",
@@ -140,6 +170,7 @@ def write(out: pathlib.Path, name: str, pcm: bytes, turns, mp3_dir: pathlib.Path
         )
     speakers = len({speaker for speaker, _, _ in turns})
     print(f"{name}: {len(pcm) / BYTES_PER_SECOND:.0f} s, {speakers} speakers, {len(turns)} utterances")
+    warn_if_short(name, pcm, target_seconds)
 
 
 def main() -> None:
@@ -148,25 +179,24 @@ def main() -> None:
     parser.add_argument("--languages", nargs="*", default=["de", "en", "fr", "es", "it"])
     parser.add_argument("--mp3-dir", type=pathlib.Path)
     parser.add_argument("--seed", type=int, default=26)
+    parser.add_argument("--published-v1", action="store_true", help="repeat the draw of the published files")
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
     if args.mp3_dir:
         args.mp3_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(args.seed)
-    pools = {language: load_speakers(language) for language in args.languages}
+    pools = {language: load_speakers(language, keep_unknown=args.published_v1) for language in args.languages}
 
     for language, pool in pools.items():
         for speakers, seconds in DEFAULT_SPECS + EXTRA_SPECS.get(language, []):
             pcm, turns = compose([pool], speakers, seconds, rng)
-            write(args.output, f"{language}-{speakers}sp-{seconds}s", pcm, turns, args.mp3_dir)
-            warn_if_short(f"{language}-{speakers}sp-{seconds}s", pcm, seconds)
+            write(args.output, f"{language}-{speakers}sp-{seconds}s", pcm, turns, args.mp3_dir, seconds)
 
     name, languages, seconds = MIXED
     if all(language in pools for language in languages):
         pcm, turns = compose([pools[language] for language in languages], len(languages), seconds, rng)
-        write(args.output, f"{name}-{len(languages)}sp-{seconds}s", pcm, turns, args.mp3_dir)
-        warn_if_short(f"{name}-{len(languages)}sp-{seconds}s", pcm, seconds)
+        write(args.output, f"{name}-{len(languages)}sp-{seconds}s", pcm, turns, args.mp3_dir, seconds)
 
 
 if __name__ == "__main__":

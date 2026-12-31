@@ -3,6 +3,7 @@ import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 import {
   FLUIDAUDIO_MODELS,
+  COHERE_MODEL_FILES,
   FluidAudioProvider,
   LOCAL_MODEL_FILES,
   NEMOTRON_MODEL_FILES,
@@ -26,6 +27,7 @@ describe("FluidAudioProvider", () => {
       "nemotron-3.5-asr-streaming-0.6b",
       "nemotron-3.5-asr-streaming-0.6b-pad1s",
       "nemotron-unified-asr-0.6b",
+      "cohere-transcribe-2.0-nano-q8",
       "parakeet-primeline",
       "parakeet-medical-de",
     ]);
@@ -34,7 +36,9 @@ describe("FluidAudioProvider", () => {
   it("describes every model as an official repo, a local folder, a Nemotron folder or a unified model", () => {
     for (const entry of Object.values(FLUIDAUDIO_MODELS)) {
       expect([entry.official, entry.local, entry.nemotron, entry.unified].filter(Boolean)).toHaveLength(1);
-      if (entry.local) expect(entry.version).toBeDefined();
+      // Cohere folders hold their own Core ML contract, not a Parakeet decode version.
+      if (entry.local && !entry.cohere) expect(entry.version).toBeDefined();
+      if (entry.cohere) expect(entry.local).toBeDefined();
     }
   });
 
@@ -48,6 +52,15 @@ describe("FluidAudioProvider", () => {
     expect(provider.supportsLanguage("parakeet-tdt-0.6b-v2", "auto")).toBe(false);
     expect(provider.supportsLanguage("unknown", "en")).toBe(false);
     expect(provider.supportsLanguage("nemotron-unified-asr-0.6b", "auto")).toBe(true);
+  });
+
+  it("runs Cohere Transcribe 2.0 Nano on its languages and auto-detect, not on Russian", () => {
+    const provider = new FluidAudioProvider();
+    const nano = "cohere-transcribe-2.0-nano-q8";
+    for (const language of ["en", "de", "fr", "es", "it", "pt", "nl", "auto"]) {
+      expect(provider.supportsLanguage(nano, language)).toBe(true);
+    }
+    expect(provider.supportsLanguage(nano, "ru")).toBe(false);
   });
 
   it("resolves the models path from the repo root", () => {
@@ -75,6 +88,13 @@ describe("FluidAudioProvider", () => {
     expect(
       hasFluidAudioModelFiles(nemotron, {}, (path) => !path.endsWith(NEMOTRON_MODEL_FILES[3]))
     ).toBe(false);
+    const nano = "cohere-transcribe-2.0-nano-q8";
+    const inNano = (path: string) => path.includes("/cohere-transcribe-2.0-nano-q8/");
+    expect(hasFluidAudioModelFiles(nano, {}, inNano)).toBe(true);
+    // The pre-#1243 exports (cohere_encoder, decoder v3) do not count.
+    expect(hasFluidAudioModelFiles(nano, {}, (path) => inNano(path) && !path.endsWith(COHERE_MODEL_FILES[1]))).toBe(
+      false
+    );
   });
 
   it("prompts Nemotron with the suite's locale and lets it detect the language on auto", () => {

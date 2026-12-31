@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Link } from "../lib/app-state";
 import { useAppState } from "../lib/app-state-context";
 import { MAX_COMPARE, withView } from "../lib/url-state";
-import { formatCount, formatMetric, formatUnit, plural } from "../lib/format";
+import { formatCount, formatMetric, formatUnit, formatUsd, plural } from "../lib/format";
 import {
   allModelIds,
   buildColumns,
@@ -22,6 +22,7 @@ import {
   type SuiteStanding,
 } from "../data/metrics";
 import { modelMeta } from "../data/model-meta";
+import { modelPrice, type ModelPrice } from "../data/prices";
 import { hasKey } from "../data/links";
 import { valueTitle } from "../lib/value-title";
 import { RESULTS_BASE } from "../data/load";
@@ -37,6 +38,30 @@ function Fact({ label, value }: { label: string; value?: string | number | null 
     <div className="border-t border-hairline py-2.5">
       <dt className="meta uppercase">{label}</dt>
       <dd className="mt-0.5 text-sm">{value}</dd>
+    </div>
+  );
+}
+
+/** A cloud model's list price, how it is billed and the price page it comes from. */
+function PriceFact({ price }: { price?: ModelPrice }) {
+  const amount =
+    price?.usdPerHour == null ? "No list price" : price.usdPerHour === 0 ? "Free" : `${formatUsd(price.usdPerHour)} per audio hour`;
+  const details = price ? [price.stated && `${price.stated}.`, price.note].filter(Boolean).join(" ") : "";
+  return (
+    <div className="border-t border-hairline py-2.5">
+      <dt className="meta uppercase">Price</dt>
+      <dd className="mt-0.5 text-sm">
+        {amount}
+        {price && (
+          <span className="meta mt-0.5 block">
+            {details}
+            {details && " "}
+            <a className="link" href={price.source}>
+              Price list, {price.asOf}
+            </a>
+          </span>
+        )}
+      </dd>
     </div>
   );
 }
@@ -252,6 +277,7 @@ export function ModelView({ summary }: { summary: Summary }) {
             <Fact label="Languages" value={meta.languages} />
             <Fact label="Runtime in this benchmark" value={meta.runtime} />
             <Fact label="Runs on" value={meta.deployment === "cloud" ? "Cloud API" : "On device"} />
+            {meta.deployment === "cloud" && <PriceFact price={modelPrice(id)} />}
             <Fact label="Runs per clip" value={run.runs} />
           </dl>
           <ul className="mt-3 flex flex-col gap-1.5 text-sm">

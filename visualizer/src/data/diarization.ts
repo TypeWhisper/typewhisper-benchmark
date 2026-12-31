@@ -82,7 +82,7 @@ export const GROUP_INFO: Record<DiarizationGroup, { name: string; short: string;
   synthetic: {
     name: "Synthetic conversations",
     short: "Synthetic",
-    about: "22 conversations from VoxPopuli parliament speech in German, English, French, Spanish, Italian and German/English, 2 to 6 speakers, 1 to 8 minutes, no overlap. Tests speaker counts and languages.",
+    about: "20 conversations from VoxPopuli parliament speech in German, English, French, Spanish, Italian and German/English, 2 to 6 speakers, 1 to 8 minutes, no overlap. Tests speaker counts and languages.",
   },
 };
 

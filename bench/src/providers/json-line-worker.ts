@@ -24,10 +24,13 @@ export class JsonLineWorker {
   private queue: Promise<unknown> = Promise.resolve();
   /** Bumped by dispose(), so a start still building or spawning cannot revive a stopped worker. */
   private generation = 0;
+  /** Aborted by dispose(), so a build in `command` stops with the start it belongs to. */
+  private starting?: AbortController;
 
   constructor(
     private label: string,
-    private command: () => Promise<{ file: string; args: string[] }>
+    /** Builds the worker if needed and names its binary; `signal` aborts when the start is cancelled. */
+    private command: (signal: AbortSignal) => Promise<{ file: string; args: string[] }>
   ) {}
 
   /**
@@ -77,6 +80,8 @@ export class JsonLineWorker {
   dispose(): void {
     this.generation += 1;
     this.ready = undefined;
+    this.starting?.abort();
+    this.starting = undefined;
     const worker = this.worker;
     if (!worker) return;
     for (const resolvePending of this.pending.values()) resolvePending({ error: `${this.label} worker stopped` });
@@ -122,8 +127,14 @@ export class JsonLineWorker {
     if (this.ready) return this.ready;
 
     const generation = this.generation;
-    const ready = this.command().then(({ file, args }) => {
-      if (generation !== this.generation) throw new Error(`${this.label} worker start was cancelled`);
+    const starting = new AbortController();
+    this.starting = starting;
+    const cancelled = () => new Error(`${this.label} worker start was cancelled`);
+    const command = this.command(starting.signal).catch((error) => {
+      throw starting.signal.aborted ? cancelled() : error;
+    });
+    const ready = command.then(({ file, args }) => {
+      if (generation !== this.generation) throw cancelled();
       return new Promise<void>((resolveReady, rejectReady) => {
           const worker = spawn(file, args, { stdio: ["pipe", "pipe", "inherit"] });
           this.worker = worker;

@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   KITTEN_PROMPT,
+  TRELIS_PROMPT,
+  TRELIS_REVISION,
   MLX_MODELS,
   MlxAudioProvider,
+  QWEN3_ENHANCED_REVISION,
   generateOptions,
   germanMedicineTerms,
   nemotronTranscribePrompt,
@@ -41,6 +44,8 @@ describe("MlxAudioProvider", () => {
       "rumble-2-flash-4bit",
       "rumble-2-flash-bf16",
       "kitten-asr-medium-enhanced",
+      "trelis-streaming-transcription-1",
+      "qwen3-asr-enhanced-0.6b",
     ]);
   });
 
@@ -62,7 +67,7 @@ describe("MlxAudioProvider", () => {
 
   it("passes each model the language the way it expects it", () => {
     expect(generateOptions("qwen3-asr-0.6b-8bit", "de")).toEqual({ language: "German" });
-    expect(generateOptions("canary-1b-v2", "de")).toEqual({ language: "de", max_tokens: 512 });
+    expect(generateOptions("canary-1b-v2", "de")).toEqual({ language: "de", max_tokens: 512, chunk_seconds: 20 });
     // Granite's language argument selects translation, so transcription gets none.
     expect(generateOptions("granite-4.0-1b-speech-8bit", "de")).toEqual({});
     expect(generateOptions("granite-speech-5.0-2b", "de").language).toBeUndefined();
@@ -184,5 +189,39 @@ describe("MlxAudioProvider.release", () => {
     (provider as any).nextWorker = { request: async () => ({}), dispose };
     await provider.release("sov-transcribe-1-4bit");
     expect(dispose).not.toHaveBeenCalled();
+  });
+
+  it("runs Trelis Streaming Transcription 1 from its pinned repo with the clean-mode prompt", () => {
+    expect(MLX_MODELS["trelis-streaming-transcription-1"]).toMatchObject({
+      repo: "Trelis/streaming-transcription-1",
+      revision: TRELIS_REVISION,
+    });
+    expect(TRELIS_PROMPT).toBe("mode=clean");
+    expect(generateOptions("trelis-streaming-transcription-1", "nl")).toEqual({
+      system_prompt: "mode=clean",
+      language: "Dutch",
+    });
+    expect(generateOptions("trelis-streaming-transcription-1", "auto").language).toBeUndefined();
+    const provider = new MlxAudioProvider();
+    for (const language of ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"]) {
+      expect(provider.supportsLanguage("trelis-streaming-transcription-1", language)).toBe(true);
+    }
+  });
+
+  it("runs Qwen3-ASR-Enhanced 0.6B from its pinned repo with the model card's repetition penalty", () => {
+    expect(MLX_MODELS["qwen3-asr-enhanced-0.6b"]).toMatchObject({
+      repo: "hynt/Qwen3-ASR-Enhanced-0.6B",
+      revision: QWEN3_ENHANCED_REVISION,
+    });
+    expect(generateOptions("qwen3-asr-enhanced-0.6b", "de")).toEqual({
+      repetition_penalty: 1.05,
+      repetition_context_size: 512,
+      language: "German",
+    });
+    expect(generateOptions("qwen3-asr-enhanced-0.6b", "auto").language).toBeUndefined();
+    const provider = new MlxAudioProvider();
+    for (const language of ["en", "de", "ru", "fr", "es", "it", "pt", "nl", "auto"]) {
+      expect(provider.supportsLanguage("qwen3-asr-enhanced-0.6b", language)).toBe(true);
+    }
   });
 });
