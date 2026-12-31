@@ -19,8 +19,8 @@ fi
 download_model() {
   local repo="$1" dir_name="$2"
   shift 2
-  # REVISION pins a commit for models whose repos may change; unset means main.
-  local revision="${REVISION:-main}"
+  # REVISION pins the commit the published results were measured with; repos may get another export later.
+  local revision="${REVISION:?set REVISION to a commit of $repo}"
   local files=("$@")
   local target="$MODELS_DIR/$dir_name"
 
@@ -40,9 +40,19 @@ download_model() {
   echo "=> Done: $dir_name"
 }
 
-# Models that k2-fsa only publishes as release tarballs
-download_release() {
+# Compares files with the ones the published results were measured with; stdin takes `shasum` lines.
+# Runs for folders that were already there too, since they may hold another export of the same name.
+verify_model() {
   local dir_name="$1"
+  if ! (cd "$MODELS_DIR/$dir_name" && shasum -a 256 --quiet -c -); then
+    echo "ERROR: $dir_name is not the export the results were measured with. Delete $MODELS_DIR/$dir_name and run this again." >&2
+    return 1
+  fi
+}
+
+# Models that k2-fsa only publishes as release tarballs, each with the SHA-256 of its tarball
+download_release() {
+  local dir_name="$1" sha256="$2"
   if [ -d "$MODELS_DIR/$dir_name" ]; then
     echo "=> Skipping $dir_name (already exists)"
     return
@@ -54,6 +64,7 @@ download_release() {
   tmp="$(mktemp -d "$MODELS_DIR/.download.XXXXXX")"
   if fetch "$tmp/model.tar.bz2" \
       "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$dir_name.tar.bz2" \
+    && echo "$sha256  $tmp/model.tar.bz2" | shasum -a 256 --quiet -c - \
     && tar -xjf "$tmp/model.tar.bz2" -C "$tmp" \
     && [ -d "$tmp/$dir_name" ]; then
     mv "$tmp/$dir_name" "$MODELS_DIR/$dir_name"
@@ -68,11 +79,17 @@ download_release() {
 
 mkdir -p "$MODELS_DIR"
 
-# Parakeet TDT 0.6B (~640 MB)
-download_model \
+# Parakeet TDT 0.6B (~640 MB). The repository got other exports from November 2026 on.
+REVISION="2bda32ec70b097a55adaa07d9a7173915b43cc78" download_model \
   "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8" \
   "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8" \
   encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt
+verify_model "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8" <<'SHA256'
+acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247  encoder.int8.onnx
+179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e  decoder.int8.onnx
+3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3  joiner.int8.onnx
+d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d  tokens.txt
+SHA256
 
 # Fluid Speech Pro, FluidVoice's fine-tune of Parakeet TDT 0.6B v3 (int8, ~810 MB)
 REVISION="fa588e9f87f1b9ad0ca2e2d8f7eaf84dc3803581" download_model \
@@ -104,15 +121,25 @@ REVISION="baa9bdcd8521cbe1f3885c204c16646502872a74" download_model \
   encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt README.md
 
 # Canary 180M Flash (~207 MB)
-download_model \
+REVISION="9077164e0d3dd1d5353743e89ceaa1d3a770838c" download_model \
   "csukuangfj/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8" \
   "sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8" \
   encoder.int8.onnx decoder.int8.onnx tokens.txt
+verify_model "sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8" <<'SHA256'
+7a75b4e2a5857a6dcc0819503bbe3fad66943db4a3ccf21d3f27c633667d303f  encoder.int8.onnx
+e41a2ab9c0c2fe81a1e8ade5a45fb02a74bc4db7d1f91b89a54a25e2cf79cba2  decoder.int8.onnx
+2dae6fc7815f9640645e0c765522b278ee0cef49b482d91f6913e334628d3e77  tokens.txt
+SHA256
 
 # GigaAM v3, Russian (~165 MB each): CTC and RNN-T, each with and without punctuation
-for variant in nemo-ctc nemo-ctc-punct nemo-transducer nemo-transducer-punct; do
-  download_release "sherpa-onnx-$variant-giga-am-v3-russian-2025-12-16"
-done
+while read -r variant sha256; do
+  download_release "sherpa-onnx-$variant-giga-am-v3-russian-2025-12-16" "$sha256"
+done <<'SHA256'
+nemo-ctc e1291d704460cab4a01716081170c86c12f6b15338a1534f71cc5956922adb52
+nemo-ctc-punct 20e41e160efa6f2460a7ef6554cdbbb9e8fffb2b92e6bc708e9406bd8b9256ea
+nemo-transducer 20a439491904b839f35eb8efaa3d99cbfaaad0c6dcba22d06ff218bb0056772d
+nemo-transducer-punct f9620a0099019c6afcee26525ef9ed3297fa50dd5691c1902af0c948fc1a470b
+SHA256
 
 # Kroko Community (Banafo, CC-BY-SA): one streaming zipformer per language in a .data package
 # (a JSON header, then the encoder, decoder and joiner graphs and tokens.txt, each behind a
