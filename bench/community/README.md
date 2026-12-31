@@ -28,7 +28,7 @@ This downloads about 1 GB of models from Hugging Face into `bench/community/mode
 
 ## Submitting
 
-The command writes one file to `results/` and sends nothing. Read it first: everything in it becomes public. Then drop it on [GitHub's upload page](https://github.com/TypeWhisper/typewhisper-benchmark/upload/main/bench/community/results). GitHub makes a copy of the repository in your account and opens the pull request. The pull request carries your GitHub name.
+The command writes one file to `results/` and sends nothing. Read it first: everything in it becomes public. Then open the link the command prints. It leads to GitHub's page for a new file with the right name: paste the whole content of the file and choose "Propose changes". GitHub makes a fork in your account and guides you to the pull request, which carries your GitHub name. A pull request from a clone of your own fork works too.
 
 **In the file:** processor, cores, memory size, system and version, laptop or desktop, whether it is plugged in, power mode, the date, times, memory use, processor temperature (Linux only) and the texts of our public test recordings.
 

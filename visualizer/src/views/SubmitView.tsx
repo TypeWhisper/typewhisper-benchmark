@@ -6,8 +6,6 @@ import { OriginBadge } from "../components/model-bits";
 import { PageHead } from "../components/ui";
 
 const REPO = "https://github.com/TypeWhisper/typewhisper-benchmark";
-/** GitHub makes the fork and the pull request itself from here, without git. */
-const UPLOAD = `${REPO}/upload/main/bench/community/results`;
 
 const GET = `git clone --depth 1 --filter=blob:none --sparse ${REPO}
 cd typewhisper-benchmark
@@ -85,14 +83,13 @@ export function SubmitView({ summary }: { summary: Summary }) {
         </Step>
         <Step title="4. Submit it">
           <p>
-            Drop the file on GitHub&apos;s upload page. GitHub turns it into a pull request under your account name. A check
-            looks at the model files, the texts and the times, then one of us takes it in. You publish the measurements
-            under <a className="link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+            The command ends with a link to GitHub. It opens a new file with the right name: paste the whole content of
+            your result there and choose <strong>Propose changes</strong>. GitHub makes a pull request of it under your
+            account name.
           </p>
           <p>
-            <a className="btn btn-primary" href={UPLOAD}>
-              Upload the file on GitHub
-            </a>
+            A check looks at the model files, the texts and the times, then one of us takes it in. You publish the
+            measurements under <a className="link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
           </p>
         </Step>
         <Step title="What happens next">

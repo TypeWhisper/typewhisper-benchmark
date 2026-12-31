@@ -21,7 +21,8 @@ import { validate } from "./validate.mjs";
 
 const MODELS_DIR = join(HERE, "models");
 const REFERENCES = join(HERE, "references.json");
-const UPLOAD = "https://github.com/TypeWhisper/typewhisper-benchmark/upload/main/bench/community/results";
+// GitHub's page for a new file makes a fork and a pull request for people without write access; its upload page may not.
+const NEW_FILE = "https://github.com/TypeWhisper/typewhisper-benchmark/new/main/bench/community/results?filename=";
 const PAUSE_SECONDS = 20;
 const IDLE_MINUTES = 10;
 
@@ -181,7 +182,10 @@ async function main() {
     console.log(`It cannot be submitted:\n- ${errors.join("\n- ")}`);
     process.exitCode = 1;
   } else if (quick) console.log("This was a short try and is not for submitting. Run it without --quick for a result.");
-  else console.log(`Nothing was sent. Read the file, then drop it here to submit it:\n${UPLOAD}`);
+  else {
+    console.log("Nothing was sent. Read the file first. To submit it, open this page, paste the whole content of the file and choose \"Propose changes\":");
+    console.log(`${NEW_FILE}${resultName(report)}`);
+  }
 }
 
 try {
