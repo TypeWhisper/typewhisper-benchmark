@@ -18,7 +18,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const PARAMS: Array<[string, string, string]> = [
-  ["view", "leaderboard · compare · model · suite · models · suites · about", "leaderboard"],
+  ["view", "leaderboard · compare · model · suite · models · suites · about · submit", "leaderboard"],
   ["models", "Up to six model ids, comma-separated: compared, or highlighted elsewhere", "–"],
   ["model", "One model id (model page)", "–"],
   ["suite", "Suite id, e.g. clean-speech-mls-de (suite page, transcripts)", "–"],
@@ -147,6 +147,21 @@ export function AboutView({ summary }: { summary: Summary }) {
             the runtime until the text comes back, the same for every runtime. Hover a value for the median time of a
             short, medium and long clip, which is what a dictation waits for. Cloud APIs are not measured, and neither
             are whisper.cpp and Apple Speech, which this harness starts anew for every clip.
+          </p>
+        </Block>
+        <Block title="Community results">
+          <p>
+            Anyone can measure a Windows or Linux computer and{" "}
+            <Link to={(s) => withView(s, "submit")} className="link">
+              send the result
+            </Link>
+            . These devices carry the mark Community, the others are measured by TypeWhisper. A model appears on a
+            community device from three submissions on, with the middle value of each number. Submissions count together
+            when the system, the processor and its number of threads are the same.
+          </p>
+          <p>
+            They hold speed, wait, memory and heat only. A check compares the model files, the texts and the times
+            before we take one. Error rates are always the ones we measured with the same model files.
           </p>
         </Block>
         <Block title="Price">

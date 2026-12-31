@@ -70,7 +70,7 @@ export interface SpeedInfo {
   lang?: string;
 }
 
-/** A model on one of the phones (bench/android/results, bench/ios/results). */
+/** A model on a phone (bench/android/results, bench/ios/results) or a submitted computer (bench/community/results). */
 export interface PhoneEntry {
   name: string;
   /** Quantization or settings, e.g. "INT8" or "keyboard, 5 s windows". */
@@ -99,15 +99,17 @@ export interface PhoneEntry {
   sample: Record<string, [same: number, clips: number]>;
   /** Suites that ran on the phone. */
   cells: Record<string, Cell>;
+  /** Submissions behind the numbers, for community devices. */
+  submissions?: number;
 }
 
-export type PhonePlatform = "android" | "ios";
+export type PhonePlatform = "android" | "ios" | "windows" | "linux" | "mac";
 
 export interface PhoneInfo {
   name: string;
   soc: string;
   platform: PhonePlatform;
-  /** System and version, e.g. "Android 16". */
+  /** System and version, e.g. "Android 16"; empty for submitted computers, whose versions differ. */
   system: string;
   /** Submissions behind a community device; missing for the ones we measured. */
   submissions?: number;
@@ -127,6 +129,8 @@ export interface Summary {
   speedBy?: Record<string, Record<string, SpeedInfo>>;
   /** By device id, as in ?device=. */
   phones?: Record<string, PhoneInfo>;
+  /** Submitted devices without enough submissions for the leaderboard. */
+  waiting?: Array<Pick<PhoneInfo, "name" | "soc" | "platform" | "submissions">>;
 }
 
 export const ClipStatus = { Ok: 0, Error: 1, Skipped: 2 } as const;

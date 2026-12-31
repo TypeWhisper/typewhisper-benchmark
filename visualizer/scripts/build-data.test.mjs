@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PRICES } from "../src/data/prices.ts";
-import { SPEED_MACHINES, SPEED_REFERENCE, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus, phoneEntry } from "./build-data.mjs";
+import { summarize } from "../../bench/community/kit.mjs";
+import { sampleResult } from "../../bench/community/sample.mjs";
+import { SPEED_MACHINES, SPEED_REFERENCE, buildCommunity, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus, phoneEntry } from "./build-data.mjs";
 
 describe("prices", () => {
   it("has a list price entry for every result file the runner recorded as cloud", () => {
@@ -255,5 +257,27 @@ describe("phoneEntry", () => {
     const entry = phoneEntry(report({ accuracy: [{ language: "de", suites: { "clean-de": { clips: 5, wer: 0.08 } } }] }), models);
     expect(entry.wer).toEqual({ en: "mac", de: "phone" });
     expect(entry.cells).toEqual({ "clean-de": { n: 5, ok: 5, wer: 0.08 } });
+  });
+});
+
+describe("community results", () => {
+  const base = { name: "Parakeet v3", detail: "INT8", inApp: true, languages: ["en"], wer: { en: "mac" }, sample: { en: [27, 30] }, cells: {}, speed: 1 };
+  const reference = { entries: { "parakeet-v3": base, "canary-180m-flash": { ...base, name: "Canary" }, tinyasr: base } };
+  const submit = (factor, options) => sampleResult({}, { factor, seed: Math.round(factor * 100), models: ["parakeet-v3"], ...options });
+
+  it("shows the middle value of a model from three submissions on, with our error rates", () => {
+    const reports = [submit(1), submit(2), submit(1.1, { models: ["parakeet-v3", "canary-180m-flash"], device: { memoryGb: 64 } })];
+    const { phones, waiting } = buildCommunity(reports, reference);
+    expect(waiting).toEqual([]);
+    const device = phones["windows-amd-ryzen-7-7800x3d-16t"];
+    expect(device).toMatchObject({ name: "AMD Ryzen 7 7800X3D", soc: "8 cores, 16 threads", platform: "windows", submissions: 3 });
+    expect(Object.keys(device.entries)).toEqual(["parakeet-v3"]);
+    expect(device.entries["parakeet-v3"]).toMatchObject({ speed: summarize(reports[2].models[0]).speed, submissions: 3, inApp: false, wer: { en: "mac" } });
+  });
+
+  it("lists devices with fewer, apart by system and processor", () => {
+    const { phones, waiting } = buildCommunity([submit(1), submit(2), submit(1, { device: { platform: "linux", system: "Ubuntu 26.04" } })], reference);
+    expect(phones).toEqual({});
+    expect(waiting.map((device) => [device.platform, device.submissions])).toEqual([["linux", 1], ["windows", 2]]);
   });
 });

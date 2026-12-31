@@ -1,4 +1,4 @@
-import { Smartphone } from "lucide-react";
+import { Cpu, Smartphone } from "lucide-react";
 import { useId, useMemo } from "react";
 import { Link } from "../lib/app-state";
 import { useAppState } from "../lib/app-state-context";
@@ -20,13 +20,14 @@ import {
   sortRows,
   type Column,
 } from "../data/metrics";
-import { emptyNote, phoneColumns, phoneLabel, phoneRows, selectedPhone, withoutPhone, withValues } from "../data/phone";
+import { emptyNote, isCommunity, phoneColumns, phoneLabel, phoneRows, selectedPhone, withoutPhone, withValues } from "../data/phone";
 import type { PhoneInfo, Summary } from "../data/types";
 import { FilterBar } from "../components/FilterBar";
 import { LeaderboardTable, ValueText } from "../components/LeaderboardTable";
 import { PhoneCards } from "../components/PhoneCards";
 import { RankedBars } from "../components/charts/RankedBars";
 import { Scatter } from "../components/charts/Scatter";
+import { OriginBadge } from "../components/model-bits";
 import { ScopeNote } from "../components/ScopeNote";
 import { runtimeShort, seriesColor } from "../lib/series";
 import { Direction, PageHead, Section } from "../components/ui";
@@ -44,6 +45,14 @@ export function SpeedCaveat() {
 }
 
 function PhoneSpeedNote({ phone }: { phone: PhoneInfo }) {
+  if (isCommunity(phone)) {
+    return (
+      <p className="note max-w-3xl">
+        Measured by {plural(phone.submissions ?? 0, "person", "people")} on computers with this processor ({phoneLabel(phone)}), on
+        the processor alone. Each value is the middle one. The wait is for one 10 s clip with the model loaded.
+      </p>
+    );
+  }
   return (
     <p className="note max-w-3xl">
       Measured on one phone, the {phoneLabel(phone)}, {phone.platform === "ios"
@@ -57,6 +66,25 @@ function PhoneSpeedNote({ phone }: { phone: PhoneInfo }) {
 function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: PhoneInfo; hidden: string[] }) {
   const { navigate } = useAppState();
   const { cloud, local } = withoutPhone(summary, phone);
+  if (isCommunity(phone)) {
+    return (
+      <>
+        <p className="mt-5 flex flex-wrap items-center gap-3 text-sm">
+          <Link to={(s) => withView(s, "submit")} className="btn">
+            Add your computer
+          </Link>
+        </p>
+        <div className="note mt-4 flex max-w-3xl flex-col gap-1">
+          <p>
+            Speed, wait and memory come from people who measured their own computer, and each value is the middle one of
+            at least three submissions. The error rates are ours: every submission uses the same model files.
+          </p>
+          <p>– : the model does not support the language. “not yet”: supported, but not measured so far.</p>
+          <p>* Ran on fewer of the suites in scope, so the value is not directly comparable.</p>
+        </div>
+      </>
+    );
+  }
   const ios = phone.platform === "ios";
   const firstUses = Object.values(phone.entries).flatMap((entry) => entry.firstUse ?? []).map((ms) => Math.round(ms / 1000));
   const incomplete = Object.values(phone.entries).filter((entry) => entry.speed == null);
@@ -387,12 +415,15 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
 
           <Section
             id="table"
-            title={phone ? `${plural(rows.length, "model")} ${phone.platform === "ios" ? "on the iPhone" : "on the Android phone"}` : "All models"}
+            title={phone ? `${plural(rows.length, "model")} on ${{ ios: "the iPhone", android: "the Android phone", windows: "Windows", linux: "Linux", mac: "the Mac" }[phone.platform]}` : "All models"}
             lede={
               phone ? (
-                <span className="flex items-start gap-1.5">
-                  <Smartphone className="mt-1 size-4 flex-none" aria-hidden="true" />
-                  {phoneLabel(phone)}
+                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span className="flex items-start gap-1.5">
+                    {isCommunity(phone) ? <Cpu className="mt-1 size-4 flex-none" aria-hidden="true" /> : <Smartphone className="mt-1 size-4 flex-none" aria-hidden="true" />}
+                    {phoneLabel(phone)}
+                  </span>
+                  <OriginBadge submissions={phone.submissions} />
                 </span>
               ) : (
               <>

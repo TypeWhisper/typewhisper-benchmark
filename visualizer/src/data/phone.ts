@@ -9,7 +9,12 @@ import { modelMeta, type ModelMeta } from "./model-meta";
 import type { PhoneEntry, PhoneInfo, PhonePlatform, Summary } from "./types";
 
 export function phoneLabel(phone: PhoneInfo): string {
-  return `${phone.name} · ${phone.soc} · ${phone.system}`;
+  return [phone.name, phone.soc, phone.system].filter(Boolean).join(" · ");
+}
+
+/** Submitted by other people instead of measured by us. */
+export function isCommunity(phone: PhoneInfo): boolean {
+  return phone.submissions != null;
 }
 
 /** The phone the leaderboard shows, if any. */
@@ -46,14 +51,17 @@ function phoneMeta(id: string, entry: PhoneEntry, platform: PhonePlatform): Mode
 
 export function phoneColumns(summary: Summary, info: PhoneInfo, state: Pick<AppState, "lang" | "tier" | "cat" | "origin" | "acc">): Column[] {
   const phone = info.name;
+  const community = isCommunity(info);
   const measured = (metric: "speed" | "wait" | "idle" | "memory", label: string, help: string): Column => ({ id: metric, metric, lang: null, label, suites: [], kind: "phone", help });
   const scope = scopeOf(state);
   const langs = state.lang === "all" ? languagesWithSuites(summary, scope).filter((lang) => lang !== "auto") : state.lang === "auto" ? [] : [state.lang];
   return [
-    measured("speed", "Speed", `Speed factor on the ${phone}: seconds of audio transcribed per second, on the same 30 English clips as on the Mac. Higher is better.`),
+    measured("speed", "Speed", `Speed factor on the ${phone}: seconds of audio transcribed per second, on ${community ? "20 of the 30 English clips used" : "the same 30 English clips as"} on the Mac. Higher is better.`),
     measured("wait", "10 s clip", `Time until the text of a 10 s clip is there on the ${phone}, with the model loaded. Lower is better.`),
-    measured("idle", "After idle", `The same 10 s clip when the model first has to be loaded from storage. Lower is better.`),
-    measured("memory", "Memory", info.platform === "ios"
+    measured("idle", "After idle", `The same 10 s clip when the model first has to be loaded${community ? ", with its files still in the system's file cache" : " from storage"}. Lower is better.`),
+    measured("memory", "Memory", community
+      ? "How much the process grows with the model, at its highest point. Counted differently than on phones. Lower is better."
+      : info.platform === "ios"
       ? `Most memory iOS counted for the app on the ${phone}, with what the GPU and the Neural Engine use. Counted differently than on Android. Lower is better.`
       : `Most memory the model and its runtime took on the ${phone}, without the mapped model file. Counted differently than on the iPhone. Lower is better.`),
     ...langs.map((lang) => scopedColumn(summary, scope, "wer", lang, state.lang === "all" ? `wer-${lang}` : "wer", state.lang === "all" ? `WER ${lang.toUpperCase()}` : "WER")),
@@ -79,8 +87,12 @@ function werValue(summary: Summary, entry: PhoneEntry, column: Column): Value {
 }
 
 function phoneValue(summary: Summary, entry: PhoneEntry, column: Column): Value {
-  if (column.kind !== "phone") return werValue(summary, entry, column);
-  const measured = `measured ${entry.at}`;
+  if (column.kind !== "phone") {
+    const value = werValue(summary, entry, column);
+    // The files are the ones we measured, so the error rate is ours and nobody submitted it.
+    return entry.submissions != null && value.v != null ? { ...value, onPhone: undefined, detail: "measured by TypeWhisper with the same model" } : value;
+  }
+  const measured = entry.submissions != null ? `middle of ${entry.submissions} submissions, latest ${entry.at}` : `measured ${entry.at}`;
   if (column.metric === "memory") return { ...empty, v: entry.memoryMb, detail: `model file ${entry.sizeMb} MB · ${measured}` };
   if (column.metric === "idle" && entry.idle != null && entry.firstUse != null) {
     return { ...empty, v: entry.idle, detail: `the first use after installing took ${Math.round(entry.firstUse / 1000)} s · ${measured}` };

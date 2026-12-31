@@ -18,6 +18,7 @@ import { SuitesView } from "./views/SuitesView";
 import { ModelsView } from "./views/ModelsView";
 import { AboutView } from "./views/AboutView";
 import { DiarizationView } from "./views/DiarizationView";
+import { SubmitView } from "./views/SubmitView";
 
 function Footer({ summary }: { summary: Summary }) {
   return (
@@ -32,6 +33,9 @@ function Footer({ summary }: { summary: Summary }) {
         <nav aria-label="More" className="flex flex-wrap gap-x-5 gap-y-1">
           <Link to={(s) => withView(s, "about")} className="hover:text-fg">
             Method
+          </Link>
+          <Link to={(s) => withView(s, "submit")} className="hover:text-fg">
+            Add your computer
           </Link>
           <a className="hover:text-fg" href="https://github.com/TypeWhisper/typewhisper-benchmark">
             GitHub
@@ -83,6 +87,8 @@ function Shell({ summary }: { summary: Summary }) {
         return <DiarizationView />;
       case "about":
         return <AboutView summary={summary} />;
+      case "submit":
+        return <SubmitView summary={summary} />;
       default:
         return <LeaderboardView summary={summary} />;
     }
