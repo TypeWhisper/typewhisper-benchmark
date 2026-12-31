@@ -1,0 +1,38 @@
+# Runs the measuring command of bench/community on the systems people submit from.
+name: Community measuring command
+
+on:
+  pull_request:
+    paths: ["bench/community/**", "!bench/community/results/**", "!bench/community/**.md", ".github/workflows/community-kit.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    # Runs code of the pull request, so only for branches of this repository.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: bench/community
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            bench/community
+            bench/audio/samples-librispeech-en
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm run measure -- --quick --models all
+      # Its times mean nothing on a shared machine; its texts show how far processors differ.
+      - run: node -e "console.log(require('fs').readFileSync('quick-result.json', 'utf-8'))"
+        if: always()

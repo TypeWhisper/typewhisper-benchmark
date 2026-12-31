@@ -3,8 +3,8 @@ name: Deploy Visualizer to GitHub Pages
 on:
   push:
     branches: [main]
-    # The data build also reads the suite references and the phone results in bench.
-    paths: ["visualizer/**", "bench/tests/**", "bench/android/results/**", "bench/ios/results/**"]
+    # The data build also reads the suite references and the results of phones and submitted computers in bench.
+    paths: ["visualizer/**", "bench/tests/**", "bench/android/results/**", "bench/ios/results/**", "bench/community/**"]
   workflow_dispatch:
 
 permissions:
