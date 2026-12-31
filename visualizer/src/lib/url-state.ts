@@ -4,7 +4,7 @@
  *
  * Schema (all optional; a default is never written to the URL):
  *
- *   view    leaderboard | compare | model | suite | models | suites | about   (default leaderboard)
+ *   view    leaderboard | compare | model | suite | models | suites | about | submit   (default leaderboard)
  *   models  comma-separated model ids to compare or highlight, max 6
  *           e.g. fluidaudio:parakeet-ultra,crispasr:cohere-transcribe-q5_0
  *   model   one model id (view=model)
@@ -32,7 +32,7 @@
  * are dropped by the views once the data is loaded.
  */
 
-export const VIEWS = ["leaderboard", "compare", "model", "suite", "models", "suites", "diarization", "about"] as const;
+export const VIEWS = ["leaderboard", "compare", "model", "suite", "models", "suites", "diarization", "about", "submit"] as const;
 export const LANGS = ["all", "en", "de", "fr", "es", "it", "pt", "nl", "ru", "auto"] as const;
 export const TIERS = ["core", "diagnostic", "all"] as const;
 export const ORIGINS = ["all", "public", "synthetic"] as const;

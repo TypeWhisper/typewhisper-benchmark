@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Results that people submit are checked by .github/workflows/community-results.yml and read by one of us.
+inheritance: true
+reviews:
+  path_filters:
+    - "!bench/community/results/**"
+  auto_review:
+    # GitHub's title for a submission, "Create <file name>". The path filter alone leaves nothing to review,
+    # but the pull request may still count towards the review limit.
+    ignore_title_keywords:
+      - "Create windows-"
+      - "Create linux-"
+      - "Create mac-"

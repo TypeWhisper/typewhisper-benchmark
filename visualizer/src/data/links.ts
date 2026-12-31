@@ -61,6 +61,8 @@ export function documentTitle(summary: Summary, state: AppState): string {
       return "Speaker diarization";
     case "about":
       return "Method";
+    case "submit":
+      return "Add your computer";
     default: {
       const phone = selectedPhone(summary, state.device);
       return `Speech-to-text leaderboard${phone ? ` · ${phone.name}` : ""}${lang}`;

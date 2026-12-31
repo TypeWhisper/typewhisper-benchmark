@@ -1,0 +1,37 @@
+# Checks a result someone submits to bench/community/results (see bench/community/README.md).
+#
+# Submissions come from strangers, so this runs on pull_request, never pull_request_target: the token
+# can only read and there are no secrets. The check itself is the version on the base branch. The
+# submitted file is read from git as data, and nothing of the pull request is checked out or run.
+name: Community results
+
+on:
+  pull_request:
+    # Everything but the placeholder, so a wrong file name gets an answer too.
+    paths: ["bench/community/results/**", "!bench/community/results/.gitkeep"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: community-results-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Community result
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The base branch and the merge commit, whose first parent it is; only the files of the check.
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          fetch-depth: 2
+          sparse-checkout: bench/community
+          persist-credentials: false
+      - name: Check the result
+        run: |
+          submission=$(git rev-parse HEAD)
+          git checkout --quiet --detach HEAD^1
+          node bench/community/check.mjs --pull-request HEAD "$submission"

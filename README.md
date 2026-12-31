@@ -4,6 +4,7 @@ Speech-to-text models measured for dictation: word errors, punctuation, numbers,
 The results are at <https://typewhisper.github.io/typewhisper-benchmark/>.
 
 - `bench/`: the runner, the test suites and the measurements on phones
+- `bench/community/`: measure your own Windows or Linux computer and submit the result ([README](bench/community/README.md))
 - `visualizer/`: the site and the result files ([README](visualizer/README.md))
 
 ## License
@@ -12,7 +13,7 @@ The code is under the [MIT License](LICENSE).
 
 Our measurements are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). These are the error
 rates, scores, times, speeds and memory values in `visualizer/public/data/`, `bench/android/results/`,
-`bench/ios/results/` and `bench/diarization/hypotheses/`. Name "TypeWhisper STT Benchmark" with a link to the
+`bench/ios/results/`, `bench/community/results/` and `bench/diarization/hypotheses/`. Name "TypeWhisper STT Benchmark" with a link to the
 site when you use them.
 
 Neither license covers the work of others:

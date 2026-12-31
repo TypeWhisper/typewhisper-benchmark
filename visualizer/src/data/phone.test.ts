@@ -159,3 +159,17 @@ describe("?device=", () => {
     expect(parseState("?device=mac").device).toBe("mac");
   });
 });
+
+describe("a community device", () => {
+  const computer = { ...phone, name: "Ryzen", platform: "windows" as const, system: "", submissions: 4,
+    entries: { own: { ...phone.entries.own, submissions: 4 }, same: { ...phone.entries.same, submissions: 3 } } };
+  const scoped = phoneColumns(summary, computer, scope);
+  const values = Object.fromEntries(phoneRows(summary, computer, scoped, { tw: "all", q: "" }).map((row) => [row.id, row.values]));
+  const columnOf = (id: string) => scoped.find((candidate) => candidate.id === id)!;
+
+  it("names the submissions behind its times and us behind the error rates", () => {
+    expect(valueTitle(summary, columnOf("speed"), values.own.speed)).toContain("middle of 4 submissions");
+    expect(values.own["wer-en"].onPhone).toBeUndefined();
+    for (const id of ["own", "same"]) expect(valueTitle(summary, columnOf("wer-en"), values[id]["wer-en"])).toContain("measured by TypeWhisper");
+  });
+});

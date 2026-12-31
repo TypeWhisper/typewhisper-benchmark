@@ -1,5 +1,7 @@
 import clsx from "clsx";
+import { Users } from "lucide-react";
 import { Link } from "../lib/app-state";
+import { plural } from "../lib/format";
 import { withView } from "../lib/url-state";
 import type { Row } from "../data/metrics";
 import type { ModelMeta } from "../data/model-meta";
@@ -20,6 +22,25 @@ export function TwBadge({ meta, compact }: { meta: ModelMeta; compact?: boolean 
   if (status === "candidate") return <span className="badge">Candidate</span>;
   if (status === "probe") return <span className="badge">Probe</span>;
   return null;
+}
+
+/** Who measured a device: people who sent their results, or us. */
+export function OriginBadge({ submissions, compact }: { submissions?: number; compact?: boolean }) {
+  if (submissions != null) {
+    return (
+      <span className="badge tabular-nums" title={`Middle value of ${plural(submissions, "submission")} from the community`}>
+        <Users className="size-2.5" aria-hidden="true" />
+        Community · {submissions}
+        <span className="visually-hidden"> {submissions === 1 ? "submission" : "submissions"}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="badge badge-accent" title="Measured by TypeWhisper">
+      <BarMark className="size-2.5" />
+      {compact ? "TypeWhisper" : "Measured by TypeWhisper"}
+    </span>
+  );
 }
 
 export function DeployBadge({ meta }: { meta: ModelMeta }) {

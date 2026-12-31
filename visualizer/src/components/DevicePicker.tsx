@@ -2,7 +2,9 @@ import clsx from "clsx";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { deviceDetail, groupDevices, type Device } from "../data/devices";
-import { plural } from "../lib/format";
+import { Link } from "../lib/app-state";
+import { withView } from "../lib/url-state";
+import { OriginBadge } from "./model-bits";
 
 interface Props {
   devices: Device[];
@@ -131,21 +133,18 @@ export function DevicePicker({ devices, value, onChange }: Props) {
                       <span className={clsx("block truncate", device.id === selected.id && "font-semibold")}>{device.name}</span>
                       <span className="block truncate text-xs text-muted">{deviceDetail(device)}</span>
                     </span>
-                    {device.submissions != null && (
-                      <span
-                        className="flex-none rounded-full border border-hairline-strong px-2 py-0.5 text-xs text-muted tabular-nums"
-                        title={plural(device.submissions, "submission")}
-                      >
-                        Community · {device.submissions}
-                        <span className="visually-hidden"> {device.submissions === 1 ? "submission" : "submissions"}</span>
-                      </span>
-                    )}
+                    <OriginBadge submissions={device.submissions} compact />
                     <Check className={clsx("size-4 flex-none text-accent", device.id !== selected.id && "invisible")} aria-hidden="true" />
                   </div>
                 ))}
               </div>
             ))}
             {visible.length === 0 && <p className="px-2.5 py-3 text-muted">No device matches “{query}”.</p>}
+          </div>
+          <div className="border-t border-hairline px-4 py-2.5">
+            <Link to={(state) => withView(state, "submit")} className="link">
+              Add your computer
+            </Link>
           </div>
         </div>
       )}
