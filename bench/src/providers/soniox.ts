@@ -134,6 +134,14 @@ async function withRetries<T>(task: () => Promise<T>): Promise<T> {
 }
 
 /**
+ * How long a real-time session may take: 110 s for a dictation, and for a long recording its length plus a
+ * minute, because the server transcribes the stream at about real-time pace however fast it arrives.
+ */
+export function realtimeTimeoutMs(audioSeconds: number): number {
+  return Math.max(110_000, Math.round(audioSeconds * 1000) + 60_000);
+}
+
+/**
  * Soniox STT through its real-time WebSocket and its async file API, set up like TypeWhisper's Soniox plugin
  * for macOS (US region, no custom context, no translation). Real-time clips are decoded to 16 kHz mono PCM and
  * sent as fast as the socket takes them, then finalized; `durationMs` runs from connecting to the server's
@@ -197,7 +205,7 @@ export class SonioxProvider implements STTProvider {
     let finalizeAt = 0;
 
     const done = new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("Soniox real-time timeout")), 110_000);
+      const timer = setTimeout(() => reject(new Error("Soniox real-time timeout")), realtimeTimeoutMs(audio.durationSeconds));
       ws.onmessage = (event) => {
         const json = JSON.parse(typeof event.data === "string" ? event.data : Buffer.from(event.data).toString());
         if (json.error_code || json.error_message) {

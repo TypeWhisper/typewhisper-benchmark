@@ -6,6 +6,10 @@ import { withView } from "../../lib/url-state";
 export interface BarDatum {
   id: string;
   label: string;
+  /** Second line under the label. */
+  sub?: string;
+  /** Model page behind the row; null for none. Default: `id`. */
+  model?: string | null;
   v: number;
   /** Accent for TypeWhisper engines, quiet gray for the rest. Ignored when `color` is set. */
   emphasis?: boolean;
@@ -57,24 +61,26 @@ export function RankedBars({ data, format, scale = "linear", max, limit, ariaLab
         {visible.map((datum, index) => {
           const fraction = position(datum.v);
           const fill = datum.color ?? (datum.emphasis ? "var(--mark)" : "var(--mark-quiet)");
-          return (
-            <li key={datum.id}>
-              <Link
-                to={(state) => withView(state, "model", { model: datum.id })}
-                className={clsx(
-                  "group grid items-center gap-x-3 rounded-md py-[5px] text-[0.8125rem] hover:bg-surface",
+          const model = datum.model === undefined ? datum.id : datum.model;
+          const row = {
+            className: clsx(
+                  "group grid items-center gap-x-3 rounded-md py-[5px] text-[0.8125rem]",
+                  model && "hover:bg-surface",
                   ranked
                     ? "grid-cols-[1.5rem_minmax(7rem,10rem)_1fr_4rem] sm:grid-cols-[1.5rem_minmax(8.5rem,11.5rem)_1fr_4.25rem]"
                     : "grid-cols-[minmax(7rem,10rem)_1fr_4rem] pl-1 sm:grid-cols-[minmax(8rem,13rem)_1fr_4.25rem]"
-                )}
-                title={datum.note ? `${datum.label}: ${format(datum.v)} (${datum.note})` : `${datum.label}: ${format(datum.v)}`}
-              >
+                ),
+            title: datum.note ? `${datum.label}: ${format(datum.v)} (${datum.note})` : `${datum.label}: ${format(datum.v)}`,
+          };
+          const cells = (
+            <>
                 {ranked && <span className="meta pl-1 text-right tabular-nums">{index + 1}</span>}
                 <span className={clsx("truncate", datum.picked && "font-semibold", datum.muted && "text-muted")}>
                   {(datum.swatch ?? datum.color) && (
                     <span className="swatch mr-1.5 align-[-1px]" style={{ background: datum.swatch ?? datum.color }} aria-hidden="true" />
                   )}
                   {datum.label}
+                  {datum.sub && <span className="block truncate text-xs text-muted">{datum.sub}</span>}
                 </span>
                 <span className="relative h-3" aria-hidden="true">
                   {scale === "log" ? (
@@ -100,7 +106,17 @@ export function RankedBars({ data, format, scale = "linear", max, limit, ariaLab
                   {format(datum.v)}
                   {datum.partial && <sup className="text-muted">*</sup>}
                 </span>
-              </Link>
+            </>
+          );
+          return (
+            <li key={datum.id}>
+              {model ? (
+                <Link to={(state) => withView(state, "model", { model })} {...row}>
+                  {cells}
+                </Link>
+              ) : (
+                <div {...row}>{cells}</div>
+              )}
             </li>
           );
         })}

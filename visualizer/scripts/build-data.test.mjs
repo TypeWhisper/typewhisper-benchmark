@@ -1,8 +1,30 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { closeSync, mkdtempSync, mkdirSync, openSync, readSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { SPEED_REFERENCE, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus } from "./build-data.mjs";
+import { PRICES } from "../src/data/prices.ts";
+import { SPEED_MACHINES, SPEED_REFERENCE, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus, phoneEntry } from "./build-data.mjs";
+
+describe("prices", () => {
+  it("has a list price entry for every result file the runner recorded as cloud", () => {
+    const dir = fileURLToPath(new URL("../public/data/results/", import.meta.url));
+    const types = {};
+    for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
+      // The runner writes `ranking` first, so its provider type is in the first bytes; the files total ~500 MB.
+      const head = Buffer.alloc(1024);
+      const fd = openSync(join(dir, file), "r");
+      readSync(fd, head, 0, head.length, 0);
+      closeSync(fd);
+      types[file.replace(/\.json$/, "").replace("_", ":")] = head.toString("utf8").match(/"providerType":\s*"([a-z]+)"/)?.[1];
+    }
+    expect(Object.keys(types).length).toBeGreaterThan(100);
+    expect(Object.keys(types).filter((id) => !types[id])).toEqual([]);
+    const cloud = Object.keys(types).filter((id) => types[id] === "cloud");
+    expect(cloud.length).toBeGreaterThan(40);
+    expect(cloud.filter((id) => !(id in PRICES))).toEqual([]);
+  });
+});
 
 describe("Digits metric", () => {
   it("takes whitespace tokens with a digit, without trailing punctuation", () => {
@@ -45,7 +67,7 @@ describe("finalizeCell", () => {
   it("omits empty counters and keeps the counts behind each mean", () => {
     const cell = finalizeCell({
       n: 4, ok: 2, err: 1, skip: 1,
-      wer: 0.3, cer: 0.1, ms: 100, rtf: 0.02, audioMs: 6000, cost: 0,
+      wer: 0.3, cer: 0.1, ms: 100, rtf: 0.02, audioMs: 6000,
       p: 0, pn: 0, f: 1.5, fn: 2, dg: 1, dn: 2,
     });
     expect(cell).toEqual({
@@ -144,6 +166,32 @@ describe("buildData", () => {
       "acme:fast": { x: 173.6, short: 38.8, medium: 55, long: 79.7, clips: 30, passes: 3, spread: 0.02, at: "2026-10-29" },
     });
   });
+
+  it("keeps the laptop's speed runs apart from the reference machine's", () => {
+    const dirs = fixture();
+    const speedDir = join(dirs.resultsDir, "..", "speed");
+    const laptopDir = join(dirs.resultsDir, "..", "speed-macbook-pro-m1-pro");
+    mkdirSync(speedDir);
+    mkdirSync(laptopDir);
+    const laptop = SPEED_MACHINES.find((machine) => machine.id === "macbook-pro-m1-pro");
+    const report = (machine, speedFactor) => ({
+      providerId: "acme", model: "fast", language: "en", measuredAt: "2026-12-07T21:00:00.000Z",
+      speedSet: { id: "speed-en-v1", clips: 30 }, settings: { passes: 3 }, machine,
+      summary: { speedFactor, passSpread: 0.03, buckets: { short: { medianMs: 90 }, medium: { medianMs: 120 }, long: { medianMs: 180 } } },
+    });
+    writeFileSync(join(speedDir, "acme_fast.json"), JSON.stringify(report(SPEED_REFERENCE, 173.6)));
+    writeFileSync(join(laptopDir, "acme_fast.json"), JSON.stringify(report(laptop, 61.2)));
+    // A reference run copied into the laptop folder does not count as a laptop run.
+    writeFileSync(join(laptopDir, "acme_other.json"), JSON.stringify(report(SPEED_REFERENCE, 99)));
+    const { summary } = buildData({ ...dirs, speedDir, speedDirs: { [laptop.id]: laptopDir } });
+    expect(summary.speed["acme:fast"].x).toBe(173.6);
+    expect(summary.speedBy).toEqual({
+      "macbook-pro-m1-pro": {
+        "acme:fast": { x: 61.2, short: 90, medium: 120, long: 180, clips: 30, passes: 3, spread: 0.03, at: "2026-12-07" },
+      },
+    });
+    expect(buildData({ ...dirs, speedDir }).summary.speedBy).toEqual({});
+  });
 });
 
 describe("diarization reports", () => {
@@ -177,5 +225,35 @@ describe("diarization reports", () => {
     expect(reports.map((r) => r.id)).toEqual(["macos:nemotron3-fast32"]);
     expect(reports[0].items[0]).not.toHaveProperty("peakMemoryMb");
     expect(buildDiarization(join(dir, "missing")).reports).toEqual([]);
+  });
+});
+
+describe("phoneEntry", () => {
+  const models = { "acme:fast": { file: "acme_fast.json" } };
+  const text = (language, wer, referenceWer) => ({ language, clips: 30, wer, referenceWer, sameWords: 27 });
+  const report = (patch) => ({
+    name: "Fast (INT8)", runtime: "engine 1", inApp: true, sizeMb: 10, languages: ["en", "de", "fr"], measuredAt: "2026-12-29T01:00:00.000Z",
+    reference: { result: "acme_fast", sameWeights: true },
+    summary: { speedFactor: 9, emptyClips: 0, latency: { "10s": { warm: 800, cold: 1500 } }, memory: { peakAnonMb: 90 } },
+    runs: [{ clips: [{ tag: "set", file: "a.wav" }, { tag: "set", file: "a.wav" }, { tag: "warmup", file: "b.wav" }] }],
+    text: [text("en", 0.05, 0.051), text("de", 0.09, 0.05)],
+    ...patch,
+  });
+
+  it("takes the Mac's error rates only for languages whose sample agrees", () => {
+    const entry = phoneEntry(report({}), models);
+    expect(entry).toMatchObject({ name: "Fast", detail: "INT8", modelId: "acme:fast", wer: { en: "mac" }, sample: { en: [27, 30] }, wait: 800, idle: 1500, setClips: 1 });
+    expect(entry.wer.de).toBeUndefined();
+  });
+
+  it("counts a difference of exactly the tolerance as agreement", () => {
+    expect(phoneEntry(report({ text: [text("en", 0.1, 0.095), text("de", 0.1001, 0.095)] }), models).wer).toEqual({ en: "mac" });
+  });
+
+  it("does not take them for other weights, and prefers suites that ran on the phone", () => {
+    expect(phoneEntry(report({ reference: { result: "acme_fast", sameWeights: false } }), models).wer).toEqual({});
+    const entry = phoneEntry(report({ accuracy: [{ language: "de", suites: { "clean-de": { clips: 5, wer: 0.08 } } }] }), models);
+    expect(entry.wer).toEqual({ en: "mac", de: "phone" });
+    expect(entry.cells).toEqual({ "clean-de": { n: 5, ok: 5, wer: 0.08 } });
   });
 });

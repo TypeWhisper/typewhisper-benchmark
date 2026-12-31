@@ -1,0 +1,161 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_STATE, parseState, serializeState, withView } from "../lib/url-state";
+import { valueTitle } from "../lib/value-title";
+import { buildColumns, resolveColumn } from "./metrics";
+import { phoneColumns, phoneRows, runsOn, selectedPhone, withoutPhone, withValues } from "./phone";
+import type { PhoneEntry, Summary, SuiteInfo } from "./types";
+
+const suite = (language: string, patch: Partial<SuiteInfo> = {}): SuiteInfo => ({
+  name: `Clean ${language}`, description: "", language, category: "clean-speech", tier: "core", origin: "public", clips: 10, scores: [], references: true, ...patch,
+});
+const entry = (patch: Partial<PhoneEntry>): PhoneEntry => ({
+  name: "Model", detail: "INT8", runtime: "sherpa-onnx 1.13.8 (ONNX Runtime, CPU)", inApp: true, sizeMb: 100, languages: ["en", "de"],
+  speed: 10, wait: 900, idle: 2000, memoryMb: 300, emptyClips: 0, setClips: 30, at: "2026-12-29", wer: {}, sample: {}, cells: {}, ...patch,
+});
+
+const summary: Summary = {
+  schema: 1, version: "test", generatedAt: "2026-12-29T00:00:00.000Z",
+  suites: { "clean-en": suite("en"), "noisy-en": suite("en"), "clean-de": suite("de"), "clean-fr": suite("fr") },
+  models: {
+    "acme:same": { provider: "acme", model: "same", type: "local", file: "acme_same.json", runs: 1 },
+    "acme:other": { provider: "acme", model: "other", type: "local", file: "acme_other.json", runs: 1 },
+    "acme:cloud": { provider: "acme", model: "cloud", type: "cloud", file: "acme_cloud.json", runs: 1 },
+  },
+  cells: { "acme:same": { "clean-en": { n: 10, ok: 10, wer: 0.05 }, "noisy-en": { n: 10, ok: 10, wer: 0.15 } }, "acme:other": {}, "acme:cloud": {} },
+  phones: { "honor-magic5-pro": {
+    name: "Phone", soc: "Chip", platform: "android", system: "Android 16",
+    entries: {
+      same: entry({ name: "Same", modelId: "acme:same", wer: { en: "mac" }, sample: { en: [28, 30] } }),
+      own: entry({ name: "Own", wer: { en: "phone" }, cells: { "clean-en": { n: 30, ok: 30, wer: 0.2 } } }),
+      silent: entry({ name: "Silent", inApp: false, languages: ["en"], speed: null, wait: null, idle: null, emptyClips: 17 }),
+    },
+  } },
+};
+const phone = summary.phones!["honor-magic5-pro"];
+const scope = { lang: "all", tier: "core", cat: null, origin: "all", acc: false } as const;
+const columns = phoneColumns(summary, phone, scope);
+const rows = Object.fromEntries(phoneRows(summary, phone, columns, { tw: "all", q: "" }).map((row) => [row.id, row]));
+const column = (id: string) => columns.find((candidate) => candidate.id === id)!;
+
+describe("the phone leaderboard", () => {
+  it("takes the Mac's error rate where the sample agreed, and says so", () => {
+    const value = rows.same.values["wer-en"];
+    expect(value).toMatchObject({ v: 0.1, n: 20 });
+    expect(value.onPhone).toBeUndefined();
+    expect(valueTitle(summary, column("wer-en"), value)).toContain("28 of 30 clips had the same words");
+  });
+
+  it("marks error rates computed on the phone, also when suites are missing", () => {
+    expect(rows.own.values["wer-en"]).toMatchObject({ v: 0.2, n: 30, onPhone: true, missing: ["noisy-en"] });
+  });
+
+  it("leaves out languages without any value, whatever the search", () => {
+    const shown = withValues(summary, phone, columns);
+    expect(shown.hidden).toEqual(["de", "fr"]);
+    expect(shown.columns.map((c) => c.id)).toEqual(["speed", "wait", "idle", "memory", "wer-en"]);
+    const german = withValues(summary, phone, phoneColumns(summary, phone, { ...scope, lang: "de" }));
+    expect(german.hidden).toEqual(["de"]);
+    expect(resolveColumn(german.columns, "wer", "de").id).toBe("speed");
+  });
+
+  it("tells unsupported languages from those not measured yet, and never shows zero", () => {
+    expect(rows.same.values["wer-fr"]).toMatchObject({ v: null, skipped: true, reason: "The model does not support French" });
+    expect(rows.same.values["wer-de"]).toMatchObject({ v: null, skipped: false, placeholder: "not yet", reason: "German is not measured on the phone yet" });
+  });
+
+  it("gives no speed to a model that returned no text, with the run as the reason", () => {
+    expect(rows.silent.values.speed.v).toBeNull();
+    expect(rows.silent.values.speed.reason).toContain("no text for 17 of 30 clips");
+  });
+
+  it("does not claim a missing speed when only the 10 s clip came back empty", () => {
+    const data = { ...phone, entries: { gap: entry({ wait: null, emptyClips: 1 }) } };
+    const [{ values }] = phoneRows(summary, data, columns, { tw: "all", q: "" });
+    expect(values.speed.v).toBe(10);
+    expect(values.wait).toMatchObject({ v: null, reason: "The 10 s clip came back without text in this run, so there is no time for it" });
+  });
+
+  it("filters by search text and by TypeWhisper for Android", () => {
+    expect(phoneRows(summary, phone, columns, { tw: "all", q: "own int8 sherpa" }).map((row) => row.id)).toEqual([]);
+    expect(phoneRows(summary, phone, columns, { tw: "all", q: "own sherpa" }).map((row) => row.id)).toEqual(["own"]);
+    expect(phoneRows(summary, phone, columns, { tw: "engine", q: "" }).map((row) => row.id)).toEqual(["same", "own"]);
+  });
+
+  it("does not copy Mac plugin names or defaults to Android", () => {
+    const entries = {
+      ultra: entry({ modelId: "fluidaudio:parakeet-ultra" }),
+      other: entry({ modelId: "whisper-cpp:small", inApp: false }),
+    };
+    const data = { ...phone, entries };
+    const [ultra, other] = phoneRows(summary, data, [], { tw: "all", q: "" });
+    expect(ultra.meta.tw).toEqual({ status: "engine", note: "Offered in TypeWhisper for Android." });
+    expect(other.meta.tw.status).toBe("reference");
+  });
+
+  it("counts the models without a run on the phone", () => {
+    expect(withoutPhone(summary, phone)).toEqual({ cloud: 1, local: 1 });
+  });
+
+  it("sorts by WER unless told otherwise, on both devices", () => {
+    expect(resolveColumn(columns, "wer", "all").id).toBe("wer-en");
+    expect(resolveColumn(buildColumns(summary, scope), "wer", "all").id).toBe("wer-en");
+    const german = phoneColumns(summary, phone, { ...scope, lang: "de" });
+    expect(german.map((c) => c.id)).toEqual(["speed", "wait", "idle", "memory", "wer"]);
+  });
+});
+
+describe("the iPhone leaderboard", () => {
+  const iphone = { ...phone, name: "iPhone", platform: "ios" as const, system: "iOS 27.3", entries: {
+    ane: entry({ name: "Ane", detail: "Core ML", runtime: "FluidAudio 4f2da07 (Core ML)", firstUse: 17110 }),
+    keyboard: entry({ detail: "keyboard, 5 s windows, Core ML on the CPU", runtime: "Kirinki 0.2.0 (Swift, Core ML)", inApp: false }),
+    gpu: entry({ runtime: "CrispASR 0.8.57 (GGML, Metal)" }),
+  } };
+  const own = phoneRows(summary, iphone, columns, { tw: "all", q: "" });
+
+  it("is chosen by its own device value and leaves the Android phone alone", () => {
+    const both = { ...summary, phones: { ...summary.phones, "iphone-17": iphone } };
+    expect(selectedPhone(both, "iphone-17")).toBe(iphone);
+    expect(selectedPhone(both, "honor-magic5-pro")).toBe(phone);
+    expect(selectedPhone(both, "mac")).toBeUndefined();
+    expect(selectedPhone(summary, "iphone-17")).toBeUndefined();
+    expect(selectedPhone(both, "constructor")).toBeUndefined();
+  });
+
+  it("names what a model runs on", () => {
+    expect(own.map((row) => runsOn(row.phone!))).toEqual(["Core ML", "Core ML on CPU", "GPU"]);
+    expect(runsOn(entry({}))).toBe("CPU");
+  });
+
+  it("tells two runtimes of one model apart in the charts", () => {
+    const twice = { ...iphone, entries: { a: iphone.entries.ane, b: { ...iphone.entries.gpu, name: "Ane" }, c: entry({ name: "Once" }) } };
+    expect(phoneRows(summary, twice, columns, { tw: "all", q: "" }).map((row) => row.meta.short)).toEqual(["Ane (Core ML)", "Ane (GPU)", "Once"]);
+  });
+
+  it("names the place in the rows of the iPhone only", () => {
+    expect(own.map((row) => row.place)).toEqual(["Core ML", "Core ML on CPU", "GPU"]);
+    expect(rows.same.place).toBeUndefined();
+  });
+
+  it("marks the app's other FluidAudio and tells the first use", () => {
+    expect(own[0].meta.tw.note).toBe("Offered in TypeWhisper for iOS.");
+    expect(own[2].meta.tw.note).toBe("Offered in TypeWhisper for iOS.");
+    expect(own[0].values.idle.detail).toContain("the first use after installing took 17 s");
+    expect(own[2].values.idle.detail).toBe("measured 2026-12-29");
+  });
+});
+
+describe("?device=", () => {
+  it("is shareable together with the language and leaves with the view", () => {
+    const state = parseState("?lang=fr&device=iphone-17&sort=speed");
+    expect(state).toMatchObject({ device: "iphone-17", lang: "fr", sort: "speed" });
+    expect(serializeState(state)).toBe("device=iphone-17&lang=fr&sort=speed");
+    expect(serializeState(DEFAULT_STATE)).toBe("");
+    expect(withView(state, "model", { model: "acme:same" }).device).toBe("mac");
+  });
+
+  it("still opens the phones of earlier links", () => {
+    expect(selectedPhone(summary, parseState("?device=phone&lang=fr").device)).toBe(phone);
+    expect(parseState("?device=iphone").device).toBe("iphone-17");
+    expect(parseState("?device=mac").device).toBe("mac");
+  });
+});

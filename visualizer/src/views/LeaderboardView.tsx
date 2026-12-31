@@ -1,8 +1,9 @@
+import { Smartphone } from "lucide-react";
 import { useId, useMemo } from "react";
 import { Link } from "../lib/app-state";
 import { useAppState } from "../lib/app-state-context";
 import { MAX_COMPARE, withView, type Dir } from "../lib/url-state";
-import { formatCount, formatDate, formatMetric, formatUnit, listJoin, plural } from "../lib/format";
+import { formatCount, formatDate, formatUnit, listJoin, plural } from "../lib/format";
 import {
   allModelIds,
   betterFirst,
@@ -14,13 +15,16 @@ import {
   languageName,
   matchesModelFilters,
   METRICS,
+  priceColumn,
   resolveColumn,
   sortRows,
   type Column,
 } from "../data/metrics";
-import type { Summary } from "../data/types";
+import { emptyNote, phoneColumns, phoneLabel, phoneRows, selectedPhone, withoutPhone, withValues } from "../data/phone";
+import type { PhoneInfo, Summary } from "../data/types";
 import { FilterBar } from "../components/FilterBar";
-import { LeaderboardTable } from "../components/LeaderboardTable";
+import { LeaderboardTable, ValueText } from "../components/LeaderboardTable";
+import { PhoneCards } from "../components/PhoneCards";
 import { RankedBars } from "../components/charts/RankedBars";
 import { Scatter } from "../components/charts/Scatter";
 import { ScopeNote } from "../components/ScopeNote";
@@ -32,34 +36,113 @@ export function SpeedCaveat() {
     <p className="note max-w-3xl">
       Time per clip comes from the accuracy runs and is measured inside each runtime: the FluidAudio and MLX workers
       time the model call, whisper.cpp starts whisper-cli for every clip, and CrispASR and the cloud APIs include an
-      HTTP round trip (cloud: over the internet). Read those gaps as rough orders of magnitude. The Speed column is
-      the controlled comparison: local models only, timed one at a time on the same Mac mini.
+      HTTP round trip (cloud: over the internet). Read those gaps as rough orders of magnitude. The Speed columns are
+      the controlled comparison: local models only, timed one at a time on the same Mac mini (Speed M5) and, where
+      measured, on a MacBook Pro with an M1 Pro (Speed M1).
     </p>
+  );
+}
+
+function PhoneSpeedNote({ phone }: { phone: PhoneInfo }) {
+  return (
+    <p className="note max-w-3xl">
+      Measured on one phone, the {phoneLabel(phone)}, {phone.platform === "ios"
+        ? "charging by cable, with the measuring app open. Each model runs on the CPU, the GPU or through Core ML, as named in its row."
+        : "on its CPU with the screen off and the phone on its charger."}{" "}
+      Another phone gives other times. The wait is for one 10 s clip with the model loaded.
+    </p>
+  );
+}
+
+function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: PhoneInfo; hidden: string[] }) {
+  const { navigate } = useAppState();
+  const { cloud, local } = withoutPhone(summary, phone);
+  const ios = phone.platform === "ios";
+  const firstUses = Object.values(phone.entries).flatMap((entry) => entry.firstUse ?? []).map((ms) => Math.round(ms / 1000));
+  const incomplete = Object.values(phone.entries).filter((entry) => entry.speed == null);
+  return (
+    <>
+      <p className="mt-5 flex flex-wrap items-center gap-3 text-sm">
+        <span>
+          {plural(cloud + local, "model has", "models have")} no phone values: {cloud} are cloud APIs, {local} were not measured on it.
+        </span>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => navigate((s) => ({ ...s, device: "mac", sort: null, dir: null, metric: null }), { replace: true })}
+        >
+          Show them on the Mac
+        </button>
+      </p>
+      <div className="note mt-4 flex max-w-3xl flex-col gap-1">
+        {hidden.length > 0 && (
+          <p>
+            No error rates on this phone yet for {listJoin(hidden.map(languageName))}, so {hidden.length > 1 ? "their columns are" : "its column is"} left out.
+          </p>
+        )}
+        <p>
+          <Smartphone className="mr-1 inline size-3 align-[-0.08em]" aria-hidden="true" />
+          Error rate computed on the phone. Without the icon it is the Mac&apos;s: a sample on the phone gave nearly the
+          same texts. Speed, wait and memory are always the phone&apos;s.
+        </p>
+        <p>– : the model does not support the language. “not yet”: supported, but not measured on the phone so far.</p>
+        <p>
+          Memory is counted differently on iPhones and Android phones, so compare it only between models on one phone.{" "}
+          {ios
+            ? "Here it is all memory iOS counts for the app, with what the GPU and the Neural Engine use."
+            : "Here it is the memory of the model and its runtime without the mapped model file."}
+        </p>
+        {firstUses.length > 0 && (
+          <p>
+            Core ML models take longer at their first use after installing, when iOS prepares them: {Math.min(...firstUses)} to{" "}
+            {Math.max(...firstUses)} s here. “After idle” is without that.
+          </p>
+        )}
+        {ios && <p>TypeWhisper for iOS can have other versions of these runtimes, and so other times.</p>}
+        <p>* Ran on fewer of the suites in scope, so the value is not directly comparable.</p>
+        {incomplete.map((entry) => (
+          <p key={`${entry.name} ${entry.runtime}`}>
+            {entry.name}: {emptyNote(entry)}.
+          </p>
+        ))}
+      </div>
+    </>
   );
 }
 
 export function LeaderboardView({ summary }: { summary: Summary }) {
   const { state, navigate } = useAppState();
   const { lang, tier, cat, origin, acc, deploy, tw, q } = state;
+  const phone = selectedPhone(summary, state.device);
   const metricSelectId = useId();
 
-  const columns = useMemo(() => buildColumns(summary, { lang, tier, cat, origin, acc }), [summary, lang, tier, cat, origin, acc]);
+  // Prices are for cloud APIs only, so the column goes when the table shows local models alone.
+  const { columns, hidden } = useMemo(
+    () =>
+      phone
+        ? withValues(summary, phone, phoneColumns(summary, phone, { lang, tier, cat, origin, acc }))
+        : { columns: [...buildColumns(summary, { lang, tier, cat, origin, acc }), ...(deploy === "local" ? [] : [priceColumn()])], hidden: [] },
+    [summary, phone, lang, tier, cat, origin, acc, deploy]
+  );
+  const hasPrice = columns.some((column) => column.metric === "price");
   const rows = useMemo(() => {
+    if (phone) return phoneRows(summary, phone, columns, { tw, q });
     const ids = allModelIds(summary).filter((id) => matchesModelFilters(summary, id, { deploy, tw, q }));
     return buildRows(summary, ids, columns);
-  }, [summary, columns, deploy, tw, q]);
+  }, [summary, phone, columns, deploy, tw, q]);
 
-  const sortColumn = resolveColumn(columns, state.sort, lang);
+  const sortColumn = resolveColumn(columns, state.sort ?? "wer", lang);
   const dir: Dir = state.dir ?? betterFirst(sortColumn);
   const sorted = useMemo(() => sortRows(rows, sortColumn, dir), [rows, sortColumn, dir]);
 
   // The charts follow ?metric=, else the sorted column.
-  const chartColumn = resolveColumn(columns, state.metric ?? state.sort, lang);
+  const chartColumn = resolveColumn(columns, state.metric ?? state.sort ?? "wer", lang);
   const werColumns = columns.filter((column) => column.metric === "wer");
   const scatterColumn = werColumns.find((column) => column.lang === chartColumn.lang) ?? werColumns[0];
-  const msColumn = columns.find((column) => column.metric === "ms");
+  const msColumn = columns.find((column) => column.metric === (phone ? "wait" : "ms"));
 
-  const picked = state.models;
+  // The comparison is between Mac results.
+  const picked = phone ? [] : state.models;
   const togglePick = (id: string) =>
     navigate(
       (s) => ({
@@ -79,7 +162,10 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
     }
   };
 
-  const openModel = (id: string) => navigate((s) => withView(s, "model", { model: id }));
+  const openModel = (id: string) => {
+    const model = phone ? phone.entries[id]?.modelId : id;
+    if (model) navigate((s) => withView(s, "model", { model }));
+  };
 
   const scatterPoints =
     scatterColumn && msColumn
@@ -95,7 +181,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
             pin: Boolean(row.meta.tw.isDefault),
             partial: row.values[scatterColumn.id].missing.length > 0,
             faint: row.values[scatterColumn.id].outside,
-            detail: `${row.meta.org} · ${runtimeShort(row.id, row.meta)}`,
+            detail: `${row.meta.org} · ${phone ? row.meta.runtime : runtimeShort(row.id, row.meta)}`,
           }))
       : [];
 
@@ -103,7 +189,9 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
     .filter((row) => row.values[chartColumn.id]?.v != null)
     .map((row) => ({
       id: row.id,
-      label: row.meta.short,
+      label: phone ? row.meta.name : row.meta.short,
+      sub: row.meta.short === row.meta.name ? undefined : row.place,
+      model: phone ? (row.phone?.modelId ?? null) : row.id,
       v: row.values[chartColumn.id].v as number,
       emphasis: row.meta.tw.status === "engine",
       picked: picked.includes(row.id),
@@ -114,7 +202,9 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
         ? "not trained for this language"
         : row.values[chartColumn.id].missing.length
           ? "ran on fewer suites"
-          : undefined,
+          : chartColumn.metric === "price"
+            ? row.values[chartColumn.id].detail
+            : undefined,
     }));
 
   // Leaders: the most accurate model per language under the current filters.
@@ -139,7 +229,8 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
         lede={
           <>
             {modelCount} models on the same {formatCount(clipCount)} clips in {listJoin(languages.map(languageName))}: word
-            errors, punctuation, numbers and speed. Open any model or suite to read the transcripts behind the scores.
+            errors, punctuation, numbers, speed and the price of the cloud APIs. Open any model or suite to read the
+            transcripts behind the scores.
           </>
         }
         meta={
@@ -155,7 +246,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
         }
       />
 
-      <FilterBar summary={summary} controls={["lang", "tier", "cat", "origin", "acc", "deploy", "tw", "q"]} />
+      <FilterBar summary={summary} controls={[...(summary.phones && Object.keys(summary.phones).length ? (["device"] as const) : []), "lang", "tier", "cat", "origin", "acc", ...(phone ? [] : (["deploy"] as const)), "tw", "q"]} />
 
       <div className="wrap pt-4">
         <ScopeNote />
@@ -168,14 +259,18 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
               <li key={column.id} className="border-b border-hairline py-4 sm:pr-6 lg:border-b-0">
                 <p className="meta uppercase">Lowest WER · {column.lang ? languageName(column.lang) : ""}</p>
                 <p className="mt-1.5 text-[1.75rem] leading-none font-semibold tracking-[-0.02em]">
-                  {formatMetric("wer", row.values[column.id].v)}
+                  <ValueText summary={summary} column={column} value={row.values[column.id]} />
                 </p>
-                <Link
-                  to={(s) => withView(s, "model", { model: row.id })}
-                  className="mt-1.5 inline-block text-sm text-muted hover:text-accent hover:underline"
-                >
-                  {row.meta.name}
-                </Link>
+                {row.phone && !row.phone.modelId ? (
+                  <span className="mt-1.5 inline-block text-sm text-muted">{row.meta.name}</span>
+                ) : (
+                  <Link
+                    to={(s) => withView(s, "model", { model: row.phone?.modelId ?? row.id })}
+                    className="mt-1.5 inline-block text-sm text-muted hover:text-accent hover:underline"
+                  >
+                    {row.meta.name}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -204,7 +299,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
                 <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <span>
                     <span className="block text-[0.9375rem] font-semibold">
-                      WER{scatterLang ? ` (${scatterLang})` : ""} against time per clip
+                      WER{scatterLang ? ` (${scatterLang})` : ""} against {phone ? "the wait for a 10 s clip" : "time per clip"}
                     </span>
                     <span className="note">Bottom left is better: fewer errors, less time.</span>
                   </span>
@@ -234,20 +329,20 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
                 {scatterColumn && msColumn ? (
                   <Scatter
                     points={scatterPoints}
-                    xLabel="ms per clip (log scale) · lower is better"
+                    xLabel={`${phone ? "wait for a 10 s clip" : "ms per clip"} (log scale) · lower is better`}
                     yLabel={`WER ${scatterColumn.lang?.toUpperCase() ?? ""} · lower is better`}
                     formatX={(value) => (value >= 1000 ? `${value / 1000} s` : `${value} ms`)}
                     formatY={(value) => formatUnit("pct", value).replace(".0%", "%")}
-                    formatXValue={(value) => formatUnit("ms", value)}
+                    formatXValue={(value) => formatUnit(phone ? "s" : "ms", value)}
                     formatYValue={(value) => formatUnit("pct", value)}
                     onOpen={openModel}
-                    ariaLabel={`WER in ${scatterLang} against milliseconds per clip for ${scatterPoints.length} models`}
+                    ariaLabel={`WER in ${scatterLang} against ${phone ? "the wait for a 10 s clip" : "milliseconds per clip"} for ${scatterPoints.length} models`}
                   />
                 ) : (
                   <p className="text-sm text-muted">No WER suites in this scope.</p>
                 )}
                 <div className="mt-4">
-                  <SpeedCaveat />
+                  {phone ? <PhoneSpeedNote phone={phone} /> : <SpeedCaveat />}
                 </div>
               </figure>
 
@@ -292,13 +387,26 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
 
           <Section
             id="table"
-            title="All models"
+            title={phone ? `${plural(rows.length, "model")} ${phone.platform === "ios" ? "on the iPhone" : "on the Android phone"}` : "All models"}
             lede={
+              phone ? (
+                <span className="flex items-start gap-1.5">
+                  <Smartphone className="mt-1 size-4 flex-none" aria-hidden="true" />
+                  {phoneLabel(phone)}
+                </span>
+              ) : (
               <>
                 Sort by any column. Tick models to compare them side by side. Blue bold marks the best value in a column.
               </>
+              )
             }
           >
+            {phone && (
+              <div className="sm:hidden">
+                <PhoneCards summary={summary} rows={sorted} columns={columns} sortColumn={sortColumn} dir={dir} onSort={onSort} />
+              </div>
+            )}
+            <div className={phone ? "hidden sm:block" : undefined}>
             <LeaderboardTable
               summary={summary}
               rows={sorted}
@@ -307,13 +415,20 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
               dir={dir}
               onSort={onSort}
               picked={picked}
-              onTogglePick={togglePick}
+              onTogglePick={phone ? undefined : togglePick}
               caption={`Speech-to-text models sorted by ${sortColumn.label}`}
             />
-            <div className="note mt-4 flex flex-col gap-1">
+            </div>
+            {phone ? <PhoneNotes summary={summary} phone={phone} hidden={hidden} /> : <div className="note mt-4 flex flex-col gap-1">
               <p>* Ran on fewer of the suites in scope than other models, so the value is not directly comparable.</p>
               <p>Grey values: the model is not trained for that language. – : skipped (language not supported) or not run.</p>
-            </div>
+              {hasPrice && (
+                <p>
+                  $/audio h: list price per hour of audio of the cloud APIs, from their price pages; hover a price for the
+                  billing details. Local models run on your device and have no price per hour.
+                </p>
+              )}
+            </div>}
           </Section>
         </>
       )}

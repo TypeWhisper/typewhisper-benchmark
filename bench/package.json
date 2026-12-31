@@ -7,7 +7,9 @@
     "start": "tsx --env-file=../.env src/cli.ts",
     "bench": "tsx --env-file=../.env src/cli.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "android": "tsx src/android/run.ts",
+    "ios": "tsx src/ios/run.ts"
   },
   "dependencies": {
     "@deepgram/sdk": "^3.9.0",

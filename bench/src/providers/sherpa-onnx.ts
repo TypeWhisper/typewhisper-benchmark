@@ -41,6 +41,8 @@ interface ModelEntry {
   decoding?: { method: "modified_beam_search"; maxActivePaths: number };
   /** "voicea": the model writes casing and punctuation as tags (see restoreVoiceaText) */
   textFormat?: "voicea";
+  /** Longest audio the model transcribes in one pass; longer clips are recorded as not supported */
+  maxAudio?: { seconds: number; reason: string };
 }
 
 // Kroko's runtime (kroko-onnx, a sherpa-onnx fork) and model cards decode with a beam of 4.
@@ -88,6 +90,36 @@ const MODEL_REGISTRY: Record<string, ModelEntry> = {
     modelType: "nemo_transducer",
     languages: null,
   },
+  // Tether's TranscribePsy2-0.6B, a fine-tune of Parakeet TDT 0.6B v3 for the same 25 languages,
+  // in a community int8 export (verbatim mode, without the clean-mode adapter) that has the same
+  // layout and metadata as the Parakeet v3 build above. Its vocabulary has ten more tokens.
+  "transcribepsy2-0.6b": {
+    type: "transducer",
+    dirName: "transcribepsy2-0.6b-int8",
+    files: {
+      encoder: "encoder.int8.onnx",
+      decoder: "decoder.int8.onnx",
+      joiner: "joiner.int8.onnx",
+      tokens: "tokens.txt",
+    },
+    languages: null,
+  },
+  // Tether's TranscribePsy2-250M-EU-sub (Apache 2.0), a 24-layer FastConformer TDT model distilled
+  // from TranscribePsy2-0.6B for eight languages, among them every suite language but Russian. Tether
+  // publishes no ONNX export; scripts/export-transcribepsy2-onnx.py exports the NeMo checkpoint with
+  // an int8 encoder and decoder and a float32 joiner (an int8 joiner garbles its output). The model
+  // takes no language and detects it itself.
+  "transcribepsy2-250m-eu-sub": {
+    type: "transducer",
+    dirName: "transcribepsy2-250m-eu-sub-int8",
+    files: {
+      encoder: "encoder.int8.onnx",
+      decoder: "decoder.int8.onnx",
+      joiner: "joiner.onnx",
+      tokens: "tokens.txt",
+    },
+    languages: ["en", "de", "fr", "es", "it", "pt", "nl", "auto"],
+  },
   "canary-180m-flash": {
     type: "canary",
     dirName: "sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8",
@@ -97,6 +129,13 @@ const MODEL_REGISTRY: Record<string, ModelEntry> = {
       tokens: "tokens.txt",
     },
     languages: ["en", "de", "es", "fr"],
+    // On the 234 s podcast clip cut to 30, 40, 50, 60 and 100 s, the text stops growing after about
+    // 40 s (64, 76, 67, 67, 87 words), and from 150 s on onnxruntime aborts the whole process
+    // ("indices element out of data bounds, idx=1024").
+    maxAudio: {
+      seconds: 40,
+      reason: "Canary 180M Flash transcribes about 40 s in one pass; longer audio loses text or aborts onnxruntime",
+    },
   },
   // Kroko ASR XL, Banafo's English offline zipformer (gated licence; see the download script).
   "kroko-asr-xl-en": {
@@ -115,6 +154,16 @@ const MODEL_REGISTRY: Record<string, ModelEntry> = {
     languages: ["en"],
     decoding: { method: "modified_beam_search", maxActivePaths: 4 },
     textFormat: "voicea",
+  },
+  // VoxNexus-ASR-en-24M-v1 (gated, VoxNexus ASR Community License), a 24M-parameter English zipformer
+  // transducer that writes casing, punctuation and digits itself. The full-context int8 export for the
+  // OfflineRecognizer, with the beam search of 4 its model card recommends.
+  "voxnexus-asr-en-24m": {
+    type: "transducer",
+    dirName: "voxnexus-asr-en-24m-v1-offline-int8",
+    files: { encoder: "encoder.onnx", decoder: "decoder.onnx", joiner: "joiner.onnx", tokens: "tokens.txt" },
+    languages: ["en"],
+    decoding: { method: "modified_beam_search", maxActivePaths: 4 },
   },
   "kroko-community-64": krokoCommunity(64),
   "kroko-community-128": krokoCommunity(128),
@@ -238,8 +287,14 @@ export class SherpaOnnxProvider implements STTProvider {
     const entry = MODEL_REGISTRY[model];
     if (!entry) return false;
     if (entry.languages == null) return true;
-    if (language === "auto") return false;
+    // A language list names "auto" when the model also runs the auto-detect suite.
     return entry.languages.includes(language);
+  }
+
+  unsupportedAudio(audio: AudioInput, model: string): string | undefined {
+    const limit = MODEL_REGISTRY[model]?.maxAudio;
+    if (!limit || audio.durationSeconds <= limit.seconds) return undefined;
+    return `${limit.reason} (clip: ${Math.round(audio.durationSeconds)} s)`;
   }
 
   async transcribe(

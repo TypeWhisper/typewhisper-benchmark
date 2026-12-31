@@ -5,6 +5,7 @@ import { join, resolve } from "path";
 import { createInterface } from "readline";
 import { fileURLToPath } from "url";
 import { promisify } from "util";
+import { COHERE_LANGUAGES } from "./crispasr.js";
 import { JsonLineWorker } from "./json-line-worker.js";
 import type { STTProvider, AudioInput, TranscriptionResult } from "../types.js";
 
@@ -15,7 +16,8 @@ const DEFAULT_MODELS_BASE_PATH = fileURLToPath(
 );
 const WORKER_PACKAGE = fileURLToPath(new URL("../../fluidaudio-worker", import.meta.url));
 const WORKER_BINARY = join(WORKER_PACKAGE, ".build", "release", "FluidAudioWorker");
-// Models that need a newer FluidAudio than TypeWhisper ships run in a second worker package.
+// Models first measured on a FluidAudio newer than the apps shipped run in a second worker
+// package, pinned to FluidAudio's main branch at the commit of #1243 (see its Package.swift).
 const NEXT_WORKER_PACKAGE = fileURLToPath(new URL("../../fluidaudio-next-worker", import.meta.url));
 const NEXT_WORKER_BINARY = join(NEXT_WORKER_PACKAGE, ".build", "release", "FluidAudioNextWorker");
 const NEXT_TIMEOUTS = { prepareMs: 30 * 60_000, transcribeMs: 110_000 };
@@ -35,13 +37,18 @@ export interface FluidAudioModel {
   leadPadSeconds?: number;
   /** Encoder function for clips up to 8 s (multifunction encoders) */
   shortFunction?: string;
-  /** Unified model in the FluidAudio 0.18 worker; FluidAudio downloads it on first use */
+  /** Unified model in the newer FluidAudio worker; FluidAudio downloads it on first use */
   unified?: "nemotron-unified";
+  /**
+   * Cohere Transcribe checkpoint (FluidAudio's `CohereAsrConfig.Model`) in the newer worker, loaded
+   * from `local`. Runs the Cohere languages plus auto-detect; `languages` is ignored.
+   */
+  cohere?: "2.0-nano";
   /** null = multilingual (runs every suite); otherwise trained languages */
   languages: string[] | null;
 }
 
-// Same runtime TypeWhisper's Parakeet plugin uses (FluidAudio 0.17.5 on the Neural Engine).
+// Same runtime TypeWhisper's Parakeet plugin uses (FluidAudio 0.18.7 on the Neural Engine).
 export const FLUIDAUDIO_MODELS: Record<string, FluidAudioModel> = {
   "parakeet-tdt-0.6b-v3": { official: "v3", languages: null },
   "parakeet-tdt-0.6b-v2": { official: "v2", languages: ["en"] },
@@ -79,6 +86,10 @@ export const FLUIDAUDIO_MODELS: Record<string, FluidAudioModel> = {
   // punctuated, offline and streaming) in FluidAudio 0.18.0's offline UnifiedAsrManager with the
   // fp16 encoder, prompted with the suite language ("auto" on the auto-detect suite).
   "nemotron-unified-asr-0.6b": { unified: "nemotron-unified", languages: null },
+  // Candidate: FluidInference's Core ML export of Cohere Transcribe 2.0 Nano (INT8 encoder, FP16
+  // decoder) in CoherePipeline: encoder and decoder on the Neural Engine, no word timestamps, the
+  // clean transcript mode and the suite language ("auto" lets the model detect it).
+  "cohere-transcribe-2.0-nano-q8": { local: "cohere-transcribe-2.0-nano-q8", cohere: "2.0-nano", languages: null },
   // German fine-tunes of Parakeet v3 in the same runtime, loaded from local Core ML folders
   // (download-fluidaudio-models.sh). Candidates, not TypeWhisper settings.
   // primeline's general German fine-tune (CC BY 4.0).
@@ -120,7 +131,7 @@ export const LOCAL_MODEL_FILES = [
   "parakeet_vocab.json",
 ];
 
-/** Files the worker loads from a Nemotron streaming folder (FluidAudio 0.17.5 names). */
+/** Files the worker loads from a Nemotron streaming folder (FluidAudio 0.18.7 names). */
 export const NEMOTRON_MODEL_FILES = [
   "encoder.mlmodelc",
   "decoder.mlmodelc",
@@ -128,6 +139,13 @@ export const NEMOTRON_MODEL_FILES = [
   "decoder_joint.mlmodelc",
   "metadata.json",
   "tokenizer.json",
+];
+
+/** Files the worker loads from a Cohere Transcribe 2.0 folder (FluidAudio #1243 names). */
+export const COHERE_MODEL_FILES = [
+  "cohere_encoder_v3.mlmodelc",
+  "cohere_decoder_cache_external_v4.mlmodelc",
+  "vocab.json",
 ];
 
 /** Local folders need every compiled component; official models download on first use. */
@@ -145,7 +163,8 @@ export function hasFluidAudioModelFiles(
   }
   if (!entry.local) return true;
   const folder = join(getFluidAudioModelsBasePath(env), entry.local);
-  return LOCAL_MODEL_FILES.every((file) => fileExists(join(folder, file)));
+  const files = entry.cohere ? COHERE_MODEL_FILES : LOCAL_MODEL_FILES;
+  return files.every((file) => fileExists(join(folder, file)));
 }
 
 interface WorkerResponse {
@@ -172,9 +191,10 @@ export class FluidAudioProvider implements STTProvider {
   private built?: Promise<void>;
   private pending = new Map<number, (res: WorkerResponse) => void>();
   private nextId = 1;
-  private nextWorker = new JsonLineWorker("FluidAudio 0.18", async () => {
+  private nextWorker = new JsonLineWorker("FluidAudio (next)", async (signal) => {
     await execFileAsync("swift", ["build", "-c", "release", "--package-path", NEXT_WORKER_PACKAGE], {
       maxBuffer: 64 * 1024 * 1024,
+      signal,
     });
     return { file: NEXT_WORKER_BINARY, args: [] };
   });
@@ -194,11 +214,18 @@ export class FluidAudioProvider implements STTProvider {
   supportsLanguage(model: string, language: string): boolean {
     const entry = FLUIDAUDIO_MODELS[model];
     if (!entry) return false;
+    // Cohere Transcribe has no Russian; it detects the language on the auto-detect suite.
+    if (entry.cohere) return language === "auto" || COHERE_LANGUAGES.includes(language);
     if (entry.languages == null) return true;
     return language !== "auto";
   }
 
   async prepare(model: string): Promise<void> {
+    if (FLUIDAUDIO_MODELS[model]?.cohere) {
+      const res = await this.nextWorker.request({ ...this.cohereSpec(model), load: true }, NEXT_TIMEOUTS.prepareMs);
+      if (res.error) throw new Error(res.error);
+      return;
+    }
     const unified = FLUIDAUDIO_MODELS[model]?.unified;
     if (unified) {
       // One language-prompted manager per suite language; load and prewarm them before timing.
@@ -213,6 +240,14 @@ export class FluidAudioProvider implements STTProvider {
   }
 
   async transcribe(audio: AudioInput, model: string): Promise<TranscriptionResult> {
+    if (FLUIDAUDIO_MODELS[model]?.cohere) {
+      const res = await this.nextWorker.request(
+        { ...this.cohereSpec(model), language: audio.language, file: audio.filePath },
+        NEXT_TIMEOUTS.transcribeMs
+      );
+      if (res.error) throw new Error(res.error);
+      return { text: (res.text ?? "").trim(), durationMs: Math.round(res.durationMs ?? 0), cost: 0, model };
+    }
     const unified = FLUIDAUDIO_MODELS[model]?.unified;
     if (unified) {
       const res = await this.nextWorker.request(
@@ -244,6 +279,16 @@ export class FluidAudioProvider implements STTProvider {
     this.worker = undefined;
     this.ready = undefined;
     worker.kill();
+  }
+
+  /** Request fields of a Cohere model for the newer worker. */
+  private cohereSpec(model: string): Record<string, unknown> {
+    const entry = FLUIDAUDIO_MODELS[model];
+    if (!entry?.cohere || !entry.local) throw new Error(`'${model}' is not a Cohere model`);
+    if (!hasFluidAudioModelFiles(model)) {
+      throw new Error(`Model files not found for '${model}'. Run: bash bench/scripts/download-fluidaudio-models.sh`);
+    }
+    return { model: "cohere", checkpoint: entry.cohere, local: join(getFluidAudioModelsBasePath(), entry.local) };
   }
 
   private spec(model: string): Record<string, unknown> {

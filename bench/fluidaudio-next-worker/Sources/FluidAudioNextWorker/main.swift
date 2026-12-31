@@ -1,4 +1,4 @@
-// Persistent FluidAudio 0.18 worker for the benchmark (Apple Silicon, macOS 15+).
+// Persistent worker for models that need a newer FluidAudio than the apps ship (Apple Silicon, macOS 15+).
 //
 // Runs NVIDIA's Nemotron Unified ASR 0.6B (25 European languages) through FluidAudio's offline
 // UnifiedAsrManager with the fp16 encoder, FluidAudio's default for this checkpoint. The suite
@@ -10,7 +10,8 @@
 //   -> {"id": 2, "model": "nemotron-unified", "language": "de", "file": "/abs/clip.wav"}
 //   <- {"id": 2, "text": "...", "durationMs": 12.3}
 // Timing covers transcription only; it excludes loading and reading the audio file.
-// Diarization.swift adds Nemotron 3 Diarization ("model": "nemotron3-diarization").
+// Diarization.swift adds Nemotron 3 Diarization ("model": "nemotron3-diarization"), Cohere.swift
+// Cohere Transcribe 2.0 Nano ("model": "cohere").
 import FluidAudio
 import Foundation
 
@@ -26,6 +27,10 @@ struct Request: Decodable {
     let preset: String?
     /// Core ML compute units: "all", "ane", "gpu" or "cpu"
     let computeUnits: String?
+    /// Local Core ML model folder (Cohere, see Cohere.swift)
+    let local: String?
+    /// Cohere checkpoint, `CohereAsrConfig.Model`'s raw value, for example "2.0-nano"
+    let checkpoint: String?
 }
 
 struct Failure: Error, CustomStringConvertible {
@@ -57,6 +62,7 @@ func manager(for request: Request) async throws -> UnifiedAsrManager {
 
 func handle(_ request: Request) async throws -> [String: Any] {
     if request.model == "nemotron3-diarization" { return try await handleNemotron3Diarization(request) }
+    if request.model == "cohere" { return try await handleCohere(request) }
     let manager = try await manager(for: request)
     if request.load == true { return ["loaded": true] }
     guard let file = request.file else { throw Failure("request has no 'file'") }

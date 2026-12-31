@@ -21,6 +21,7 @@
  *   metric  metric of the ranked chart, e.g. wer, punct, digits, ms, wer-de
  *   sort    table column, e.g. wer, punct, ms, wer-de
  *   dir     asc | desc (only written when it differs from the column's "better first" order)
+ *   device  mac | id of a phone, e.g. iphone-17   (where speed and memory were measured, view=leaderboard) (default mac)
  *   group   suite | category   (breakdown in the compare view)              (default suite)
  *   dset    ami-array | ami-headset | synthetic   (view=diarization)       (default ami-array)
  *   dref    only-words | forced-alignment   (AMI reference, view=diarization) (default only-words)
@@ -37,6 +38,8 @@ export const TIERS = ["core", "diagnostic", "all"] as const;
 export const ORIGINS = ["all", "public", "synthetic"] as const;
 export const DEPLOYS = ["all", "local", "cloud"] as const;
 export const TW_FILTERS = ["all", "engine", "candidate"] as const;
+/** Device values of earlier links. */
+const DEVICE_ALIASES: Record<string, string> = { phone: "honor-magic5-pro", android: "honor-magic5-pro", iphone: "iphone-17" };
 export const GROUPS = ["suite", "category"] as const;
 export const DIRS = ["asc", "desc"] as const;
 export const DIARIZATION_SETS = ["ami-array", "ami-headset", "synthetic"] as const;
@@ -59,6 +62,8 @@ export type Platform = (typeof PLATFORMS)[number];
 
 export interface AppState {
   view: View;
+  /** "mac" or an id of `phones` in the data. */
+  device: string;
   models: string[];
   model: string | null;
   suite: string | null;
@@ -82,6 +87,7 @@ export interface AppState {
 
 export const DEFAULT_STATE: Readonly<AppState> = Object.freeze({
   view: "leaderboard",
+  device: "mac",
   models: [],
   model: null,
   suite: null,
@@ -106,6 +112,7 @@ export const DEFAULT_STATE: Readonly<AppState> = Object.freeze({
 /** Order in which keys are written, so equal states always give the same URL. */
 const KEY_ORDER: Array<keyof AppState> = [
   "view",
+  "device",
   "model",
   "suite",
   "models",
@@ -155,6 +162,11 @@ function parseBoolean(value: string | null): boolean {
   return value != null && ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
 }
 
+function parseDevice(value: string | null): string {
+  const device = id(value) ?? DEFAULT_STATE.device;
+  return DEVICE_ALIASES[device] ?? device;
+}
+
 export function parseState(search: string): AppState {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const model = id(params.get("model"));
@@ -172,6 +184,7 @@ export function parseState(search: string): AppState {
 
   return {
     view,
+    device: parseDevice(params.get("device")),
     models,
     model,
     suite,
@@ -234,7 +247,7 @@ export function hrefFor(state: AppState): string {
  * Fields that belong to one view. Switching views clears them unless the patch sets them,
  * so a link from the compare view to a model page does not carry the compare sort along.
  */
-const VIEW_SCOPED: Array<keyof AppState> = ["model", "suite", "clip", "metric", "sort", "dir"];
+const VIEW_SCOPED: Array<keyof AppState> = ["device", "model", "suite", "clip", "metric", "sort", "dir"];
 
 export function withView(state: AppState, view: View, patch: Partial<AppState> = {}): AppState {
   const next: AppState = { ...state, view };

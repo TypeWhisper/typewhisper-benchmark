@@ -1,3 +1,10 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 The HuggingFace Inc. team
+// Copyright 2026 TypeWhisper (changes)
+// Licensed under the Apache License, Version 2.0, not the MIT License of this repository:
+// see licenses/Apache-2.0.txt or http://www.apache.org/licenses/LICENSE-2.0
+// Changed from the original: the speaker cache and the chunk loop of Transformers, ported from Python to C#.
+
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 

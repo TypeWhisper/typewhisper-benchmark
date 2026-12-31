@@ -50,6 +50,12 @@ export interface STTProvider {
   transcribe(audio: AudioInput, model: string, signal?: AbortSignal): Promise<TranscriptionResult>;
   isAvailable(): Promise<boolean>;
   supportsLanguage(model: string, language: string): boolean;
+  /**
+   * Optional: why the model cannot transcribe this clip as one recording, e.g. because the runtime
+   * returns only part of a long recording. The runner then records the clip as skipped with this
+   * reason instead of sending it. Undefined when the clip is fine.
+   */
+  unsupportedAudio?(audio: AudioInput, model: string): string | undefined;
   /** Optional one-time setup (download, load) that runs before timed requests */
   prepare?(model: string): Promise<void>;
   /**
@@ -104,7 +110,8 @@ export interface TestCase {
     | "voxpopuli"
     | "mls"
     | "multimed"
-    | "bundestag";
+    | "bundestag"
+    | "podcast";
   metadata?: TestCaseMetadata;
   alternativeGroundTruths?: string[];
   formattedGroundTruth?: string;

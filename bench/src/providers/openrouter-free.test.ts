@@ -206,6 +206,38 @@ describe("OpenRouterFreeTier", () => {
     expect(calls()).toHaveLength(2);
   });
 
+  it("reads the reset from the error when the headers do not have it", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const limited = { message: "Rate limit exceeded: free-models-per-min", code: 429, metadata: { headers: { "X-RateLimit-Reset": "1800000060000" } } };
+    for (const status of [429, 200]) {
+      vi.setSystemTime(1_800_000_000_000);
+      const { calls } = stubFetch([() => json({ error: limited }, status), () => answer("Hello.")]);
+      const result = provider().transcribe(audio, "acme-omni-free");
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(calls()).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect((await result).text).toBe("Hello.");
+      expect(calls()).toHaveLength(2);
+    }
+  });
+
+  it("waits for its turn in beforeTranscribe and not again in transcribe", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const { calls } = stubFetch([() => answer("Hello.")]);
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(10));
+    const clips = [{ ...audio }, { ...audio }];
+    let ready = 0;
+    const waits = clips.map((clip) => p.beforeTranscribe(clip).then(() => (ready += 1)));
+    await vi.advanceTimersByTimeAsync(5_999);
+    expect(ready).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await Promise.all(waits);
+    const started = Date.now();
+    await Promise.all(clips.map((clip) => p.transcribe(clip, "acme-omni-free")));
+    expect(Date.now()).toBe(started);
+    expect(calls()).toHaveLength(2);
+  });
+
   it("retries 5xx, timeouts, empty answers and upstream errors in a 200, up to five times", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
     const { calls } = stubFetch([
@@ -329,6 +361,86 @@ describe("OpenRouterFreeTier", () => {
     await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/data policy/);
     await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
     expect(calls()).toHaveLength(1);
+  });
+
+  it("returns a transcript that contains the words data policy", async () => {
+    const { calls } = stubFetch([() => answer("Please review the data policy."), () => json({ text: "Our data policy is unchanged." })]);
+    const p = provider();
+    expect((await p.transcribe(audio, "acme-omni-free")).text).toBe("Please review the data policy.");
+    expect((await p.transcribe(audio, "acme-asr-free")).text).toBe("Our data policy is unchanged.");
+    expect(calls()).toHaveLength(2);
+  });
+
+  it("stops at a data-policy refusal that arrives as a 200", async () => {
+    const { calls } = stubFetch([() => json({ error: { code: 404, message: "No endpoints found matching your data policy" } })]);
+    const p = provider();
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/data policy/);
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
+    expect(calls()).toHaveLength(1);
+  });
+
+  it("keeps the reserve when clips run in parallel", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const { fetch, calls } = stubFetch([() => answer("Hello.")], 101);
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(10));
+    const settled = Promise.allSettled(Array.from({ length: 10 }, () => p.transcribe(audio, "acme-omni-free")));
+    await vi.advanceTimersByTimeAsync(60_000);
+    const results = await settled;
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(calls()).toHaveLength(1);
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith("/key"))).toHaveLength(1);
+  });
+
+  it("sends waiting clips with the backup key once the main key is done", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY_BACKUP", "backup-key");
+    const { calls } = stubFetch([(key) => (key === "test-key" ? json({ error: { message: "No balance", code: 402 } }, 402) : answer("Hello."))]);
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(10));
+    const all = Promise.all(Array.from({ length: 3 }, () => p.transcribe(audio, "acme-omni-free")));
+    await vi.advanceTimersByTimeAsync(60_000);
+    const results = await all;
+    expect(results.map((r) => r.text)).toEqual(["Hello.", "Hello.", "Hello."]);
+    expect(calls().map(([, init]) => keyOf(init as Init))).toEqual(["test-key", "backup-key", "backup-key", "backup-key"]);
+  });
+
+  it("sends no waiting clip after the run has ended", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const { calls } = stubFetch([() => json({ error: { message: "No balance", code: 402 } }, 402)]);
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(10));
+    const settled = Promise.allSettled(Array.from({ length: 3 }, () => p.transcribe(audio, "acme-omni-free")));
+    await vi.advanceTimersByTimeAsync(60_000);
+    const results = await settled;
+    expect(results.every((r) => r.status === "rejected" && r.reason instanceof OpenRouterHalt)).toBe(true);
+    expect(calls()).toHaveLength(1);
+  });
+
+  it("keeps counting the requests that go out during a quota check", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    let answerQuota: (() => void) | undefined;
+    const remaining = [103, 102];
+    let sent = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.endsWith("/key")) return sent++, answer("Hello.");
+      const value = remaining.shift()!;
+      if (value === 102) await new Promise<void>((resolve) => (answerQuota = resolve));
+      return quota(value);
+    });
+    // One request every 90 s: the second clip passes its check now and goes out at 90 s, while the check that the
+    // third one starts at 60 s is still under way.
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(60 / 90));
+    const clips = [p.transcribe(audio, "acme-omni-free"), p.transcribe(audio, "acme-omni-free")];
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toBe(1);
+    clips.push(p.transcribe(audio, "acme-omni-free"));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(sent).toBe(2);
+    answerQuota!();
+    await vi.advanceTimersByTimeAsync(10_000);
+    // 102 left before the second clip, so 101 now: the third one goes out and the fourth would take the reserve.
+    const last = expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/100 requests left/);
+    await vi.advanceTimersByTimeAsync(180_000);
+    await Promise.all([...clips, last]);
+    expect(sent).toBe(3);
   });
 
   it("stops on a 429 whose reset is beyond the run", async () => {

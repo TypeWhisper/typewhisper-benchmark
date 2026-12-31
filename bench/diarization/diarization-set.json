@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "diarization-v1",
-  "description": "AMI test split (16 meetings; table array Array1-01 and headset mix; pyannote only_words and NTT forced-alignment references, pyannote UEMs) and 22 synthetic VoxPopuli conversations in de, en, fr, es, it and de-en with 2 to 6 speakers.",
+  "description": "AMI test split (16 meetings; table array Array1-01 and headset mix; pyannote only_words and NTT forced-alignment references, pyannote UEMs) and 20 synthetic VoxPopuli conversations in de, en, fr, es, it and de-en with 2 to 6 speakers.",
   "items": [
     {
       "id": "ami/EN2002a/array",
@@ -606,21 +606,6 @@
       "speakers": 4
     },
     {
-      "id": "synthetic/en-2sp-45s",
-      "group": "synthetic",
-      "language": "en",
-      "audio": "synthetic/en-2sp-45s.wav",
-      "url": "https://github.com/TypeWhisper/typewhisper-benchmark/releases/download/diarization-set-v1/diarization-synthetic-v1.zip#en-2sp-45s.wav",
-      "references": {
-        "exact": "synthetic/en-2sp-45s.rttm"
-      },
-      "uem": null,
-      "sha256": "df76562b28d61953797d79432163a67c714ee5ee3420e5e0ec7d7205c1ebc38d",
-      "bytes": 2031624,
-      "seconds": 63.486,
-      "speakers": 2
-    },
-    {
       "id": "synthetic/en-3sp-240s",
       "group": "synthetic",
       "language": "en",
@@ -726,21 +711,6 @@
       "speakers": 4
     },
     {
-      "id": "synthetic/fr-2sp-45s",
-      "group": "synthetic",
-      "language": "fr",
-      "audio": "synthetic/fr-2sp-45s.wav",
-      "url": "https://github.com/TypeWhisper/typewhisper-benchmark/releases/download/diarization-set-v1/diarization-synthetic-v1.zip#fr-2sp-45s.wav",
-      "references": {
-        "exact": "synthetic/fr-2sp-45s.rttm"
-      },
-      "uem": null,
-      "sha256": "a8b14806a04c9d581057a87d2eeb6c713321a78b15cee849597f04b79d2b364b",
-      "bytes": 1753224,
-      "seconds": 54.786,
-      "speakers": 2
-    },
-    {
       "id": "synthetic/fr-3sp-240s",
       "group": "synthetic",
       "language": "fr",
@@ -844,6 +814,16 @@
       "bytes": 9732188,
       "seconds": 304.128,
       "speakers": 4
+    }
+  ],
+  "excluded": [
+    {
+      "id": "synthetic/en-2sp-45s",
+      "reason": "VoxPopuli has no speaker id for some of its recordings, so the reference counted different people as one speaker."
+    },
+    {
+      "id": "synthetic/fr-2sp-45s",
+      "reason": "VoxPopuli has no speaker id for some of its recordings, so the reference counted different people as one speaker."
     }
   ]
 }

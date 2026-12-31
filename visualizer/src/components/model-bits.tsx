@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { Link } from "../lib/app-state";
 import { withView } from "../lib/url-state";
+import type { Row } from "../data/metrics";
 import type { ModelMeta } from "../data/model-meta";
 import { runtimeShort } from "../lib/series";
 import { BarMark } from "./ui";
@@ -8,7 +9,7 @@ import { BarMark } from "./ui";
 export function TwBadge({ meta, compact }: { meta: ModelMeta; compact?: boolean }) {
   const { status, isDefault, plugin } = meta.tw;
   if (status === "engine") {
-    const title = `TypeWhisper ships this model${plugin ? ` (${plugin} plugin)` : ""}${isDefault ? " as the plugin's default" : ""}.`;
+    const title = meta.tw.note && !plugin ? meta.tw.note : `TypeWhisper ships this model${plugin ? ` (${plugin} plugin)` : ""}${isDefault ? " as the plugin's default" : ""}.`;
     return (
       <span className="badge badge-accent" title={title}>
         <BarMark className="size-2.5" />
@@ -33,6 +34,24 @@ export function ModelLink({ id, meta, className }: { id: string; meta: ModelMeta
     >
       {meta.name}
     </Link>
+  );
+}
+
+/** The same for a model on the phone: its runtime there, and a link only when the Mac has results. */
+export function PhoneModelCell({ row }: { row: Row }) {
+  const { meta, phone } = row;
+  const modelId = phone?.modelId;
+  const facts = [meta.org, meta.runtime.split(" ")[0], row.place, meta.quant].filter(Boolean).join(" · ");
+  return (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {modelId ? <ModelLink id={modelId} meta={meta} className="leading-snug" /> : <span className="leading-snug font-medium">{meta.name}</span>}
+        <TwBadge meta={meta} compact />
+      </div>
+      <div className="meta mt-0.5 truncate" title={`${facts} · ${meta.runtime}${phone?.detail ? ` · ${phone.detail}` : ""}`}>
+        {facts}
+      </div>
+    </div>
   );
 }
 

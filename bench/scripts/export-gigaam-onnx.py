@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Don Yin
+# License text: licenses/MIT-Don-Yin.txt
+
 """Export a GigaAM RNN-T checkpoint (v4_rnnt or multilingual_v2_rnnt) to int8 ONNX.
 
 Adapted from Don Yin's export script (MIT) for TypeWhisper/typewhisper-mac#2052, published with

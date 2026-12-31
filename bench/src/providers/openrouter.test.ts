@@ -26,6 +26,17 @@ describe("OpenRouterProvider", () => {
     expect(provider.supportsLanguage("fish-audio-transcribe-1", "xx")).toBe(false);
   });
 
+  it("lets only the free-tier models wait for their turn before the clip's timeout starts", async () => {
+    const freeTier = new OpenRouterFreeTier();
+    const wait = vi.spyOn(freeTier, "beforeTranscribe").mockResolvedValue();
+    const provider = new OpenRouterProvider(undefined, freeTier);
+    const audio = { filePath: "clip.wav", format: "wav" as const, sampleRate: 16_000, durationSeconds: 3, language: "en" };
+    await provider.beforeTranscribe(audio, Object.keys(OPENROUTER_MODELS)[0]);
+    expect(wait).not.toHaveBeenCalled();
+    await provider.beforeTranscribe(audio, Object.keys(FREE_MODELS)[0]);
+    expect(wait).toHaveBeenCalledWith(audio);
+  });
+
   it("hands the free-tier models to OpenRouterFreeTier", async () => {
     const freeTier = new OpenRouterFreeTier();
     const transcribe = vi.spyOn(freeTier, "transcribe").mockResolvedValue({ text: "hi", durationMs: 1, cost: 0, model: "m" });

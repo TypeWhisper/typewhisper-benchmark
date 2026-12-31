@@ -185,6 +185,10 @@ export class OpenRouterProvider implements STTProvider {
     if (this.reused > 0) console.log(`OpenRouter: ${this.reused} stored response(s) reused`);
   }
 
+  async beforeTranscribe(audio: AudioInput, model: string): Promise<void> {
+    if (FREE_MODELS[model]) await this.freeTier.beforeTranscribe(audio);
+  }
+
   async transcribe(audio: AudioInput, model: string, signal?: AbortSignal): Promise<TranscriptionResult> {
     if (FREE_MODELS[model]) return this.freeTier.transcribe(audio, model, signal);
     const entry = OPENROUTER_MODELS[model];

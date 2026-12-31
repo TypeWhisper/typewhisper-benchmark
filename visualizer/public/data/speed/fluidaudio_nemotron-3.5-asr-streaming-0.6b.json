@@ -14,68 +14,59 @@
     "chip": "Apple M5 Pro",
     "memoryGb": 48,
     "cores": 18,
-    "os": "macOS 27.0.1",
-    "lowPowerMode": false
+    "os": "macOS 27.2.1",
+    "lowPowerMode": false,
+    "power": "ac"
   },
-  "measuredAt": "2026-10-30T00:12:23.738Z",
+  "measuredAt": "2026-12-14T14:14:43.634Z",
   "settings": {
     "passes": 3,
     "warmupClips": 3,
     "timeoutSeconds": 120
   },
-  "prepareMs": 220,
+  "prepareMs": 944,
   "summary": {
-    "speedFactor": 55.43,
-    "engineSpeedFactor": 55.71,
+    "speedFactor": 56.9,
+    "engineSpeedFactor": 57.19,
     "buckets": {
       "short": {
         "clips": 10,
         "audioSeconds": 48.74,
-        "medianMs": 101.3,
-        "speedFactor": 42.89
+        "medianMs": 102.9,
+        "speedFactor": 43.39
       },
       "medium": {
         "clips": 10,
         "audioSeconds": 102.89,
-        "medianMs": 188,
-        "speedFactor": 56.8
+        "medianMs": 182.5,
+        "speedFactor": 57.61
       },
       "long": {
         "clips": 10,
         "audioSeconds": 153.47,
-        "medianMs": 249.7,
-        "speedFactor": 60.05
+        "medianMs": 243.6,
+        "speedFactor": 62.57
       }
     },
-    "passSpread": 0.0033,
+    "passSpread": 0.0195,
     "wer": 0.122
   },
   "conditions": {
     "loadBefore": [
-      2.65,
-      2.44,
-      2.2
+      3.51,
+      4.9,
+      8.99
     ],
     "loadAfter": [
-      2.32,
-      2.38,
-      2.18
+      3.97,
+      4.9,
+      8.9
     ],
     "busyProcesses": [
       {
-        "pid": 442,
-        "cpu": 22.9,
-        "command": "WindowServer"
-      },
-      {
-        "pid": 40761,
-        "cpu": 18.9,
-        "command": "Google Chrome Helper (Aperitif Renderer)"
-      },
-      {
-        "pid": 38612,
-        "cpu": 17.8,
-        "command": "Google Chrome Helper (Aperitif)"
+        "pid": 4073,
+        "cpu": 45.4,
+        "command": "qemu-system-aarch64-headless"
       }
     ]
   },
@@ -86,14 +77,14 @@
       "bucket": "short",
       "audioSeconds": 5.184,
       "wallMs": [
-        96.8,
-        97.8,
-        100.7
+        94.2,
+        98,
+        99.5
       ],
       "engineMs": [
-        96,
+        93,
         97,
-        100
+        99
       ],
       "wer": 0.0769
     },
@@ -103,14 +94,14 @@
       "bucket": "medium",
       "audioSeconds": 10.435,
       "wallMs": [
-        174.3,
-        202.8,
-        189.1
+        178.9,
+        188.5,
+        198.9
       ],
       "engineMs": [
-        173,
-        202,
-        188
+        178,
+        187,
+        198
       ],
       "wer": 0.0357
     },
@@ -120,14 +111,14 @@
       "bucket": "long",
       "audioSeconds": 19.475,
       "wallMs": [
-        320.8,
-        320.2,
-        325.5
+        299.4,
+        295.9,
+        303.5
       ],
       "engineMs": [
-        320,
-        319,
-        324
+        298,
+        295,
+        302
       ],
       "wer": 0.0164
     },
@@ -137,14 +128,14 @@
       "bucket": "short",
       "audioSeconds": 5.976,
       "wallMs": [
-        213.4,
-        213.2,
-        212.3
+        206.5,
+        189.2,
+        236.1
       ],
       "engineMs": [
-        213,
-        212,
-        211
+        206,
+        188,
+        235
       ],
       "wer": 1
     },
@@ -154,14 +145,14 @@
       "bucket": "medium",
       "audioSeconds": 9.04,
       "wallMs": [
-        155.5,
-        151.7,
-        152.6
+        147.5,
+        133.4,
+        149
       ],
       "engineMs": [
-        155,
-        151,
-        152
+        147,
+        132,
+        148
       ],
       "wer": 0.0556
     },
@@ -171,14 +162,14 @@
       "bucket": "long",
       "audioSeconds": 17.74,
       "wallMs": [
-        250.4,
-        258,
-        247.9
+        245.9,
+        245.6,
+        268.1
       ],
       "engineMs": [
-        249,
-        257,
-        247
+        245,
+        245,
+        267
       ],
       "wer": 0
     },
@@ -188,14 +179,14 @@
       "bucket": "short",
       "audioSeconds": 3.744,
       "wallMs": [
-        166.1,
-        165.4,
-        166.6
+        177.7,
+        132.4,
+        182.5
       ],
       "engineMs": [
-        165,
-        165,
-        166
+        177,
+        132,
+        182
       ],
       "wer": 0.125
     },
@@ -205,14 +196,14 @@
       "bucket": "medium",
       "audioSeconds": 8.12,
       "wallMs": [
-        157.5,
-        158.3,
-        157
+        160.4,
+        147.1,
+        163.9
       ],
       "engineMs": [
-        157,
-        157,
-        156
+        159,
+        146,
+        163
       ],
       "wer": 0
     },
@@ -222,14 +213,14 @@
       "bucket": "long",
       "audioSeconds": 16.715,
       "wallMs": [
-        274.2,
         263.7,
-        271.8
+        239.3,
+        263.2
       ],
       "engineMs": [
-        273,
         263,
-        271
+        239,
+        262
       ],
       "wer": 0.0625
     },
@@ -239,14 +230,14 @@
       "bucket": "short",
       "audioSeconds": 5.544,
       "wallMs": [
-        92.4,
-        90.9,
-        93.3
+        95.9,
+        80.5,
+        83.6
       ],
       "engineMs": [
-        92,
-        90,
-        93
+        95,
+        80,
+        83
       ],
       "wer": 0
     },
@@ -256,14 +247,14 @@
       "bucket": "medium",
       "audioSeconds": 10.255,
       "wallMs": [
-        197.8,
-        195.8,
-        201.5
+        195,
+        178.4,
+        182.9
       ],
       "engineMs": [
-        197,
-        195,
-        200
+        194,
+        178,
+        182
       ],
       "wer": 0
     },
@@ -273,14 +264,14 @@
       "bucket": "long",
       "audioSeconds": 15.77,
       "wallMs": [
-        266.1,
-        272.8,
-        278.4
+        259.5,
+        271.3,
+        254
       ],
       "engineMs": [
-        265,
-        272,
-        277
+        259,
+        270,
+        253
       ],
       "wer": 0.0612
     },
@@ -290,14 +281,14 @@
       "bucket": "short",
       "audioSeconds": 5.976,
       "wallMs": [
-        104.7,
-        106,
-        103.1
+        102.4,
+        107.8,
+        108.6
       ],
       "engineMs": [
-        104,
-        105,
-        102
+        102,
+        107,
+        108
       ],
       "wer": 0.1538
     },
@@ -307,14 +298,14 @@
       "bucket": "medium",
       "audioSeconds": 10.17,
       "wallMs": [
-        195.5,
-        187.6,
-        185.2
+        194.4,
+        185.6,
+        192.7
       ],
       "engineMs": [
-        195,
-        187,
-        184
+        193,
+        185,
+        192
       ],
       "wer": 0
     },
@@ -324,14 +315,14 @@
       "bucket": "long",
       "audioSeconds": 15.52,
       "wallMs": [
-        256.8,
-        248.6,
-        259.3
+        249.1,
+        251.7,
+        252.4
       ],
       "engineMs": [
-        256,
         248,
-        258
+        251,
+        251
       ],
       "wer": 0.0238
     },
@@ -341,14 +332,14 @@
       "bucket": "short",
       "audioSeconds": 5.76,
       "wallMs": [
-        110.4,
-        108.5,
-        114.4
+        113,
+        107.9,
+        109.2
       ],
       "engineMs": [
-        109,
-        108,
-        114
+        112,
+        107,
+        108
       ],
       "wer": 0.1667
     },
@@ -358,14 +349,14 @@
       "bucket": "medium",
       "audioSeconds": 12.085,
       "wallMs": [
-        206.9,
-        212.9,
-        218.7
+        222.7,
+        212.6,
+        214.4
       ],
       "engineMs": [
-        206,
+        222,
         212,
-        218
+        214
       ],
       "wer": 0.1351
     },
@@ -375,14 +366,14 @@
       "bucket": "long",
       "audioSeconds": 14.63,
       "wallMs": [
-        246.7,
-        242.7,
-        249.8
+        241.2,
+        250.5,
+        236.8
       ],
       "engineMs": [
-        246,
-        242,
-        249
+        240,
+        250,
+        236
       ],
       "wer": 0.0606
     },
@@ -392,14 +383,14 @@
       "bucket": "short",
       "audioSeconds": 3.348,
       "wallMs": [
-        65.5,
-        66,
-        63.2
+        58.8,
+        63,
+        72.8
       ],
       "engineMs": [
-        65,
-        65,
-        62
+        58,
+        62,
+        72
       ],
       "wer": 0.3333
     },
@@ -409,14 +400,14 @@
       "bucket": "medium",
       "audioSeconds": 11.17,
       "wallMs": [
-        189.7,
-        192.2,
-        193.8
+        179.1,
+        194.9,
+        197.2
       ],
       "engineMs": [
-        189,
-        191,
-        193
+        178,
+        194,
+        196
       ],
       "wer": 0.0313
     },
@@ -426,14 +417,14 @@
       "bucket": "long",
       "audioSeconds": 14.225,
       "wallMs": [
-        251.4,
-        249,
-        235.4
+        226.7,
+        243.6,
+        240
       ],
       "engineMs": [
-        250,
-        248,
-        234
+        226,
+        243,
+        239
       ],
       "wer": 0.0233
     },
@@ -443,14 +434,14 @@
       "bucket": "short",
       "audioSeconds": 5.508,
       "wallMs": [
-        131.6,
-        137.6,
-        150.3
+        143,
+        149.5,
+        142.9
       ],
       "engineMs": [
-        131,
-        137,
-        149
+        142,
+        149,
+        142
       ],
       "wer": 0.25
     },
@@ -460,14 +451,14 @@
       "bucket": "medium",
       "audioSeconds": 11.32,
       "wallMs": [
-        190.3,
-        186.8,
-        188.3
+        182.1,
+        195.5,
+        164.1
       ],
       "engineMs": [
-        189,
-        186,
-        187
+        181,
+        195,
+        163
       ],
       "wer": 0.2
     },
@@ -478,13 +469,13 @@
       "audioSeconds": 13.48,
       "wallMs": [
         242.2,
-        240.8,
-        241.2
+        225.5,
+        216.9
       ],
       "engineMs": [
         241,
-        240,
-        240
+        224,
+        216
       ],
       "wer": 0
     },
@@ -495,13 +486,13 @@
       "audioSeconds": 3.768,
       "wallMs": [
         74.4,
-        70.6,
-        69.6
+        63.4,
+        62.5
       ],
       "engineMs": [
-        74,
-        70,
-        69
+        73,
+        63,
+        62
       ],
       "wer": 0.75
     },
@@ -511,14 +502,14 @@
       "bucket": "medium",
       "audioSeconds": 11.49,
       "wallMs": [
-        195.5,
-        184.9,
-        185.3
+        185.8,
+        176.8,
+        179.4
       ],
       "engineMs": [
-        195,
-        184,
-        184
+        185,
+        176,
+        179
       ],
       "wer": 0.0385
     },
@@ -528,14 +519,14 @@
       "bucket": "long",
       "audioSeconds": 13.29,
       "wallMs": [
-        235.1,
-        238.8,
-        231.8
+        217.3,
+        216.5,
+        206.3
       ],
       "engineMs": [
-        234,
-        238,
-        231
+        216,
+        216,
+        205
       ],
       "wer": 0.0256
     },
@@ -545,14 +536,14 @@
       "bucket": "short",
       "audioSeconds": 3.936,
       "wallMs": [
-        78.3,
-        78.5,
-        76.7
+        71.1,
+        79.7,
+        66.4
       ],
       "engineMs": [
-        78,
-        78,
-        76
+        70,
+        79,
+        66
       ],
       "wer": 0
     },
@@ -562,14 +553,14 @@
       "bucket": "medium",
       "audioSeconds": 8.805,
       "wallMs": [
-        148,
-        148.3,
-        155.6
+        143.1,
+        152,
+        128.5
       ],
       "engineMs": [
-        147,
-        147,
-        155
+        142,
+        151,
+        128
       ],
       "wer": 0
     },
@@ -579,14 +570,14 @@
       "bucket": "long",
       "audioSeconds": 12.62,
       "wallMs": [
-        211.2,
-        213.1,
-        199.4
+        219.2,
+        209.7,
+        190.5
       ],
       "engineMs": [
-        210,
-        212,
-        198
+        218,
+        209,
+        190
       ],
       "wer": 0.0333
     }
