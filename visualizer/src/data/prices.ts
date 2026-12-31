@@ -110,6 +110,7 @@ export const PRICES: Record<string, ModelPrice> = {
   "openai:gpt-4o-mini-transcribe": { usdPerHour: 0.18, stated: "$0.003 per minute", source: OPENAI, asOf: "Dec 2026", note: OPENAI_ESTIMATE },
   "openai:whisper-1": { usdPerHour: 0.36, stated: "$0.006 per minute", source: OPENAI, asOf: "Dec 2026" },
 
+  "openrouter:nvidia-nemotron-3-nano-omni-30b-a3b-reasoning-free": usd(0, "https://openrouter.ai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "Dec 2026", "Free variant, with OpenRouter's rate limits for free models."),
   "openrouter:fish-audio-transcribe-2-pro-free": usd(0, "https://openrouter.ai/fish-audio/transcribe-2-pro:free", "Dec 2026", "Free variant, with OpenRouter's rate limits for free models."),
   "openrouter:fish-audio-transcribe-2-pro-free-untagged": usd(0, "https://openrouter.ai/fish-audio/transcribe-2-pro:free", "Dec 2026", "Free variant, with OpenRouter's rate limits for free models."),
   "openrouter:fish-audio-transcribe-1-pro": { usdPerHour: 0.36, stated: "$0.0001 per second", source: "https://openrouter.ai/fish-audio/transcribe-1-pro", asOf: "Dec 2026" },

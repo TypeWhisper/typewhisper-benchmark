@@ -93,7 +93,7 @@ export function wavHeader(pcmBytes: number): Buffer {
 }
 
 /** Converts a clip to the WAV the plugin uploads: 16 kHz mono 16-bit PCM (`PluginWavEncoder`), no padding. */
-async function encodeWav(filePath: string): Promise<Buffer> {
+export async function encodeWav(filePath: string): Promise<Buffer> {
   const { stdout } = await execFileAsync(
     "ffmpeg",
     ["-v", "error", "-i", filePath, "-ac", "1", "-ar", String(SAMPLE_RATE), "-f", "s16le", "-"],
