@@ -157,11 +157,21 @@ export function retryDelayMs(attempt: number, resetAt?: number, now = Date.now()
   return Math.min(10_000 * 2 ** (attempt - 1), MAX_WAIT_MS);
 }
 
-/** Retry-After (seconds) or X-RateLimit-Reset (epoch milliseconds, or seconds) as an epoch time. */
-function resetAt(res: Response, now = Date.now()): number | undefined {
+/**
+ * Retry-After (seconds) or X-RateLimit-Reset (epoch milliseconds, or seconds) as an epoch time. OpenRouter also puts
+ * the reset into the error itself (`error.metadata.headers`), sometimes only there.
+ */
+function resetAt(res: Response, body: string, now = Date.now()): number | undefined {
   const seconds = Number(res.headers.get("retry-after"));
   if (Number.isFinite(seconds) && seconds > 0) return now + seconds * 1000;
-  const value = Number(res.headers.get("x-ratelimit-reset"));
+  let value = Number(res.headers.get("x-ratelimit-reset"));
+  if (!value) {
+    try {
+      value = Number(JSON.parse(body).error?.metadata?.headers?.["X-RateLimit-Reset"]);
+    } catch {
+      // Not JSON: no reset given.
+    }
+  }
   if (Number.isFinite(value) && value > 0) return value < 1e12 ? value * 1000 : value;
   return undefined;
 }
@@ -247,6 +257,8 @@ export class OpenRouterFreeTier implements STTProvider {
   private consecutiveFailures = 0;
   private halted?: string;
   private slots?: KeySlot[];
+  /** Clips whose first request got its turn in `beforeTranscribe`, outside the runner's timeout. */
+  private readonly paced = new WeakSet<AudioInput>();
   /** Price checks of `freeByPrice` models, one per run: undefined when free, else the reason. */
   private priceChecks = new Map<string, Promise<string | undefined>>();
 
@@ -276,6 +288,12 @@ export class OpenRouterFreeTier implements STTProvider {
     if (this.halted) console.log(`OpenRouter: stopped early: ${this.halted}`);
   }
 
+  async beforeTranscribe(audio: AudioInput): Promise<void> {
+    if (this.halted) return;
+    await sleep(this.spacer.book());
+    this.paced.add(audio);
+  }
+
   async transcribe(audio: AudioInput, model: string, signal?: AbortSignal): Promise<TranscriptionResult> {
     if (this.halted) throw new OpenRouterHalt(`OpenRouter stopped: ${this.halted}`);
     const entry = resolveModel(model, this.catalog);
@@ -293,7 +311,7 @@ export class OpenRouterFreeTier implements STTProvider {
     }
     const wav = await encodeWav(audio.filePath);
     try {
-      const result = await this.withRetries(wav, entry, audio.language, signal);
+      const result = await this.withRetries(wav, entry, audio, signal);
       this.consecutiveFailures = 0;
       return { ...result, cost: 0, model };
     } catch (error) {
@@ -312,7 +330,7 @@ export class OpenRouterFreeTier implements STTProvider {
   private async withRetries(
     wav: Buffer,
     entry: OpenRouterModel,
-    language: string,
+    audio: AudioInput,
     signal?: AbortSignal
   ): Promise<Omit<TranscriptionResult, "model">> {
     for (let attempt = 0; ; attempt++) {
@@ -322,8 +340,10 @@ export class OpenRouterFreeTier implements STTProvider {
       try {
         await this.refreshQuota(slot);
         this.assertQuota(slot);
-        const pace = this.spacer.book();
-        if (pace > 0) await sleep(pace, signal);
+        if (!this.paced.delete(audio)) {
+          const pace = this.spacer.book();
+          if (pace > 0) await sleep(pace, signal);
+        }
         if (signal?.aborted) throw signal.reason;
         // Another clip may have ended the run or this key during the wait.
         if (this.halted || slot.exhausted) {
@@ -333,7 +353,7 @@ export class OpenRouterFreeTier implements STTProvider {
         // Nothing awaits between this check and the count, so clips in parallel cannot share the last request.
         this.assertQuota(slot);
         slot.sentSinceCheck += 1;
-        return await this.request(slot.key, wav, entry, language, signal);
+        return await this.request(slot.key, wav, entry, audio.language, signal);
       } catch (error) {
         if (error instanceof KeyExhausted) {
           // The next key sends the clip at once; this does not count as a retry.
@@ -460,10 +480,10 @@ export class OpenRouterFreeTier implements STTProvider {
     if (res.status === 429) {
       if (isDailyLimit(body)) throw new KeyExhausted(`daily free-model quota reached: ${excerpt(body)}`);
       this.rateLimited += 1;
-      throw new RetryableError(`OpenRouter 429: ${excerpt(body)}`, resetAt(res, this.now()));
+      throw new RetryableError(`OpenRouter 429: ${excerpt(body)}`, resetAt(res, body, this.now()));
     }
     if (res.status >= 500 || res.status === 408) {
-      throw new RetryableError(`OpenRouter ${res.status}: ${excerpt(body)}`, resetAt(res, this.now()));
+      throw new RetryableError(`OpenRouter ${res.status}: ${excerpt(body)}`, resetAt(res, body, this.now()));
     }
     if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${excerpt(body)}`);
     if (!body.trim()) throw new RetryableError(`OpenRouter ${res.status}: empty response`);
@@ -481,7 +501,9 @@ export class OpenRouterFreeTier implements STTProvider {
       const message = `OpenRouter upstream error ${json.error.code}: ${String(json.error.message).slice(0, 300)}`;
       if (isDataPolicyError(JSON.stringify(json.error))) throw new KeyExhausted(message);
       if (code === 429 && isDailyLimit(message)) throw new KeyExhausted(message);
-      if (code === 429 || code === 408 || code >= 500 || !Number.isFinite(code)) throw new RetryableError(message);
+      if (code === 429 || code === 408 || code >= 500 || !Number.isFinite(code)) {
+        throw new RetryableError(message, resetAt(res, body, this.now()));
+      }
       throw new Error(message);
     }
     const text = transcription ? (typeof json.text === "string" ? json.text.trim() : undefined) : chatText(json);

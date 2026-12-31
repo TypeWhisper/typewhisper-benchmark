@@ -201,6 +201,38 @@ describe("OpenRouterFreeTier", () => {
     expect(calls()).toHaveLength(2);
   });
 
+  it("reads the reset from the error when the headers do not have it", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const limited = { message: "Rate limit exceeded: free-models-per-min", code: 429, metadata: { headers: { "X-RateLimit-Reset": "1800000060000" } } };
+    for (const status of [429, 200]) {
+      vi.setSystemTime(1_800_000_000_000);
+      const { calls } = stubFetch([() => json({ error: limited }, status), () => answer("Hello.")]);
+      const result = provider().transcribe(audio, "acme-omni-free");
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(calls()).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect((await result).text).toBe("Hello.");
+      expect(calls()).toHaveLength(2);
+    }
+  });
+
+  it("waits for its turn in beforeTranscribe and not again in transcribe", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const { calls } = stubFetch([() => answer("Hello.")]);
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(10));
+    const clips = [{ ...audio }, { ...audio }];
+    let ready = 0;
+    const waits = clips.map((clip) => p.beforeTranscribe(clip).then(() => (ready += 1)));
+    await vi.advanceTimersByTimeAsync(5_999);
+    expect(ready).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await Promise.all(waits);
+    const started = Date.now();
+    await Promise.all(clips.map((clip) => p.transcribe(clip, "acme-omni-free")));
+    expect(Date.now()).toBe(started);
+    expect(calls()).toHaveLength(2);
+  });
+
   it("retries 5xx, timeouts, empty answers and upstream errors in a 200, up to five times", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
     const { calls } = stubFetch([
