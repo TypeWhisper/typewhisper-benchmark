@@ -326,6 +326,74 @@ describe("OpenRouterFreeTier", () => {
     expect(calls()).toHaveLength(1);
   });
 
+  it("returns a transcript that contains the words data policy", async () => {
+    const { calls } = stubFetch([() => answer("Please review the data policy."), () => json({ text: "Our data policy is unchanged." })]);
+    const p = provider();
+    expect((await p.transcribe(audio, "acme-omni-free")).text).toBe("Please review the data policy.");
+    expect((await p.transcribe(audio, "acme-asr-free")).text).toBe("Our data policy is unchanged.");
+    expect(calls()).toHaveLength(2);
+  });
+
+  it("stops at a data-policy refusal that arrives as a 200", async () => {
+    const { calls } = stubFetch([() => json({ error: { code: 404, message: "No endpoints found matching your data policy" } })]);
+    const p = provider();
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/data policy/);
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(OpenRouterHalt);
+    expect(calls()).toHaveLength(1);
+  });
+
+  it("keeps the reserve when clips run in parallel", async () => {
+    const { fetch, calls } = stubFetch([() => answer("Hello.")], 101);
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(60_000 / 5));
+    const results = await Promise.allSettled(Array.from({ length: 10 }, () => p.transcribe(audio, "acme-omni-free")));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(calls()).toHaveLength(1);
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith("/key"))).toHaveLength(1);
+  });
+
+  it("sends waiting clips with the backup key once the main key is done", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY_BACKUP", "backup-key");
+    const { calls } = stubFetch([(key) => (key === "test-key" ? json({ error: { message: "No balance", code: 402 } }, 402) : answer("Hello."))]);
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(60_000 / 20));
+    const results = await Promise.all(Array.from({ length: 3 }, () => p.transcribe(audio, "acme-omni-free")));
+    expect(results.map((r) => r.text)).toEqual(["Hello.", "Hello.", "Hello."]);
+    expect(calls().map(([, init]) => keyOf(init as Init))).toEqual(["test-key", "backup-key", "backup-key", "backup-key"]);
+  });
+
+  it("sends no waiting clip after the run has ended", async () => {
+    const { calls } = stubFetch([() => json({ error: { message: "No balance", code: 402 } }, 402)]);
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(60_000 / 20));
+    const results = await Promise.allSettled(Array.from({ length: 3 }, () => p.transcribe(audio, "acme-omni-free")));
+    expect(results.every((r) => r.status === "rejected" && r.reason instanceof OpenRouterHalt)).toBe(true);
+    expect(calls()).toHaveLength(1);
+  });
+
+  it("keeps counting the requests that go out during a quota check", async () => {
+    let now = 1_000_000;
+    let answerQuota: (() => void) | undefined;
+    const remaining = [103, 102];
+    let sent = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.endsWith("/key")) return sent++, answer("Hello.");
+      const value = remaining.shift()!;
+      if (value === 102) await new Promise<void>((resolve) => (answerQuota = resolve));
+      return quota(value);
+    });
+    const p = new OpenRouterFreeTier(CATALOG, new RequestSpacer(60_000 / 30), () => now);
+    // The second clip passes its check and waits 30 ms for its pace, while the third one starts a new quota check.
+    const first = p.transcribe(audio, "acme-omni-free");
+    const second = p.transcribe(audio, "acme-omni-free");
+    await first;
+    now += 60_000;
+    const third = p.transcribe(audio, "acme-omni-free");
+    await second;
+    answerQuota!();
+    // 102 left before the second clip, so 101 now: one more goes out, then the reserve of 100 is reached.
+    await third;
+    await expect(p.transcribe(audio, "acme-omni-free")).rejects.toThrow(/100 requests left/);
+    expect(sent).toBe(3);
+  });
+
   it("stops on a 429 whose reset is beyond the run", async () => {
     const { calls } = stubFetch([
       () => json({ error: { message: "Rate limit exceeded" } }, 429, { "X-RateLimit-Reset": String(Date.now() + 3_600_000) }),
