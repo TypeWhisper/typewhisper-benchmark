@@ -133,8 +133,10 @@ function checkModel(model, report, reference, quick, fail, first) {
     if (factor > 1000) fail(`${where}: ${Math.round(factor)} times real time is not plausible on a processor`);
     const some = (clips) => clips.reduce((sum, clip) => sum + round.clipMs[clip.i], 0);
     if (some(byLength.slice(-5)) <= some(byLength.slice(0, 5))) fail(`${where}: the longest clips took no longer than the shortest`);
-    const cores = round.cpuMs / total;
-    if (cores < 0.5 || cores > model.threads + 1) fail(`${where}: the processor time does not fit the times of the clips`);
+    // More than the model's threads is normal: 2 threads used up to 3.1 processors on a 2-core Xeon with 4 threads.
+    // Only the computer's own number is a hard limit, with 10 % for the time between the clips.
+    const processors = round.cpuMs / total;
+    if (processors < 0.5 || processors > report.device.threads * 1.1) fail(`${where}: the processor time does not fit the times of the clips`);
     if (round.firstMs < round.clipMs[0] / 2) fail(`${where}: the first clip is much faster than later ones`);
     const { start, loaded, peak } = round.memoryMb;
     if (peak < loaded || peak - start < kit.mb / 2) fail(`${where}: the memory does not fit a model of ${kit.mb} MB`);

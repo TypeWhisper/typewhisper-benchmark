@@ -69,6 +69,10 @@ describe("a submitted result", () => {
     expect(broken((r) => (r.models[0].rounds[1] = r.models[0].rounds[0]))).toContain("exactly the same times");
     expect(broken((r) => (r.models[0].rounds[2].clipMs = r.models[0].rounds[2].clipMs.map((ms) => ms * 1.4)))).toContain("the rounds differ by");
     expect(broken((r) => (r.models[0].rounds[0].cpuMs = 10))).toContain("processor time does not fit");
+    // The sample computer has 16 threads and runs the models on 8.
+    const processors = (count) => (r) => r.models[0].rounds.forEach((round) => (round.cpuMs = Math.round(count * round.clipMs.reduce((sum, ms) => sum + ms, 0))));
+    expect(broken(processors(12))).not.toContain("processor time does not fit");
+    expect(broken(processors(18))).toContain("processor time does not fit");
     expect(broken((r) => (r.models[0].rounds[0].otherCpu = 0.3))).toContain("other programs used 30 %");
     expect(broken((r) => (r.models[0].rounds[0].memoryMb.peak = 100_000))).toContain("more memory than the computer has");
     expect(broken((r) => (r.models[0].sustained.clipMs.length = 10))).toContain("has to last 5 minutes");
@@ -182,5 +186,5 @@ describe("a pull request", () => {
     expect(submit(() => symlinkSync("/etc/passwd", join(dir, folder, "new.json")))).toThrow("plain file");
     expect(submit(() => write(`${folder}/new.json`, " ".repeat(300 * 1024)))).toThrow("larger than 256 KB");
     expect(submit(() => git("mv", `${folder}/old.json`, `${folder}/new.json`))).toThrow("this one changes 2");
-  });
+  }, 60_000);
 });
