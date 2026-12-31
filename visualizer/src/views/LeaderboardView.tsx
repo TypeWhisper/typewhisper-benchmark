@@ -20,7 +20,7 @@ import {
   sortRows,
   type Column,
 } from "../data/metrics";
-import { emptyNote, isCommunity, phoneColumns, phoneLabel, phoneRows, selectedPhone, withoutPhone, withValues } from "../data/phone";
+import { cpuOnly, emptyNote, isCommunity, isComputer, phoneColumns, phoneLabel, phoneRows, selectedPhone, withoutPhone, withValues } from "../data/phone";
 import type { PhoneInfo, Summary } from "../data/types";
 import { FilterBar } from "../components/FilterBar";
 import { LeaderboardTable, ValueText } from "../components/LeaderboardTable";
@@ -50,6 +50,14 @@ function PhoneSpeedNote({ phone }: { phone: PhoneInfo }) {
       <p className="note max-w-3xl">
         Measured by {plural(phone.submissions ?? 0, "person", "people")} on computers with this processor ({phoneLabel(phone)}), on
         the processor alone. Each value is the middle one. The wait is for one 10 s clip with the model loaded.
+      </p>
+    );
+  }
+  if (isComputer(phone)) {
+    return (
+      <p className="note max-w-3xl">
+        Measured on one computer, the {phoneLabel(phone)}{cpuOnly(phone) ? ", on its processor alone, without the graphics card" : ""}. Another
+        computer gives other times. The wait is for one 10 s clip with the model loaded.
       </p>
     );
   }
@@ -85,6 +93,7 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
       </>
     );
   }
+  const computer = isComputer(phone);
   const ios = phone.platform === "ios";
   const firstUses = Object.values(phone.entries).flatMap((entry) => entry.firstUse ?? []).map((ms) => Math.round(ms / 1000));
   const incomplete = Object.values(phone.entries).filter((entry) => entry.speed == null);
@@ -92,7 +101,7 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
     <>
       <p className="mt-5 flex flex-wrap items-center gap-3 text-sm">
         <span>
-          {plural(cloud + local, "model has", "models have")} no phone values: {cloud} are cloud APIs, {local} were not measured on it.
+          {plural(cloud + local, "model has", "models have")} no {computer ? "values from this computer" : "phone values"}: {cloud} are cloud APIs, {local} were not measured on it.
         </span>
         <button
           type="button"
@@ -101,6 +110,11 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
         >
           Show them on the Mac
         </button>
+        {computer && (
+          <Link to={(s) => withView(s, "submit")} className="btn">
+            Add your computer
+          </Link>
+        )}
       </p>
       <div className="note mt-4 flex max-w-3xl flex-col gap-1">
         {hidden.length > 0 && (
@@ -108,18 +122,25 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
             No error rates on this phone yet for {listJoin(hidden.map(languageName))}, so {hidden.length > 1 ? "their columns are" : "its column is"} left out.
           </p>
         )}
+        {computer ? (
+          <p>
+            Speed, wait and memory are from this computer{cpuOnly(phone) ? ", measured on the processor only" : ""}. The error rates are from our
+            other runs of the same models.
+          </p>
+        ) : (<>
         <p>
           <Smartphone className="mr-1 inline size-3 align-[-0.08em]" aria-hidden="true" />
           Error rate computed on the phone. Without the icon it is the Mac&apos;s: a sample on the phone gave nearly the
           same texts. Speed, wait and memory are always the phone&apos;s.
         </p>
-        <p>– : the model does not support the language. “not yet”: supported, but not measured on the phone so far.</p>
-        <p>
+        </>)}
+        <p>– : the model does not support the language. “not yet”: supported, but not measured{computer ? "" : " on the phone"} so far.</p>
+        {!computer && <p>
           Memory is counted differently on iPhones and Android phones, so compare it only between models on one phone.{" "}
           {ios
             ? "Here it is all memory iOS counts for the app, with what the GPU and the Neural Engine use."
             : "Here it is the memory of the model and its runtime without the mapped model file."}
-        </p>
+        </p>}
         {firstUses.length > 0 && (
           <p>
             Core ML models take longer at their first use after installing, when iOS prepares them: {Math.min(...firstUses)} to{" "}
@@ -235,8 +256,9 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
             : undefined,
     }));
 
-  // Leaders: the most accurate model per language under the current filters.
-  const leaders = werColumns
+  // Leaders: the most accurate model per language under the current filters. Among a handful of
+  // models on a device, "lowest" would say more than was measured.
+  const leaders = (phone && Object.keys(phone.entries).length < 5 ? [] : werColumns)
     .map((column) => {
       const best = sortRows(rows, column, "asc").find((row) => row.values[column.id]?.v != null && !row.values[column.id].missing.length);
       return best ? { column, row: best } : null;
@@ -276,7 +298,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
 
       <FilterBar summary={summary} controls={[...(summary.phones && Object.keys(summary.phones).length ? (["device"] as const) : []), "lang", "tier", "cat", "origin", "acc", ...(phone ? [] : (["deploy"] as const)), "tw", "q"]} />
 
-      <div className="wrap pt-4">
+      <div className={leaders.length > 0 ? "wrap pt-4" : "wrap pt-4 pb-8"}>
         <ScopeNote />
       </div>
 
@@ -420,9 +442,10 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
               phone ? (
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   <span className="flex items-start gap-1.5">
-                    {isCommunity(phone) ? <Cpu className="mt-1 size-4 flex-none" aria-hidden="true" /> : <Smartphone className="mt-1 size-4 flex-none" aria-hidden="true" />}
+                    {isComputer(phone) ? <Cpu className="mt-1 size-4 flex-none" aria-hidden="true" /> : <Smartphone className="mt-1 size-4 flex-none" aria-hidden="true" />}
                     {phoneLabel(phone)}
                   </span>
+                  {cpuOnly(phone) && <span className="badge" title="Measured on the processor, without the graphics card">CPU only</span>}
                   <OriginBadge submissions={phone.submissions} />
                 </span>
               ) : (
@@ -434,7 +457,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
           >
             {phone && (
               <div className="sm:hidden">
-                <PhoneCards summary={summary} rows={sorted} columns={columns} sortColumn={sortColumn} dir={dir} onSort={onSort} />
+                <PhoneCards summary={summary} rows={sorted} columns={columns} sortColumn={sortColumn} dir={dir} onSort={onSort} computer={isComputer(phone)} />
               </div>
             )}
             <div className={phone ? "hidden sm:block" : undefined}>

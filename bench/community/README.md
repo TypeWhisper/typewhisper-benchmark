@@ -58,6 +58,8 @@ A pull request with a result may add one new file to `results/` and change nothi
 
 The site shows a model on a device from three submissions on, with the middle value of each number. Submissions count together when system, processor and number of threads are the same.
 
+Computers we measured ourselves are listed in `own.mjs`. They show at once, marked TypeWhisper, and do not count as submissions. The check refuses a submission that also changes this list.
+
 ## Changing it
 
 `kit.mjs` pins the runtime, clips and models. After a change there, raise `KIT` and write our texts again with `npm run measure -- --models all --write-references`. Models have the ids and files of the [Android measurement](../android/README.md), because the site takes the error rates from there.

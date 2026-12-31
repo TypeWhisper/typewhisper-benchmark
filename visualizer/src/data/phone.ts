@@ -17,17 +17,27 @@ export function isCommunity(phone: PhoneInfo): boolean {
   return phone.submissions != null;
 }
 
+/** A computer, ours or submitted. */
+export function isComputer(phone: PhoneInfo): boolean {
+  return phone.platform !== "ios" && phone.platform !== "android";
+}
+
 /** The phone the leaderboard shows, if any. */
 export function selectedPhone(summary: Summary, device: AppState["device"]): PhoneInfo | undefined {
   return summary.phones && Object.hasOwn(summary.phones, device) ? summary.phones[device] : undefined;
 }
 
 
-/** The part of the phone a runtime computes on. */
+/** The part of the device a runtime computes on. */
 export function runsOn(entry: PhoneEntry): string {
   if (entry.detail.includes("on the CPU")) return "Core ML on CPU";
   if (entry.runtime.includes("Core ML")) return "Core ML";
-  return entry.runtime.includes("Metal") ? "GPU" : "CPU";
+  return /Metal|CUDA|Vulkan|DirectML/.test(entry.runtime) ? "GPU" : "CPU";
+}
+
+/** A computer whose models all ran on the processor, so nothing here says how fast its graphics card is. */
+export function cpuOnly(phone: PhoneInfo): boolean {
+  return isComputer(phone) && Object.values(phone.entries).every((entry) => runsOn(entry) === "CPU");
 }
 
 /** Makers of the models that only ran on the phone. */
@@ -51,15 +61,15 @@ function phoneMeta(id: string, entry: PhoneEntry, platform: PhonePlatform): Mode
 
 export function phoneColumns(summary: Summary, info: PhoneInfo, state: Pick<AppState, "lang" | "tier" | "cat" | "origin" | "acc">): Column[] {
   const phone = info.name;
-  const community = isCommunity(info);
+  const computer = isComputer(info);
   const measured = (metric: "speed" | "wait" | "idle" | "memory", label: string, help: string): Column => ({ id: metric, metric, lang: null, label, suites: [], kind: "phone", help });
   const scope = scopeOf(state);
   const langs = state.lang === "all" ? languagesWithSuites(summary, scope).filter((lang) => lang !== "auto") : state.lang === "auto" ? [] : [state.lang];
   return [
-    measured("speed", "Speed", `Speed factor on the ${phone}: seconds of audio transcribed per second, on ${community ? "20 of the 30 English clips used" : "the same 30 English clips as"} on the Mac. Higher is better.`),
+    measured("speed", "Speed", `Speed factor on the ${phone}: seconds of audio transcribed per second, on ${computer ? "20 of the 30 English clips used" : "the same 30 English clips as"} on the Mac. Higher is better.`),
     measured("wait", "10 s clip", `Time until the text of a 10 s clip is there on the ${phone}, with the model loaded. Lower is better.`),
-    measured("idle", "After idle", `The same 10 s clip when the model first has to be loaded${community ? ", with its files still in the system's file cache" : " from storage"}. Lower is better.`),
-    measured("memory", "Memory", community
+    measured("idle", "After idle", `The same 10 s clip when the model first has to be loaded${computer ? ", with its files still in the system's file cache" : " from storage"}. Lower is better.`),
+    measured("memory", "Memory", computer
       ? "How much the process grows with the model, at its highest point. Counted differently than on phones. Lower is better."
       : info.platform === "ios"
       ? `Most memory iOS counted for the app on the ${phone}, with what the GPU and the Neural Engine use. Counted differently than on Android. Lower is better.`
@@ -86,11 +96,14 @@ function werValue(summary: Summary, entry: PhoneEntry, column: Column): Value {
   return unmeasured;
 }
 
-function phoneValue(summary: Summary, entry: PhoneEntry, column: Column): Value {
+function phoneValue(summary: Summary, entry: PhoneEntry, column: Column, computer: boolean): Value {
   if (column.kind !== "phone") {
     const value = werValue(summary, entry, column);
-    // The files are the ones we measured, so the error rate is ours and nobody submitted it.
-    return entry.submissions != null && value.v != null ? { ...value, onPhone: undefined, detail: "measured by TypeWhisper with the same model" } : value;
+    // The files are the ones we measured, so the error rate is ours and not from this computer.
+    if (!computer || value.skipped) return value;
+    return value.v != null
+      ? { ...value, onPhone: undefined, detail: "measured by TypeWhisper with the same model" }
+      : { ...value, reason: `${languageName(column.lang as string)} is not measured yet` };
   }
   const measured = entry.submissions != null ? `middle of ${entry.submissions} submissions, latest ${entry.at}` : `measured ${entry.at}`;
   if (column.metric === "memory") return { ...empty, v: entry.memoryMb, detail: `model file ${entry.sizeMb} MB · ${measured}` };
@@ -117,8 +130,8 @@ export function phoneRows(summary: Summary, phone: PhoneInfo, columns: Column[],
       id,
       meta: { ...phoneMeta(id, entry, phone.platform), short: short(entry) },
       phone: entry,
-      ...(phone.platform === "ios" && { place: runsOn(entry) }),
-      values: Object.fromEntries(columns.map((column) => [column.id, phoneValue(summary, entry, column)])),
+      ...((phone.platform === "ios" || isComputer(phone)) && { place: runsOn(entry) }),
+      values: Object.fromEntries(columns.map((column) => [column.id, phoneValue(summary, entry, column, isComputer(phone))])),
     }))
     .filter(({ id, meta }) => (state.tw === "all" || meta.tw.status === state.tw) && matchesQuery(state.q, [id, meta.name, meta.org, meta.family, meta.runtime, meta.tw.plugin]));
 }

@@ -26,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CLIPS, deviceId, median, RUNTIME, summarize } from "../../bench/community/kit.mjs";
+import { OWN_COMPUTERS, isOwn } from "../../bench/community/own.mjs";
 
 export const SCHEMA_VERSION = 1;
 
@@ -350,9 +351,40 @@ export const MIN_SUBMISSIONS = 3;
 /** The phone whose runs have the same model files and ids as the submissions, for the error rates. */
 const COMMUNITY_REFERENCE = "honor-magic5-pro";
 
+/** A model on a computer, each number the middle one of `runs`. The numbers come from the raw times. */
+function computerEntry(base, runs) {
+  const middle = (key, digits = 0) => Number(median(runs.map((run) => run[key])).toFixed(digits));
+  return {
+    ...base,
+    runtime: `${RUNTIME} (ONNX Runtime, CPU)`,
+    inApp: false,
+    speed: middle("speed", 2),
+    wait: middle("wait"),
+    idle: middle("idle"),
+    memoryMb: middle("memoryMb"),
+    emptyClips: 0,
+    setClips: CLIPS.length,
+    at: runs.map((run) => run.at).sort().at(-1),
+  };
+}
+
+const runsOf = (reports, model) =>
+  reports.flatMap((report) => report.models.filter((m) => m.id === model).map((m) => ({ ...summarize(m), at: report.measuredAt })));
+
+/** A computer of ours (OWN_COMPUTERS): one measurement is enough, as on our phones. */
+export function ownComputer(report, name, reference) {
+  const { platform, chip, memoryGb } = report.device;
+  const entries = {};
+  for (const [model, base] of Object.entries(reference?.entries ?? {})) {
+    const runs = runsOf([report], model);
+    if (runs.length) entries[model] = computerEntry(base, runs);
+  }
+  return Object.keys(entries).length ? { name, soc: chip, platform, system: `${memoryGb} GB`, entries } : undefined;
+}
+
 /**
  * Submitted results by device. `phones` gets the models with enough submissions, each number the
- * middle one; `waiting` lists the devices that have none yet. The numbers come from the raw times.
+ * middle one; `waiting` lists the devices that have none yet.
  */
 export function buildCommunity(reports, reference) {
   const devices = new Map();
@@ -364,23 +396,9 @@ export function buildCommunity(reports, reference) {
     const info = { name: chip, soc: `${cores} cores, ${threads} threads`, platform, submissions: submissions.length };
     const entries = {};
     for (const [model, base] of Object.entries(reference?.entries ?? {})) {
-      const runs = submissions.flatMap((report) =>
-        report.models.filter((m) => m.id === model).map((m) => ({ ...summarize(m), at: report.measuredAt })));
+      const runs = runsOf(submissions, model);
       if (runs.length < MIN_SUBMISSIONS) continue;
-      const middle = (key, digits = 0) => Number(median(runs.map((run) => run[key])).toFixed(digits));
-      entries[model] = {
-        ...base,
-        runtime: `${RUNTIME} (ONNX Runtime, CPU)`,
-        inApp: false,
-        speed: middle("speed", 2),
-        wait: middle("wait"),
-        idle: middle("idle"),
-        memoryMb: middle("memoryMb"),
-        emptyClips: 0,
-        setClips: CLIPS.length,
-        at: runs.map((run) => run.at).sort().at(-1),
-        submissions: runs.length,
-      };
+      entries[model] = { ...computerEntry(base, runs), submissions: runs.length };
     }
     if (Object.keys(entries).length) phones[id] = { ...info, system: "", entries };
     else {
@@ -576,10 +594,14 @@ export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phon
     const phone = loadPhone(phoneDirs[id], models, published);
     if (phone) phones[id] = phone;
   }
-  const submitted = communityDir && existsSync(communityDir)
-    ? readdirSync(communityDir).filter((name) => name.endsWith(".json")).sort().map((name) => readJson(join(communityDir, name)))
-    : [];
-  const community = buildCommunity(submitted, phones[COMMUNITY_REFERENCE]);
+  const computerFiles = communityDir && existsSync(communityDir) ? readdirSync(communityDir).filter((name) => name.endsWith(".json")).sort() : [];
+  const reference = phones[COMMUNITY_REFERENCE];
+  for (const [id, { file, name }] of Object.entries(OWN_COMPUTERS)) {
+    const computer = computerFiles.includes(file) && ownComputer(readJson(join(communityDir, file)), name, reference);
+    if (computer) phones[id] = computer;
+  }
+  const submitted = computerFiles.filter((file) => !isOwn(file)).map((file) => readJson(join(communityDir, file)));
+  const community = buildCommunity(submitted, reference);
   Object.assign(phones, community.phones);
   const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed, speedBy, phones, waiting: community.waiting };
   // The clip files are fetched with this version as their cache key, so their content counts too.

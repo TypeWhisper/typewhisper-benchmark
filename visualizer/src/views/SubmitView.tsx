@@ -122,7 +122,7 @@ export function SubmitView({ summary }: { summary: Summary }) {
             It shows the middle value of each number and says who measured: <OriginBadge submissions={3} /> or{" "}
             <OriginBadge />. The error rates stay the ones we measured.
           </p>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {waiting.length > 0 && <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {waiting.map((device) => (
               <li key={device.name} className="rounded-xl border border-hairline p-4">
                 <p className="font-medium">{device.name}</p>
@@ -133,7 +133,7 @@ export function SubmitView({ summary }: { summary: Summary }) {
                 </p>
               </li>
             ))}
-          </ul>
+          </ul>}
         </section>
       </div>
     </>

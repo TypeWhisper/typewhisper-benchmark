@@ -70,7 +70,7 @@ export interface SpeedInfo {
   lang?: string;
 }
 
-/** A model on a phone (bench/android/results, bench/ios/results) or a submitted computer (bench/community/results). */
+/** A model on a phone (bench/android/results, bench/ios/results) or a computer (bench/community/results). */
 export interface PhoneEntry {
   name: string;
   /** Quantization or settings, e.g. "INT8" or "keyboard, 5 s windows". */
@@ -109,7 +109,7 @@ export interface PhoneInfo {
   name: string;
   soc: string;
   platform: PhonePlatform;
-  /** System and version, e.g. "Android 16"; empty for submitted computers, whose versions differ. */
+  /** System and version, e.g. "Android 16"; the memory of our own computers, empty for submitted ones, which differ. */
   system: string;
   /** Submissions behind a community device; missing for the ones we measured. */
   submissions?: number;

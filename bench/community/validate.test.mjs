@@ -213,6 +213,10 @@ describe("a pull request", () => {
     const write = (path, text = "{}") => writeFileSync(join(dir, path), text);
     expect(submit(() => write(`${folder}/new.json`, '{"a":1}'))()).toEqual(["new.json", '{"a":1}']);
     expect(submit(() => (write(`${folder}/new.json`), write("code.js", "2")))).toThrow("this one changes 2");
+    // Nor can it put itself on the list of our own computers, together with a result or alone.
+    const list = "bench/community/own.mjs";
+    expect(submit(() => (write(`${folder}/new.json`), write(list)))).toThrow("this one changes 2");
+    expect(submit(() => write(list))).toThrow("adds one new file");
     expect(submit(() => write(`${folder}/old.json`, "[]"))).toThrow("adds one new file");
     expect(submit(() => write("new.json"))).toThrow("adds one new file");
     expect(submit(() => write(`${folder}/a b;$(id).json`))).toThrow("adds one new file");
