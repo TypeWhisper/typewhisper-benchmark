@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { deviceId, HERE, MODELS, RESULTS_DIR, summarize } from "./kit.mjs";
+import { deviceId, HELP, HERE, MODELS, RESULTS_DIR, summarize } from "./kit.mjs";
 import { MAX_FILE_BYTES, validate } from "./validate.mjs";
 
 const FOLDER = "bench/community/results/";
@@ -19,11 +19,11 @@ export function submittedFile(base, head) {
   // -z: file names as they are, one status and one name each, since renames count as delete and add.
   const parts = git("diff", "--name-status", "--no-renames", "-z", base, head).toString().split("\0").filter(Boolean);
   const changes = Array.from({ length: parts.length / 2 }, (_, i) => ({ status: parts[2 * i], path: parts[2 * i + 1] }));
-  if (changes.length !== 1) throw new Error(`A submission adds exactly one file, this one changes ${changes.length}.`);
+  if (changes.length !== 1) throw new Error(`A submission adds exactly one file, this one changes ${changes.length}. Take the others out, or open a new pull request with only the result.`);
   const [{ status, path }] = changes;
   const name = path.slice(FOLDER.length);
   if (status !== "A" || !path.startsWith(FOLDER) || !/^[a-z0-9-]+\.json$/.test(name)) {
-    throw new Error(`A submission adds one new .json file to ${FOLDER} and changes nothing else.`);
+    throw new Error(`A submission adds one new file to ${FOLDER}, with the name the command gave it, and changes nothing else.`);
   }
   const [mode, , object] = git("ls-tree", head, "--", path).toString().split(/\s/);
   if (mode !== "100644") throw new Error("The result has to be a plain file.");
@@ -33,9 +33,9 @@ export function submittedFile(base, head) {
 
 export function parse(content) {
   try {
-    return JSON.parse(content);
+    return JSON.parse(content.replace(/^\uFEFF/, ""));
   } catch {
-    throw new Error("The file is not valid JSON.");
+    throw new Error("The file is not complete or was changed. Paste the whole content of the result, from the first { to the last }.");
   }
 }
 
@@ -72,6 +72,12 @@ function main(args) {
     if (warnings.length) say(`\nLook at this first:\n\n- ${warnings.join("\n- ")}`);
   } catch (error) {
     say(`### This result cannot be taken\n\n- ${error.message}`);
+    say(pullRequest
+      ? `\nThe pull request can stay open: edit the file in it, and the check runs again. If the check is wrong or you are stuck, write a comment here or open an issue: ${HELP}`
+      : `\nIf you think this is wrong, open an issue: ${HELP}`);
+    // Shows the reason on the pull request itself, not only in the log.
+    const escaped = error.message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=This result cannot be taken::${escaped}`);
     process.exitCode = 1;
   }
 }

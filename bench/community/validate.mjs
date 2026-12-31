@@ -164,11 +164,15 @@ export function validate(report, { references, name, existing = [], quick = fals
   const errors = [];
   const warnings = [];
   const fail = (message) => void (errors.length < 40 && errors.push(message));
+  if (Number.isInteger(report?.kit) && report.kit !== KIT) {
+    fail(`the result comes from version ${report.kit} of the measuring command, this is version ${KIT}. Get the current one with "git pull" and measure again`);
+    return { errors, warnings };
+  }
   checkShape(report, quick ? 1 : ROUNDS, fail);
   if (errors.length) return { errors, warnings };
 
   const { device } = report;
-  if (name !== undefined && name !== resultName(report)) fail(`the file has to be called ${resultName(report)}. If you changed it, measure again instead`);
+  if (name !== undefined && name !== resultName(report)) fail(`the file has to be called ${resultName(report)}. Rename it if that is the name the command gave it. If the command gave it another name, the content has changed: paste it again`);
   if (new Date(report.measuredAt) > today.getTime() + 86_400_000) fail("the date is in the future");
   if (device.cores > device.threads) fail("the device has more cores than threads");
   if (!quick) conditionProblems(report.conditions).forEach(fail);

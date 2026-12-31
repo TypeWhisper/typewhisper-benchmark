@@ -99,6 +99,10 @@ export function SubmitView({ summary }: { summary: Summary }) {
               GitHub makes a pull request of it under your account name and a check compares it with our runs. You publish the
               measurements under <a className="link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
             </p>
+            <p className="mt-3">
+              On your first pull request here, the check waits until one of us starts it. If something does not work,{" "}
+              <a className="link" href={`${REPO}/issues/new`}>open an issue on GitHub</a>.
+            </p>
           </li>
         </ol>
         <aside className="min-w-0">

@@ -15,7 +15,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseArgs } from "node:util";
-import { AUDIO_DIR, CLIPS, HERE, KIT, MODELS, resultName, RESULTS_DIR, ROUNDS, RUNTIME, summarize, SUSTAINED_MINUTES, threadsFor } from "./kit.mjs";
+import { AUDIO_DIR, CLIPS, HELP, HERE, KIT, MODELS, resultName, RESULTS_DIR, ROUNDS, RUNTIME, summarize, SUSTAINED_MINUTES, threadsFor } from "./kit.mjs";
 import { conditionProblems, cpuInUse, MAX_OTHER_CPU, readComputer } from "./system.mjs";
 import { validate } from "./validate.mjs";
 
@@ -179,7 +179,7 @@ async function main() {
   const { errors } = validate(report, { references, quick });
   console.log(`\nYour result: ${path}`);
   if (errors.length) {
-    console.log(`It cannot be submitted:\n- ${errors.join("\n- ")}`);
+    console.log(`It cannot be submitted:\n- ${errors.join("\n- ")}\nIf you think this is wrong, open an issue: ${HELP}`);
     process.exitCode = 1;
   } else if (quick) console.log("This was a short try and is not for submitting. Run it without --quick for a result.");
   else {
@@ -192,7 +192,10 @@ async function main() {
 try {
   await main();
 } catch (error) {
-  if (!(error instanceof Stop)) throw error;
+  if (!(error instanceof Stop)) {
+    console.error(`\nThis is a fault of the command. Please open an issue with the message below: ${HELP}\n`);
+    throw error;
+  }
   console.error(`\n${error.message}`);
   process.exitCode = 1;
 }

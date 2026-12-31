@@ -3,10 +3,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { submittedFile } from "./check.mjs";
+import { parse, submittedFile } from "./check.mjs";
 import { CLIPS, HERE, MODELS, resultName, summarize } from "./kit.mjs";
 import { sampleResult } from "./sample.mjs";
-import { chipName, conditionProblems, memoryGb, windowsPowerProfile } from "./system.mjs";
+import { chipName, conditionProblems, memoryGb, VIRTUAL, windowsPowerProfile } from "./system.mjs";
 import { validate, wordDifference, wordEdits } from "./validate.mjs";
 
 const references = JSON.parse(readFileSync(join(HERE, "references.json"), "utf-8"));
@@ -34,6 +34,15 @@ describe("a submitted result", () => {
     expect(broken((r) => delete r.conditions.power)).toContain("result.conditions.power is missing");
     expect(broken((r) => (r.device.chip = "C:\\Users\\me"))).toContain("result.device.chip is not");
     expect(broken((r) => (r.device.system = "Linux\n::error::x"))).toContain("result.device.system is not");
+  });
+
+  it("tells people with an older command to get the current one", () => {
+    expect(broken((r) => (r.kit = 99))).toMatch(/^the result comes from version 99 .*git pull/);
+  });
+
+  it("is complete, whatever the editor put in front", () => {
+    expect(parse('\uFEFF{"a":1}\r\n')).toEqual({ a: 1 });
+    expect(() => parse('{"a":1')).toThrow("Paste the whole content");
   });
 
   it("survives any JSON", () => {
@@ -120,6 +129,11 @@ describe("the computer", () => {
     expect([15.3, 31.2, 62.7, 125.6, 7.6].map((gb) => memoryGb(gb * 2 ** 30))).toEqual([16, 32, 64, 128, 8]);
   });
 
+  it("does not take a laptop for a virtual machine by its name", () => {
+    expect(["ADATA XPG XENIA 14", "LENOVO 21HM"].filter((model) => VIRTUAL.test(model))).toEqual([]);
+    expect(["Xen HVM domU", "VMware, Inc. VMware7,1", "Microsoft Corporation Virtual Machine"].every((model) => VIRTUAL.test(model))).toBe(true);
+  });
+
   it("keeps no id of a power scheme someone made", () => {
     expect(windowsPowerProfile("Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)")).toBe("balanced");
     expect(windowsPowerProfile("GUID: 11111111-2222-3333-4444-555555555555 (Marco)", null)).toBe("other");
@@ -161,10 +175,10 @@ describe("a pull request", () => {
     const write = (path, text = "{}") => writeFileSync(join(dir, path), text);
     expect(submit(() => write(`${folder}/new.json`, '{"a":1}'))()).toEqual(["new.json", '{"a":1}']);
     expect(submit(() => (write(`${folder}/new.json`), write("code.js", "2")))).toThrow("this one changes 2");
-    expect(submit(() => write(`${folder}/old.json`, "[]"))).toThrow("adds one new .json file");
-    expect(submit(() => write("new.json"))).toThrow("adds one new .json file");
-    expect(submit(() => write(`${folder}/a b;$(id).json`))).toThrow("adds one new .json file");
-    expect(submit(() => (mkdirSync(join(dir, folder, "x")), write(`${folder}/x/new.json`)))).toThrow("adds one new .json file");
+    expect(submit(() => write(`${folder}/old.json`, "[]"))).toThrow("adds one new file");
+    expect(submit(() => write("new.json"))).toThrow("adds one new file");
+    expect(submit(() => write(`${folder}/a b;$(id).json`))).toThrow("adds one new file");
+    expect(submit(() => (mkdirSync(join(dir, folder, "x")), write(`${folder}/x/new.json`)))).toThrow("adds one new file");
     expect(submit(() => symlinkSync("/etc/passwd", join(dir, folder, "new.json")))).toThrow("plain file");
     expect(submit(() => write(`${folder}/new.json`, " ".repeat(300 * 1024)))).toThrow("larger than 256 KB");
     expect(submit(() => git("mv", `${folder}/old.json`, `${folder}/new.json`))).toThrow("this one changes 2");

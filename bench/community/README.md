@@ -36,6 +36,8 @@ The command writes one file to `results/` and sends nothing. Read it first: ever
 
 With the pull request you agree to publish the measurements under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+If the command or the check stops you and you do not see why, [open an issue](https://github.com/TypeWhisper/typewhisper-benchmark/issues/new). On your first pull request here, the check waits until one of us starts it.
+
 ## What is measured
 
 Everything runs on the processor with sherpa-onnx, one thread per physical core and at most eight. The clips are the 20 LibriSpeech clips (CC BY 4.0) of the Mac's and the phones' speed set. Its other ten come from Common Voice, whose terms forbid passing them on. Each of three rounds starts every model in a process of its own:

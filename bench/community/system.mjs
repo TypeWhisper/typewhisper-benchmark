@@ -79,7 +79,7 @@ export function windowsPowerProfile(scheme, overlay) {
   return "other";
 }
 
-const VIRTUAL = /virtual|vmware|kvm|qemu|xen|hvm|parallels|bochs|amazon ec2|google compute|openstack/i;
+export const VIRTUAL = /virtual|vmware|kvm|qemu|\bxen\b|\bhvm\b|parallels|bochs|amazon ec2|google compute|openstack/i;
 
 function windows() {
   const info = JSON.parse(run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", WINDOWS_QUERY]) || "{}");

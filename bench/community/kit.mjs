@@ -48,6 +48,9 @@ export const LONG_CLIP = 1;
 export const ROUNDS = 3;
 export const SUSTAINED_MINUTES = 5;
 
+/** Where people ask when the command or the check stops them. */
+export const HELP = "https://github.com/TypeWhisper/typewhisper-benchmark/issues/new";
+
 /** One thread per physical core, at most 8, as TypeWhisper for Linux; the Windows app takes half the logical ones. */
 export const threadsFor = (cores) => Math.min(8, Math.max(1, cores));
 

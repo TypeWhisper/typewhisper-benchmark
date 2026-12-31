@@ -7,7 +7,8 @@ name: Community results
 
 on:
   pull_request:
-    paths: ["bench/community/results/**.json"]
+    # Everything but the placeholder, so a wrong file name gets an answer too.
+    paths: ["bench/community/results/**", "!bench/community/results/.gitkeep"]
 
 permissions:
   contents: read
