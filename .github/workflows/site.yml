@@ -1,0 +1,40 @@
+# Tests and builds the site for a pull request, before a merge deploys it.
+name: Site
+
+on:
+  pull_request:
+    # What the data build reads, as in deploy.yml.
+    paths:
+      - "visualizer/**"
+      - "bench/tests/**"
+      - "bench/android/results/**"
+      - "bench/ios/results/**"
+      - "bench/community/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/site.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test and build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --workspace=visualizer
+      # The build writes the data some tests read.
+      - run: npm run build --workspace=visualizer
+      - run: npm test --workspace=visualizer
