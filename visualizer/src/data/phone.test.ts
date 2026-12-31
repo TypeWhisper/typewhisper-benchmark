@@ -176,6 +176,12 @@ describe("a computer of ours", () => {
     expect(scoped.find((candidate) => candidate.id === "speed")!.help).toContain("20 of the 30");
   });
 
+  it("marks the engines of the app on that system only, not the Mac's", () => {
+    const tw = (inApp: boolean) => phoneRows(summary, { ...computer, entries: { x: entry({ modelId: "whisper-cpp:small", inApp }) } }, scoped, { tw: "all", q: "" })[0].meta.tw;
+    expect(tw(true)).toEqual({ status: "engine", note: "Offered in TypeWhisper for Windows." });
+    expect(tw(false)).toEqual({ status: "reference" });
+  });
+
   it("says CPU only until a model ran on the graphics card", () => {
     const on = (...runtimes: string[]) => ({ ...computer, entries: Object.fromEntries(runtimes.map((runtime, i) => [`${i}`, entry({ runtime })])) });
     expect(cpuOnly(on("sherpa-onnx (CPU)"))).toBe(true);

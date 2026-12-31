@@ -46,6 +46,8 @@ const PHONE_ONLY: Record<string, { org: string; family: string }> = {
   "moonshine-tiny-en": { org: "Useful Sensors", family: "Moonshine" },
 };
 
+const APP_SYSTEM: Record<PhonePlatform, string> = { ios: "iOS", android: "Android", windows: "Windows", linux: "Linux", mac: "Mac" };
+
 function phoneMeta(id: string, entry: PhoneEntry, platform: PhonePlatform): ModelMeta {
   const mac = entry.modelId ? modelMeta(entry.modelId) : undefined;
   const base: ModelMeta = mac ?? { ...(PHONE_ONLY[id] ?? { org: "", family: "" }), name: "", short: "", runtime: "", deployment: "local", tw: { status: "reference" } };
@@ -55,7 +57,7 @@ function phoneMeta(id: string, entry: PhoneEntry, platform: PhonePlatform): Mode
     short: entry.name,
     runtime: entry.runtime,
     quant: /^(INT|Q)\d/.test(entry.detail) ? entry.detail : undefined,
-    tw: entry.inApp ? { status: "engine", note: platform === "ios" ? "Offered in TypeWhisper for iOS." : "Offered in TypeWhisper for Android." } : base.tw.status === "engine" ? { status: "reference" } : base.tw,
+    tw: entry.inApp ? { status: "engine", note: `Offered in TypeWhisper for ${APP_SYSTEM[platform]}.` } : base.tw.status === "engine" ? { status: "reference" } : base.tw,
   };
 }
 

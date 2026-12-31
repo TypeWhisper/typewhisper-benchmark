@@ -71,7 +71,7 @@ export function DevicePicker({ devices, value, onChange }: Props) {
   };
 
   return (
-    <div className="field relative w-full sm:w-72" ref={root}>
+    <div className="field relative w-full sm:w-80" ref={root}>
       <span id={`${baseId}-label`}>Measured on</span>
       <button
         ref={button}

@@ -273,7 +273,7 @@ describe("community results", () => {
     const device = phones["windows-amd-ryzen-7-7800x3d-16t"];
     expect(device).toMatchObject({ name: "AMD Ryzen 7 7800X3D", soc: "8 cores, 16 threads", platform: "windows", submissions: 3 });
     expect(Object.keys(device.entries)).toEqual(["parakeet-v3"]);
-    expect(device.entries["parakeet-v3"]).toMatchObject({ speed: summarize(reports[2].models[0]).speed, submissions: 3, inApp: false, wer: { en: "mac" } });
+    expect(device.entries["parakeet-v3"]).toMatchObject({ speed: summarize(reports[2].models[0]).speed, submissions: 3, inApp: true, wer: { en: "mac" } });
   });
 
   it("lists devices with fewer, apart by system and processor", () => {
@@ -290,6 +290,14 @@ describe("community results", () => {
     expect(Object.keys(device.entries)).toEqual(["parakeet-v3"]);
     expect(device.entries["parakeet-v3"].speed).toBe(summarize(report.models[0]).speed);
     expect(device.entries["parakeet-v3"]).not.toHaveProperty("submissions");
+  });
+
+  it("marks what TypeWhisper offers on that system, whatever the phone's app has", () => {
+    const models = ["parakeet-v3", "canary-180m-flash", "whisper-base"];
+    const all = { entries: Object.fromEntries(models.map((id) => [id, base])) };
+    const inApp = (device) => Object.entries(ownComputer(submit(1, { models, device }), "PC", all).entries).filter(([, entry]) => entry.inApp).map(([id]) => id);
+    expect(inApp({ platform: "windows" })).toEqual(["parakeet-v3", "canary-180m-flash"]);
+    expect(inApp({ platform: "linux" })).toEqual([]);
   });
 
   it("keeps ours apart from submissions for the same processor", () => {

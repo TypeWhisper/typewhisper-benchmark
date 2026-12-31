@@ -78,7 +78,7 @@ export interface PhoneEntry {
   runtime: string;
   /** The same model in the Mac's results. */
   modelId?: string;
-  /** Offered in TypeWhisper on this phone's system. */
+  /** Offered in TypeWhisper on this device's system. */
   inApp: boolean;
   sizeMb: number;
   languages: string[];

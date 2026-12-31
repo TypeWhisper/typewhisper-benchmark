@@ -351,13 +351,20 @@ export const MIN_SUBMISSIONS = 3;
 /** The phone whose runs have the same model files and ids as the submissions, for the error rates. */
 const COMMUNITY_REFERENCE = "honor-magic5-pro";
 
+/**
+ * Models of the kit that TypeWhisper offers on a system, with the same files and runtime. Windows: the
+ * NVIDIA Parakeet plugin of typewhisper-win. Its Whisper models run in whisper.cpp and its Parakeet Ultra
+ * is another export, so the kit's do not count. TypeWhisper for Linux has another export of Parakeet v3.
+ */
+const IN_APP = { windows: ["parakeet-v3", "canary-180m-flash"] };
+
 /** A model on a computer, each number the middle one of `runs`. The numbers come from the raw times. */
-function computerEntry(base, runs) {
+function computerEntry(base, runs, inApp) {
   const middle = (key, digits = 0) => Number(median(runs.map((run) => run[key])).toFixed(digits));
   return {
     ...base,
     runtime: `${RUNTIME} (ONNX Runtime, CPU)`,
-    inApp: false,
+    inApp,
     speed: middle("speed", 2),
     wait: middle("wait"),
     idle: middle("idle"),
@@ -368,6 +375,8 @@ function computerEntry(base, runs) {
   };
 }
 
+const inAppOn = (platform, model) => IN_APP[platform]?.includes(model) ?? false;
+
 const runsOf = (reports, model) =>
   reports.flatMap((report) => report.models.filter((m) => m.id === model).map((m) => ({ ...summarize(m), at: report.measuredAt })));
 
@@ -377,7 +386,7 @@ export function ownComputer(report, name, reference) {
   const entries = {};
   for (const [model, base] of Object.entries(reference?.entries ?? {})) {
     const runs = runsOf([report], model);
-    if (runs.length) entries[model] = computerEntry(base, runs);
+    if (runs.length) entries[model] = computerEntry(base, runs, inAppOn(platform, model));
   }
   return Object.keys(entries).length ? { name, soc: chip, platform, system: `${memoryGb} GB`, entries } : undefined;
 }
@@ -398,7 +407,7 @@ export function buildCommunity(reports, reference) {
     for (const [model, base] of Object.entries(reference?.entries ?? {})) {
       const runs = runsOf(submissions, model);
       if (runs.length < MIN_SUBMISSIONS) continue;
-      entries[model] = { ...computerEntry(base, runs), submissions: runs.length };
+      entries[model] = { ...computerEntry(base, runs, inAppOn(platform, model)), submissions: runs.length };
     }
     if (Object.keys(entries).length) phones[id] = { ...info, system: "", entries };
     else {
