@@ -21,7 +21,7 @@ import { validate } from "./validate.mjs";
 
 const MODELS_DIR = join(HERE, "models");
 const REFERENCES = join(HERE, "references.json");
-// GitHub's page for a new file makes a fork and a pull request for people without write access; its upload page may not.
+// GitHub's page for a new file makes a fork and a pull request for people without write access; its upload page needs write access.
 const NEW_FILE = "https://github.com/TypeWhisper/typewhisper-benchmark/new/main/bench/community/results?filename=";
 const PAUSE_SECONDS = 20;
 const IDLE_MINUTES = 10;
@@ -185,6 +185,7 @@ async function main() {
   else {
     console.log("Nothing was sent. Read the file first. To submit it, open this page, paste the whole content of the file and choose \"Propose changes\":");
     console.log(`${NEW_FILE}${resultName(report)}`);
+    console.log(`The file must keep its name there: ${resultName(report)}`);
   }
 }
 
