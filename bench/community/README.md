@@ -2,7 +2,7 @@
 
 Measure how fast local speech models run on your Windows or Linux computer and send the result as a pull request. The site shows it with the mark "Community".
 
-You need [Node.js](https://nodejs.org) 22 or later and Git. The first commands fetch only the few MB this needs, not the whole repository:
+You need [Node.js](https://nodejs.org) 22 or later and Git. The first commands fetch about 30 MB, not the whole repository:
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse https://github.com/TypeWhisper/typewhisper-benchmark
@@ -50,7 +50,7 @@ Error rates are not taken from submissions. The model files are the same everywh
 
 ## The check
 
-A pull request with a result may add one new file to `results/` and change nothing else. [The check](../../.github/workflows/community-results.yml) looks at the format, the SHA-256 of the model files, the texts (at most 5 % of the words may differ from ours) and whether the times are plausible: rounds within 15 % of each other, other programs below 10 % of the processor, mains power, no virtual machine. It cannot prove that a result is genuine, so a person looks at every pull request too. `npm run check -- results/<file>.json` runs it on your computer.
+A pull request with a result may add one new file to `results/` and change nothing else. [The check](../../.github/workflows/community-results.yml) looks at the format, the SHA-256 of the model files, the texts (at most 5 % of the words may differ from ours, 10 % for Whisper Tiny) and whether the times are plausible: rounds within 15 % of each other, other programs below 10 % of the processor, mains power, no virtual machine. It cannot prove that a result is genuine, so a person looks at every pull request too. `npm run check -- results/<file>.json` runs it on your computer.
 
 The site shows a model on a device from three submissions on, with the middle value of each number. Submissions count together when system, processor and number of threads are the same.
 

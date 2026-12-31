@@ -121,7 +121,8 @@ function checkModel(model, report, reference, quick, fail, first) {
   if (!reference) fail(`${at}: there are no texts of ours to compare with`);
   else {
     const difference = wordDifference(model.texts, reference);
-    if (difference > MAX_WORD_DIFFERENCE) fail(`${at}: ${(difference * 100).toFixed(1)} % of the words differ from ours, at most ${MAX_WORD_DIFFERENCE * 100} % may`);
+    const limit = kit.maxWordDifference ?? MAX_WORD_DIFFERENCE;
+    if (difference > limit) fail(`${at}: ${(difference * 100).toFixed(1)} % of the words differ from ours, at most ${limit * 100} % may`);
   }
 
   const byLength = CLIPS.map((clip, i) => ({ seconds: clip.seconds, i })).sort((a, b) => a.seconds - b.seconds);

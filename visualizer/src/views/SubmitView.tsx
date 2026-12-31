@@ -59,7 +59,7 @@ export function SubmitView({ summary }: { summary: Summary }) {
           <p>
             You need{" "}
             <a className="link" href="https://git-scm.com/downloads">Git</a> and{" "}
-            <a className="link" href="https://nodejs.org">Node.js</a> 22 or later. This fetches a few MB, not the whole repository.
+            <a className="link" href="https://nodejs.org">Node.js</a> 22 or later. This fetches about 30 MB, not the whole repository.
           </p>
           <Command>{GET}</Command>
         </Step>
