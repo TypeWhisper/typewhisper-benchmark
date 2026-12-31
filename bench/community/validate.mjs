@@ -141,7 +141,7 @@ function checkModel(model, report, reference, quick, fail, first) {
     const { start, loaded, peak } = round.memoryMb;
     if (peak < loaded || peak - start < kit.mb / 2) fail(`${where}: the memory does not fit a model of ${kit.mb} MB`);
     if (peak > report.device.memoryGb * 1024) fail(`${where}: used more memory than the computer has`);
-    if (!quick && round.otherCpu > MAX_OTHER_CPU) fail(`${where}: other programs used ${Math.round(round.otherCpu * 100)} % of the processor, at most ${MAX_OTHER_CPU * 100} % may`);
+    if (!quick && round.otherCpu > MAX_OTHER_CPU) fail(`${where}: other programs used ${Math.round(round.otherCpu * 1000) / 10} % of the processor, at most ${MAX_OTHER_CPU * 100} % may`);
   });
   if (quick) return;
   const passes = new Set(model.rounds.map((round) => JSON.stringify(round.clipMs)));

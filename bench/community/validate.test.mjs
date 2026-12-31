@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse, submittedFile } from "./check.mjs";
 import { CLIPS, HERE, MODELS, resultName, summarize } from "./kit.mjs";
 import { sampleResult } from "./sample.mjs";
-import { chipName, conditionProblems, memoryGb, VIRTUAL, windowsPowerProfile } from "./system.mjs";
+import { chipName, conditionProblems, MAX_ATTEMPTS, memoryGb, undisturbed, VIRTUAL, windowsPowerProfile } from "./system.mjs";
 import { validate, wordDifference, wordEdits } from "./validate.mjs";
 
 const references = JSON.parse(readFileSync(join(HERE, "references.json"), "utf-8"));
@@ -17,6 +17,24 @@ const broken = (change, options) => {
   change(report);
   return check(report, options).errors.join("\n");
 };
+
+describe("a round while other programs run", () => {
+  const measure = async (...shares) => {
+    const disturbed = [];
+    let passes = 0;
+    const result = await undisturbed(async () => ({ otherCpu: shares[passes++] }), (share) => disturbed.push(share));
+    return { result, passes, disturbed };
+  };
+
+  it("is measured again until it is quiet", async () => {
+    expect(await measure(0.1)).toEqual({ result: { otherCpu: 0.1 }, passes: 1, disturbed: [] });
+    expect(await measure(0.117, 0.05, 0.01)).toEqual({ result: { otherCpu: 0.05 }, passes: 2, disturbed: [0.117] });
+  });
+
+  it("is given up after a few attempts", async () => {
+    expect(await measure(...Array(9).fill(0.12))).toEqual({ result: null, passes: MAX_ATTEMPTS, disturbed: Array(MAX_ATTEMPTS).fill(0.12) });
+  });
+});
 
 describe("a submitted result", () => {
   it("is taken as the command writes it", () => {

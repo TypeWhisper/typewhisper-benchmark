@@ -80,11 +80,15 @@ export function SubmitView({ summary }: { summary: Summary }) {
               <a className="link" href="https://nodejs.org/en/download">Node.js</a> 22 or later. Fetches about 30 MB.
             </p>
             <Command>{GET}</Command>
+            <p className="mt-3">
+              If PowerShell says that running scripts is disabled, write <code className="font-mono text-[0.8125rem] text-fg">npm.cmd</code>{" "}
+              instead of <code className="font-mono text-[0.8125rem] text-fg">npm</code>.
+            </p>
           </li>
           <li className={item}>
             <span className={dot}>2</span>
             <h2 className="mb-2 text-[1.0625rem] font-semibold text-fg">Measure, 10 to 20 minutes</h2>
-            <p className="mb-3">Plug the computer in, close other programs and leave it alone. Downloads about 1 GB of models first.</p>
+            <p className="mb-3">Plug the computer in, close other programs, above all browsers, and leave it alone. Downloads about 1 GB of models first.</p>
             <Command>npm run measure</Command>
           </li>
           <li className={item}>

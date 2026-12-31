@@ -9,6 +9,17 @@ import { join } from "node:path";
 
 /** Highest share of the processors other programs may use. */
 export const MAX_OTHER_CPU = 0.1;
+export const MAX_ATTEMPTS = 3;
+
+/** Repeats a pass while other programs used too much of the processor. Null when every attempt was disturbed. */
+export async function undisturbed(pass, onDisturbed) {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const result = await pass(attempt);
+    if (result.otherCpu <= MAX_OTHER_CPU) return result;
+    onDisturbed(result.otherCpu, attempt);
+  }
+  return null;
+}
 
 const read = (path) => {
   try {

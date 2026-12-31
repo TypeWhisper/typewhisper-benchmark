@@ -13,7 +13,9 @@ npm ci --ignore-scripts
 npm run measure
 ```
 
-This downloads about 1 GB of models from Hugging Face into `bench/community/models/`, checks their SHA-256 and measures for 10 to 20 minutes. Plug the computer in, close other programs, switch power saving off and do not let it sleep. `npm run measure -- --quick --models canary-180m-flash` is a short try with one small model.
+If PowerShell says that running scripts is disabled, write `npm.cmd` instead of `npm`.
+
+This downloads about 1 GB of models from Hugging Face into `bench/community/models/`, checks their SHA-256 and measures for 10 to 20 minutes. Plug the computer in, close other programs, switch power saving off and do not let it sleep. A round during which other programs used more than 10 % of the processor is measured again; after three such attempts the command stops. `npm run measure -- --quick --models canary-180m-flash` is a short try with one small model.
 
 | `--models` | Download | |
 |---|---|---|

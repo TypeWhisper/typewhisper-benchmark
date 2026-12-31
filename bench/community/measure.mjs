@@ -16,7 +16,7 @@ import { join, relative } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseArgs } from "node:util";
 import { AUDIO_DIR, CLIPS, HELP, HERE, KIT, MODELS, resultName, RESULTS_DIR, ROUNDS, RUNTIME, summarize, SUSTAINED_MINUTES, threadsFor } from "./kit.mjs";
-import { conditionProblems, cpuInUse, MAX_OTHER_CPU, readComputer } from "./system.mjs";
+import { conditionProblems, cpuInUse, MAX_ATTEMPTS, MAX_OTHER_CPU, readComputer, undisturbed } from "./system.mjs";
 import { validate } from "./validate.mjs";
 
 const MODELS_DIR = join(HERE, "models");
@@ -27,6 +27,8 @@ const PAUSE_SECONDS = 20;
 const IDLE_MINUTES = 10;
 
 const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+const percent = (share) => `${Math.round(share * 1000) / 10} %`;
+const CLOSE = `At most ${percent(MAX_OTHER_CPU)} may be in use. Close browsers, chat, remote control and sync programs`;
 class Stop extends Error {}
 
 async function sha256(path) {
@@ -85,8 +87,8 @@ async function waitForIdle() {
   for (let waited = 0; ; waited += 5) {
     const inUse = await cpuInUse(5);
     if (inUse <= MAX_OTHER_CPU) return;
-    if (waited % 60 === 0) console.log(`  Waiting: other programs use ${Math.round(inUse * 100)} % of the processor. Close what you do not need.`);
-    if (waited >= IDLE_MINUTES * 60) throw new Stop(`The computer did not come to rest within ${IDLE_MINUTES} minutes.`);
+    if (waited % 60 === 0) console.log(`  Waiting: other programs use ${percent(inUse)} of the processor. ${CLOSE}.`);
+    if (waited >= IDLE_MINUTES * 60) throw new Stop(`The computer did not come to rest within ${IDLE_MINUTES} minutes. ${CLOSE} and start again.`);
   }
 }
 
@@ -129,12 +131,23 @@ async function main() {
   for (let round = 0; round < rounds; round++) {
     // Every round starts with another model, since a computer is warmer later on.
     for (const id of ids.map((_, i) => ids[(i + round) % ids.length])) {
-      if (!quick) {
-        await sleep(PAUSE_SECONDS);
-        await waitForIdle();
+      const title = `Round ${round + 1} of ${rounds}: ${MODELS[id].name}`;
+      if (quick) {
+        console.log(title);
+        runs[id].push(await runModel(id, dirs[id], threads));
+        continue;
       }
-      console.log(`Round ${round + 1} of ${rounds}: ${MODELS[id].name}`);
-      runs[id].push(await runModel(id, dirs[id], threads));
+      const run = await undisturbed(
+        async (attempt) => {
+          await sleep(PAUSE_SECONDS);
+          await waitForIdle();
+          console.log(attempt === 1 ? title : `${title}, again`);
+          return runModel(id, dirs[id], threads);
+        },
+        (otherCpu) => console.log(`  This round does not count: other programs used ${percent(otherCpu)} of the processor.`)
+      );
+      if (!run) throw new Stop(`Other programs disturbed this round ${MAX_ATTEMPTS} times, so the result could not be submitted. ${CLOSE} and start again. The models are kept.`);
+      runs[id].push(run);
     }
   }
   let sustained = null;
