@@ -1,5 +1,5 @@
 import { Check, Copy } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { DEVICE_PLATFORMS } from "../data/devices";
 import type { Summary } from "../data/types";
 import { OriginBadge } from "../components/model-bits";
@@ -13,17 +13,6 @@ git sparse-checkout set bench/community bench/audio/samples-librispeech-en
 cd bench/community
 npm ci --ignore-scripts`;
 
-function Step({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="grid gap-4 border-t border-hairline py-8 md:grid-cols-[14rem_minmax(0,1fr)]">
-      <h2 className="text-[1.0625rem] font-semibold">{title}</h2>
-      <div className="flex min-w-0 max-w-[46rem] flex-col gap-3 text-[0.9375rem] leading-relaxed text-muted [&_strong]:font-medium [&_strong]:text-fg">
-        {children}
-      </div>
-    </section>
-  );
-}
-
 function Command({ children }: { children: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -32,91 +21,112 @@ function Command({ children }: { children: string }) {
     setTimeout(() => setCopied(false), 2000);
   };
   return (
-    <div className="relative">
-      <pre className="overflow-x-auto rounded-xl border border-hairline-strong bg-surface py-3.5 pr-12 pl-4 font-mono text-[0.8125rem] leading-relaxed text-fg">
+    // The button has a column of its own, so long lines scroll beside it and not below it.
+    <div className="flex items-start rounded-xl border border-hairline-strong bg-surface">
+      <pre className="min-w-0 flex-1 overflow-x-auto py-3.5 pl-4 font-mono text-[0.8125rem] leading-relaxed text-fg">
         {children}
       </pre>
-      <button type="button" className="btn btn-icon absolute top-1.5 right-1.5 bg-surface" aria-label={copied ? "Copied" : "Copy commands"} onClick={copy}>
+      <button type="button" className="btn btn-icon m-1.5 shrink-0" aria-label={copied ? "Copied" : "Copy commands"} onClick={copy}>
         {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
       </button>
     </div>
   );
 }
 
+const SAMPLE = `{
+ "runtime": "sherpa-onnx 1.13.8",
+ "measuredAt": "2027-01-15",
+ "device": {
+  "platform": "windows",
+  "chip": "AMD Ryzen 7 7800X3D",
+  "cores": 8,
+  "threads": 16,
+  "memoryGb": 32,
+  "system": "Windows 11 26H2",
+  "laptop": false
+ },
+ "conditions": { "power": "mains", … },
+ "models": [
+  {
+   "id": "parakeet-v3",
+   "rounds": [
+    { "loadMs": 1612,
+      "clipMs": [354.1, 662.7, …],
+      "memoryMb": { "peak": 1130, … } }, …
+   ],
+   "texts": ["He hoped there would be …", …]
+  }, …
+ ]
+}`;
+
 export function SubmitView({ summary }: { summary: Summary }) {
   const waiting = summary.waiting ?? [];
+  const item = "relative border-l border-hairline pb-8 pl-7 last:border-transparent last:pb-0";
+  const dot = "absolute top-0 -left-3.5 grid size-7 place-items-center rounded-full border border-hairline-strong bg-raised text-sm font-semibold tabular-nums";
   return (
     <>
       <PageHead
         label="Community results"
-        title="Add your computer."
-        lede="Measure how fast local speech models run on your Windows or Linux computer and send the result to GitHub. It takes about 20 minutes, most of it waiting."
+        title="How fast is your computer?"
+        lede="Measure local speech models on your Windows or Linux computer. You get your own numbers, and you can add them to this benchmark."
       />
-      <div className="wrap">
-        <Step title="1. Get the benchmark">
-          <p>
-            You need{" "}
-            <a className="link" href="https://git-scm.com/downloads">Git</a> and{" "}
-            <a className="link" href="https://nodejs.org">Node.js</a> 22 or later. This fetches about 30 MB, not the whole repository.
+      <div className="wrap grid gap-12 border-t border-hairline pt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <ol className="ml-3.5 min-w-0 text-[0.9375rem] leading-relaxed text-muted">
+          <li className={item}>
+            <span className={dot}>1</span>
+            <h2 className="mb-2 text-[1.0625rem] font-semibold text-fg">Get it</h2>
+            <p className="mb-3">
+              Needs <a className="link" href="https://git-scm.com/downloads">Git</a> and{" "}
+              <a className="link" href="https://nodejs.org/en/download">Node.js</a> 22 or later. Fetches about 30 MB.
+            </p>
+            <Command>{GET}</Command>
+          </li>
+          <li className={item}>
+            <span className={dot}>2</span>
+            <h2 className="mb-2 text-[1.0625rem] font-semibold text-fg">Measure, 10 to 20 minutes</h2>
+            <p className="mb-3">Plug the computer in, close other programs and leave it alone. Downloads about 1 GB of models first.</p>
+            <Command>npm run measure</Command>
+          </li>
+          <li className={item}>
+            <span className={dot}>3</span>
+            <h2 className="mb-2 text-[1.0625rem] font-semibold text-fg">Send the file, if you like</h2>
+            <p className="mb-3">
+              The command writes one file to <code className="font-mono text-[0.8125rem] text-fg">bench/community/results/</code>{" "}
+              and sends nothing. To submit it, open the GitHub link the command ends with, paste the content of the file and
+              choose <strong className="font-medium text-fg">Propose changes</strong>.
+            </p>
+            <p>
+              GitHub makes a pull request of it under your account name and a check compares it with our runs. You publish the
+              measurements under <a className="link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+            </p>
+          </li>
+        </ol>
+        <aside className="min-w-0">
+          <h2 className="mb-1 text-[1.0625rem] font-semibold">This is all you send</h2>
+          <p className="mb-3 text-sm text-muted">No name, computer name, serial number, path or recording of yours.</p>
+          <pre className="overflow-x-auto rounded-xl border border-hairline-strong bg-surface px-4 py-3.5 font-mono text-xs leading-relaxed text-fg">{SAMPLE}</pre>
+        </aside>
+      </div>
+      <div className="wrap mt-12">
+        <section className="border-t border-hairline pt-8">
+          <h2 className="text-[1.0625rem] font-semibold">Three submissions put a processor on the leaderboard</h2>
+          <p className="mt-2 max-w-3xl text-[0.9375rem] text-muted">
+            It shows the middle value of each number and says who measured: <OriginBadge submissions={3} /> or{" "}
+            <OriginBadge />. The error rates stay the ones we measured.
           </p>
-          <Command>{GET}</Command>
-        </Step>
-        <Step title="2. Measure">
-          <p>
-            Plug the computer in, close other programs and leave it alone while it runs. The first run downloads three
-            models, about 1 GB, from Hugging Face.
-          </p>
-          <Command>npm run measure</Command>
-        </Step>
-        <Step title="3. Read the file">
-          <p>
-            The command writes one file to <code className="font-mono text-fg">bench/community/results/</code> and sends
-            nothing. Everything in it becomes public once you submit it.
-          </p>
-          <p>
-            <strong>In the file:</strong> processor, cores, memory size, system version, laptop or desktop, power mode, the
-            date, times, memory use, temperature on Linux and the texts of our public test recordings.
-          </p>
-          <p>
-            <strong>Not in it:</strong> your name, the computer&apos;s name, serial numbers, file paths or recordings of your own.
-          </p>
-        </Step>
-        <Step title="4. Submit it">
-          <p>
-            The command ends with a link to GitHub. It opens a new file with the right name: paste the whole content of
-            your result there and choose <strong>Propose changes</strong>. GitHub makes a pull request of it under your
-            account name.
-          </p>
-          <p>
-            A check looks at the model files, the texts and the times, then one of us takes it in. You publish the
-            measurements under <a className="link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
-          </p>
-        </Step>
-        <Step title="What happens next">
-          <p>
-            From three submissions on, your processor appears under “Measured on” with the mark{" "}
-            <OriginBadge submissions={3} /> and the middle value of each number. Devices without that mark are{" "}
-            <OriginBadge />.
-          </p>
-          <p>You send speed, wait, memory and heat. The error rates stay the ones we measured.</p>
-          {waiting.length > 0 && (
-            <>
-              <p>
-                <strong>These processors need more submissions:</strong>
-              </p>
-              <ul className="border-t border-hairline">
-                {waiting.map((device) => (
-                  <li key={`${device.platform} ${device.name} ${device.soc}`} className="flex flex-wrap items-baseline justify-between gap-x-4 border-b border-hairline py-2">
-                    <span>
-                      <span className="text-fg">{device.name}</span> · {device.soc} · {DEVICE_PLATFORMS[device.platform]}
-                    </span>
-                    <span className="tabular-nums">{device.submissions} of 3</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Step>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {waiting.map((device) => (
+              <li key={device.name} className="rounded-xl border border-hairline p-4">
+                <p className="font-medium">{device.name}</p>
+                <p className="text-sm text-muted">{device.soc} · {DEVICE_PLATFORMS[device.platform]}</p>
+                <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
+                  {[1, 2, 3].map((n) => <span key={n} className={n <= (device.submissions ?? 0) ? "h-1.5 w-8 rounded-full bg-primary" : "h-1.5 w-8 rounded-full bg-fg/10"} />)}
+                  <span className="ml-1.5">{device.submissions} of 3</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </>
   );
