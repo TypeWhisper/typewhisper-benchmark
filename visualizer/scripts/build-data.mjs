@@ -396,7 +396,8 @@ export function buildCommunity(reports, reference) {
 /* ------------------------------------------------------------------------------------------ */
 
 function readJson(path) {
-  return JSON.parse(readFileSync(path, "utf-8"));
+  // A result pasted into GitHub may start with a byte order mark.
+  return JSON.parse(readFileSync(path, "utf-8").replace(/^\uFEFF/, ""));
 }
 
 /** References by suite id, from bench/tests (the runner's suite definitions). */

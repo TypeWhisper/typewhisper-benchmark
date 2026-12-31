@@ -63,7 +63,7 @@ function main(args) {
     const references = JSON.parse(readFileSync(join(HERE, "references.json"), "utf-8"));
     const [name, content] = pullRequest ? submittedFile(args[1], args[2]) : [basename(args[0]), readFileSync(args[0], "utf-8")];
     const existing = readdirSync(RESULTS_DIR).filter((file) => file.endsWith(".json") && file !== name)
-      .map((file) => JSON.parse(readFileSync(join(RESULTS_DIR, file), "utf-8")));
+      .map((file) => parse(readFileSync(join(RESULTS_DIR, file), "utf-8")));
     const report = parse(content);
     const { errors, warnings } = validate(report, { references, name, existing });
     if (errors.length) throw new Error(errors.join("\n- "));
