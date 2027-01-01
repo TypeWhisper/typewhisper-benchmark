@@ -53,7 +53,7 @@ function summarize(runs: Json[]): Json {
   return {
     ...summary,
     coresBusy: round(median(passes.map((run) => run.setCpuMs / setMs(run))), 1),
-    otherCpu: Math.max(...runs.map((run) => Math.max(run.otherCpu, run.setOtherCpu ?? 0))),
+    otherCpu: Math.max(...runs.filter((run) => run.kind !== "sample").map((run) => Math.max(run.otherCpu, run.setOtherCpu ?? 0))),
     memory: { ...summary.memory, ...(gpu.length ? { peakGpuMb: Math.round(median(gpu.filter((run) => run.setCpuMs !== undefined).map((run) => run.gpu.peakMb))) } : {}) },
     ...(gpu.length ? { gpu: { maxCelsius: Math.max(...gpu.map((run) => run.gpu.maxCelsius)), maxFan: Math.max(...gpu.map((run) => run.gpu.maxFan)) } } : {}),
     sustained: sustained && { minutes: sustained.minutes, firstMs: sustained.firstMs, lastMs: sustained.lastMs, slowdown: sustained.slowdown },
