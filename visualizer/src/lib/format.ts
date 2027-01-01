@@ -14,6 +14,11 @@ export function formatPercent(value: number, digits = 1): string {
   return `${decimal(value * 100, digits)}${isGerman() ? "\u00a0%" : "%"}`;
 }
 
+/** "2.9 / 2.4%": the error rate on a device and the benchmark's on the same clips, never split over two lines. */
+export function formatRatePair({ wer, reference }: { wer: number; reference: number }): string {
+  return `${decimal(wer * 100, 1)}\u00a0/\u00a0${formatPercent(reference)}`;
+}
+
 export function formatUnit(unit: Unit, value: number | null | undefined): string {
   if (value == null || Number.isNaN(value)) return "–";
   switch (unit) {

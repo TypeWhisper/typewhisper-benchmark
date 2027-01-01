@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { bestValue, METRICS, betterFirst, type Column, type Row, type Value } from "../data/metrics";
 import type { Summary } from "../data/types";
-import { formatMetric } from "../lib/format";
+import { formatMetric, formatRatePair } from "../lib/format";
 import type { Dir } from "../lib/url-state";
 import { ValueText } from "./LeaderboardTable";
 import { PhoneModelCell } from "./model-bits";
@@ -63,7 +63,9 @@ export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort, co
           // Rows without a value come last.
           const rank = row.values[sortColumn.id]?.v != null ? index + 1 : null;
           const measured = werColumns.filter((candidate) => row.values[candidate.id].v != null);
-          const open = werColumns.filter((candidate) => row.values[candidate.id].v == null && !row.values[candidate.id].skipped);
+          const open = werColumns.filter((candidate) => row.values[candidate.id].v == null && !row.values[candidate.id].skipped && !row.values[candidate.id].compared);
+          const compared = (differs: boolean) => werColumns.filter((candidate) => row.values[candidate.id].compared?.differs === differs);
+          const pairs = (list: Column[]) => list.map((candidate) => `${candidate.lang?.toUpperCase()}\u00a0${formatRatePair(row.values[candidate.id].compared!)}`).join(" · ");
           const unsupported = werColumns.filter((candidate) => row.values[candidate.id].skipped);
           const languages = (list: Column[]) => list.map((candidate) => candidate.lang?.toUpperCase()).join(", ");
           return (
@@ -99,6 +101,8 @@ export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort, co
                       </ul>
                     </>
                   )}
+                  {compared(true).length > 0 && <p className="mt-1 text-xs text-muted tabular-nums">{tr("Differs (here / full benchmark): {values}", { values: pairs(compared(true)) })}</p>}
+                  {compared(false).length > 0 && <p className="mt-1 text-xs text-muted tabular-nums">{tr("Sample only, other model file (here / full benchmark): {values}", { values: pairs(compared(false)) })}</p>}
                   {open.length > 0 && <p className="mt-1 text-xs text-muted">{tr("Not measured yet: {languages}", { languages: languages(open) })}</p>}
                   {unsupported.length > 0 && <p className="mt-1 text-xs text-muted">{tr("Not supported: {languages}", { languages: languages(unsupported) })}</p>}
                 </div>

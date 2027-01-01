@@ -97,6 +97,8 @@ export interface PhoneEntry {
   wer: Record<string, "phone" | "mac">;
   /** Behind each "mac": clips with the same words, of how many. */
   sample: Record<string, [same: number, clips: number]>;
+  /** Samples that do not carry the Mac's error rate over: `differs` is too far off, the others ran another model file. */
+  compared?: Record<string, { wer: number; reference: number; clips: number; differs: boolean }>;
   /** Suites that ran on the phone. */
   cells: Record<string, Cell>;
   /** Submissions behind the numbers, for community devices. */

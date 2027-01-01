@@ -351,6 +351,8 @@ export interface Value {
   placeholder?: string;
   /** Why there is no value, for hover text and screen readers. */
   reason?: string;
+  /** Measured in a sample only: the error rate here and the benchmark's on the same clips. */
+  compared?: { wer: number; reference: number; differs: boolean };
   /** The error rate was computed on the phone, not taken from the Mac. */
   onPhone?: boolean;
 }

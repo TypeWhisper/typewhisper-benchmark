@@ -176,6 +176,21 @@ describe("a computer of ours", () => {
     expect(scoped.find((candidate) => candidate.id === "speed")!.help).toContain("20 of the 30");
   });
 
+  it("shows both error rates of a sample instead of calling the language not measured", () => {
+    const sample = (wer: number, reference: number, differs: boolean) => ({ de: { wer, reference, clips: 30, differs } });
+    const data = { ...computer, entries: {
+      off: entry({ compared: sample(0.0294, 0.0243, true) }),
+      other: entry({ compared: sample(0.0293, 0.0293, false) }),
+      open: entry({}),
+    } };
+    const [off, other, open] = phoneRows(summary, data, scoped, { tw: "all", q: "" }).map((row) => row.values["wer-de"]);
+    expect(off).toMatchObject({ v: null, placeholder: "differs", reason: "German differs: 2.9% here, 2.4% in our full benchmark, on the same 30 clips" });
+    expect(other).toMatchObject({ v: null, placeholder: "sample only" });
+    expect(other.reason).toContain("another model file: 2.9% here, 2.9%");
+    expect(open).toMatchObject({ placeholder: "not yet", reason: "German is not measured yet" });
+    expect(withValues(summary, data, scoped).hidden).toEqual(["en", "fr"]);
+  });
+
   it("marks the engines of the app on that system only, not the Mac's", () => {
     const tw = (inApp: boolean) => phoneRows(summary, { ...computer, entries: { x: entry({ modelId: "whisper-cpp:small", inApp }) } }, scoped, { tw: "all", q: "" })[0].meta.tw;
     expect(tw(true)).toEqual({ status: "engine", note: "Offered in TypeWhisper for Windows." });

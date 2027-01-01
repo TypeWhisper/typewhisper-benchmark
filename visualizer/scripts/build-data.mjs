@@ -287,8 +287,9 @@ const PHONE_SAMPLE_TOLERANCE = 0.005;
 
 /**
  * One phone report for the site. `wer` says per language where the error rate comes from: "phone"
- * when the suites ran there (then in `cells`), "mac" when a sample gave the Mac's texts. Languages
- * the model supports that are in neither are not measured yet.
+ * when the suites ran there (then in `cells`), "mac" when a sample gave the Mac's texts. `compared`
+ * has the samples that do not carry the Mac's error rate over: too far off, or from other weights.
+ * Languages the model supports that are in neither are not measured yet.
  */
 export function phoneEntry(report, models) {
   const { summary } = report;
@@ -296,6 +297,7 @@ export function phoneEntry(report, models) {
   const modelId = macFile ? Object.keys(models).find((id) => models[id].file === macFile) : undefined;
   const wer = {};
   const sample = {};
+  const compared = {};
   const cells = {};
   for (const check of report.accuracy ?? []) {
     if (!check.suites) continue;
@@ -303,9 +305,13 @@ export function phoneEntry(report, models) {
     for (const [suite, { clips, wer: value }] of Object.entries(check.suites)) cells[suite] = { n: clips, ok: clips, wer: value };
   }
   for (const check of report.text ?? []) {
-    if (wer[check.language] || !modelId || !report.reference.sameWeights || check.referenceWer == null) continue;
+    if (wer[check.language] || !modelId || check.referenceWer == null) continue;
     // Both rates have four decimals; without rounding, 0.1 - 0.095 is above 0.005.
-    if (Number(Math.abs(check.wer - check.referenceWer).toFixed(4)) > PHONE_SAMPLE_TOLERANCE) continue;
+    const differs = Number(Math.abs(check.wer - check.referenceWer).toFixed(4)) > PHONE_SAMPLE_TOLERANCE;
+    if (differs || !report.reference.sameWeights) {
+      compared[check.language] = { wer: check.wer, reference: check.referenceWer, clips: check.clips, differs };
+      continue;
+    }
     wer[check.language] = "mac";
     sample[check.language] = [check.sameWords, check.clips];
   }
@@ -329,6 +335,7 @@ export function phoneEntry(report, models) {
     at: report.measuredAt.slice(0, 10),
     wer,
     sample,
+    ...(Object.keys(compared).length && { compared }),
     cells,
   };
 }
@@ -360,7 +367,7 @@ const COMMUNITY_REFERENCE = "honor-magic5-pro";
 const IN_APP = { windows: ["parakeet-v3", "canary-180m-flash"] };
 
 /** A model on a computer, each number the middle one of `runs`. The numbers come from the raw times. */
-function computerEntry(base, runs, inApp) {
+function computerEntry({ compared: _ofThePhone, ...base }, runs, inApp) {
   const middle = (key, digits = 0) => Number(median(runs.map((run) => run[key])).toFixed(digits));
   return {
     ...base,
