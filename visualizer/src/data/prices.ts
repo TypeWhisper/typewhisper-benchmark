@@ -52,7 +52,6 @@ const GROQ_MINIMUM = "Billed for at least 10 s per request, so a shorter dictati
 const OPENAI_ESTIMATE = "OpenAI bills audio tokens; this is its estimated cost per minute.";
 const COHERE_VIA_OPENROUTER =
   "Cohere's own API names no price per audio hour, only a trial key or dedicated Model Vault instances. This is what OpenRouter charges for the model, served by Cohere.";
-const FISH_LAUNCH = (launch: number) => `From 1 January 2027. The launch price until 31 December 2026 is $${launch.toFixed(2)}.`;
 const RESON8_PLAN = "Launch plan rate, billed per second; the Scale plan is 12.5% cheaper.";
 const RESONANT_1 = "Reson8's price list no longer names Resonant-1; this is the price of its successor, Rumble-2.";
 
@@ -88,8 +87,8 @@ export const PRICES: Record<string, ModelPrice> = {
   "elevenlabs:scribe_v3_live-multilang": usd(0.22, ELEVENLABS, "Nov 2026"),
   "elevenlabs:scribe_v2_realtime": usd(0.22, ELEVENLABS, "Nov 2026"),
 
-  "fish-audio:transcribe-2-pro": usd(0.16, FISH_AUDIO, "Dec 2026", FISH_LAUNCH(0.06)),
-  "fish-audio:transcribe-stream-2": usd(0.26, FISH_AUDIO, "Dec 2026", `${FISH_LAUNCH(0.12)} ${SESSION_BILLING}`),
+  "fish-audio:transcribe-2-pro": usd(0.16, FISH_AUDIO, "Jan 2027"),
+  "fish-audio:transcribe-stream-2": usd(0.26, FISH_AUDIO, "Jan 2027", SESSION_BILLING),
 
   "gemini:gemini-transcribe-1": usd(0.19, GEMINI, "Dec 2026", GEMINI_ESTIMATE),
   "gemini:gemini-transcribe-live-1": usd(0.38, GEMINI, "Dec 2026", GEMINI_ESTIMATE),
