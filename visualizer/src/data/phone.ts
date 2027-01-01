@@ -56,7 +56,7 @@ function phoneMeta(id: string, entry: PhoneEntry, platform: PhonePlatform): Mode
     name: entry.name,
     short: entry.name,
     runtime: entry.runtime,
-    quant: /^(INT|Q)\d/.test(entry.detail) ? entry.detail : undefined,
+    quant: /^(INT|Q|F)\d/.test(entry.detail) ? entry.detail : undefined,
     tw: entry.inApp ? { status: "engine", note: `Offered in TypeWhisper for ${APP_SYSTEM[platform]}.` } : base.tw.status === "engine" ? { status: "reference" } : base.tw,
   };
 }
@@ -72,7 +72,7 @@ export function phoneColumns(summary: Summary, info: PhoneInfo, state: Pick<AppS
     measured("wait", "10 s clip", `Time until the text of a 10 s clip is there on the ${phone}, with the model loaded. Lower is better.`),
     measured("idle", "After idle", `The same 10 s clip when the model first has to be loaded${computer ? ", with its files still in the system's file cache" : " from storage"}. Lower is better.`),
     measured("memory", "Memory", computer
-      ? "How much the process grows with the model, at its highest point. Counted differently than on phones. Lower is better."
+      ? `How much the process grows with the model, at its highest point${isCommunity(info) ? "" : ", without model files that a runtime maps instead of loading"}. Counted differently than on phones. Lower is better.`
       : info.platform === "ios"
       ? `Most memory iOS counted for the app on the ${phone}, with what the GPU and the Neural Engine use. Counted differently than on Android. Lower is better.`
       : `Most memory the model and its runtime took on the ${phone}, without the mapped model file. Counted differently than on the iPhone. Lower is better.`),
@@ -124,15 +124,20 @@ export function emptyNote(entry: PhoneEntry): string {
 }
 
 export function phoneRows(summary: Summary, phone: PhoneInfo, columns: Column[], state: Pick<AppState, "tw" | "q">): Row[] {
-  const names = Object.values(phone.entries).map((entry) => entry.name);
-  // The dots show names alone, so a model with two runtimes gets the runtime's place added there.
-  const short = (entry: PhoneEntry) => (names.filter((name) => name === entry.name).length > 1 ? `${entry.name} (${runsOn(entry)})` : entry.name);
+  // The dots show names alone, so a model with two runtimes gets what tells them apart added there:
+  // the runtime's place, or its name when both run in the same place.
+  const short = (entry: PhoneEntry) => {
+    const twins = Object.values(phone.entries).filter((other) => other.name === entry.name);
+    if (twins.length < 2) return entry.name;
+    const samePlace = twins.filter((other) => runsOn(other) === runsOn(entry)).length > 1;
+    return `${entry.name} (${samePlace ? entry.runtime.split(" ")[0] : runsOn(entry)})`;
+  };
   return Object.entries(phone.entries)
     .map(([id, entry]): Row => ({
       id,
       meta: { ...phoneMeta(id, entry, phone.platform), short: short(entry) },
       phone: entry,
-      ...((phone.platform === "ios" || isComputer(phone)) && { place: runsOn(entry) }),
+      ...((phone.platform === "ios" || (isComputer(phone) && !cpuOnly(phone))) && { place: runsOn(entry) }),
       values: Object.fromEntries(columns.map((column) => [column.id, phoneValue(summary, entry, column, isComputer(phone))])),
     }))
     .filter(({ id, meta }) => (state.tw === "all" || meta.tw.status === state.tw) && matchesQuery(state.q, [id, meta.name, meta.org, meta.family, meta.runtime, meta.tw.plugin]));

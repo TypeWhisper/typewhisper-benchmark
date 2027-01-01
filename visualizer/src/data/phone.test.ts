@@ -182,6 +182,13 @@ describe("a computer of ours", () => {
     expect(tw(false)).toEqual({ status: "reference" });
   });
 
+  it("tells two runtimes of a model apart by place, or by name in the same place", () => {
+    const shorts = (...runtimes: string[]) => phoneRows(summary, { ...computer, entries: Object.fromEntries(runtimes.map((runtime, i) => [`${i}`, entry({ runtime })])) }, scoped, { tw: "all", q: "" }).map((row) => row.meta.short);
+    expect(shorts("sherpa-onnx 1 (CPU)", "whisper.cpp b1 (CPU)")).toEqual(["Model (sherpa-onnx)", "Model (whisper.cpp)"]);
+    expect(shorts("CrispASR 1 (CPU)", "CrispASR 1 (CUDA)")).toEqual(["Model (CPU)", "Model (GPU)"]);
+    expect(shorts("CrispASR 1 (CPU)")).toEqual(["Model"]);
+  });
+
   it("says CPU only until a model ran on the graphics card", () => {
     const on = (...runtimes: string[]) => ({ ...computer, entries: Object.fromEntries(runtimes.map((runtime, i) => [`${i}`, entry({ runtime })])) });
     expect(cpuOnly(on("sherpa-onnx (CPU)"))).toBe(true);

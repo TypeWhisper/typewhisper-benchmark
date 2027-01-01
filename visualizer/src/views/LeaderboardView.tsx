@@ -125,7 +125,7 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
         {computer ? (
           <p>
             Speed, wait and memory are from this computer{cpuOnly(phone) ? ", measured on the processor only" : ""}. The error rates are from our
-            other runs of the same models.
+            other runs of the same models. Memory leaves out model files that a runtime maps instead of loading, as CrispASR does.
           </p>
         ) : (<>
         <p>
@@ -239,7 +239,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
     .map((row) => ({
       id: row.id,
       label: phone ? row.meta.name : row.meta.short,
-      sub: row.meta.short === row.meta.name ? undefined : row.place,
+      sub: phone && row.meta.short !== row.meta.name ? row.meta.short.slice(row.meta.name.length + 2, -1) : undefined, // "Name (sub)"
       model: phone ? (row.phone?.modelId ?? null) : row.id,
       v: row.values[chartColumn.id].v as number,
       emphasis: row.meta.tw.status === "engine",
