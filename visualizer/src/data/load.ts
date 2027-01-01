@@ -19,6 +19,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 let summaryPromise: Promise<Summary> | null = null;
+let loadedSummary: Summary | null = null;
 
 export function loadSummary(): Promise<Summary> {
   // The build-time version busts GitHub Pages' cache after every deploy.
@@ -27,6 +28,7 @@ export function loadSummary(): Promise<Summary> {
       suite.name = trData(suite.name);
       suite.description = trData(suite.description);
     }
+    loadedSummary = summary;
     return summary;
   });
   summaryPromise.catch(() => {
@@ -49,8 +51,9 @@ export function loadClips(suiteId: string, version: string): Promise<ClipFile> {
 }
 
 export function useSummary(attempt: number): Loadable<Summary> {
-  const [state, setState] = useState<Loadable<Summary>>({ status: "loading" });
+  const [state, setState] = useState<Loadable<Summary>>(() => (loadedSummary ? { status: "ready", data: loadedSummary } : { status: "loading" }));
   useEffect(() => {
+    if (loadedSummary) return;
     let cancelled = false;
     loadSummary().then(
       (data) => !cancelled && setState({ status: "ready", data }),

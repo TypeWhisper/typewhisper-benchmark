@@ -85,7 +85,7 @@ function SearchBox() {
     return () => window.clearTimeout(timer);
   }, [text, state.q, navigate]);
   return (
-    <div className="field min-w-0 flex-1 sm:max-w-64">
+    <div className="field min-w-40 flex-1 sm:max-w-64">
       <label htmlFor={id}>{tr("Search")}</label>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
