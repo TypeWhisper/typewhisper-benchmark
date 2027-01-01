@@ -10,6 +10,8 @@ import {
   buildColumns,
   buildRows,
   categoryName,
+  inSentence,
+  tierSuites,
   chartMax,
   chartScale,
   defaultTranscriptSuite,
@@ -40,6 +42,8 @@ import { ValueText } from "../components/LeaderboardTable";
 import { Direction, PageHead, Section } from "../components/ui";
 import { SpeedCaveat } from "./LeaderboardView";
 import { hasKey } from "../data/links";
+import { embed } from "../lib/embed";
+import { rich, tr } from "../lib/i18n";
 
 interface Preset {
   label: string;
@@ -50,35 +54,35 @@ interface Preset {
 
 const PRESETS: Preset[] = [
   {
-    label: "TypeWhisper's local defaults",
-    description: "The default model of the Parakeet, Cohere and Granite plugins",
+    label: tr("TypeWhisper's local defaults"),
+    description: tr("The default model of the Parakeet, Cohere and Granite plugins"),
     models: ["fluidaudio:parakeet-ultra", "crispasr:cohere-transcribe-2.0-q5_k", "mlx-audio:granite-speech-5.0-470m-turboctc"],
   },
   {
-    label: "German dictation",
-    description: "Parakeet Ultra, Cohere Transcribe 2, Granite 5.0 2B and Whisper large-v3-turbo on German",
+    label: tr("German dictation"),
+    description: tr("Parakeet Ultra, Cohere Transcribe 2, Granite 5.0 2B and Whisper large-v3-turbo on German"),
     models: ["fluidaudio:parakeet-ultra", "crispasr:cohere-transcribe-2.0-q5_k", "mlx-audio:granite-speech-5.0-2b", "whisper-cpp:large-v3-turbo"],
     lang: "de",
   },
   {
-    label: "Parakeet family",
-    description: "v2, v3, Ultra and Fluid Speech Mini on FluidAudio",
+    label: tr("Parakeet family"),
+    description: tr("v2, v3, Ultra and Fluid Speech Mini on FluidAudio"),
     models: ["fluidaudio:parakeet-ultra", "fluidaudio:parakeet-tdt-0.6b-v3", "fluidaudio:parakeet-tdt-0.6b-v2", "fluidaudio:fluid-speech-mini"],
     lang: "en",
   },
   {
-    label: "Whisper sizes",
-    description: "tiny to large-v3 through whisper.cpp",
+    label: tr("Whisper sizes"),
+    description: tr("tiny to large-v3 through whisper.cpp"),
     models: ["whisper-cpp:tiny", "whisper-cpp:base", "whisper-cpp:small", "whisper-cpp:medium", "whisper-cpp:large-v3", "whisper-cpp:large-v3-turbo"],
   },
   {
-    label: "Cloud APIs",
-    description: "OpenAI and Groq against the best local engine",
+    label: tr("Cloud APIs"),
+    description: tr("OpenAI and Groq against the best local engine"),
     models: ["openai:gpt-4o-transcribe", "openai:gpt-4o-mini-transcribe", "openai:whisper-1", "groq:whisper-large-v3", "fluidaudio:parakeet-ultra"],
   },
   {
-    label: "Russian",
-    description: "GigaAM v3 with punctuation against Parakeet, Whisper and GPT-4o",
+    label: tr("Russian"),
+    description: tr("GigaAM v3 with punctuation against Parakeet, Whisper and GPT-4o"),
     models: ["sherpa-onnx:gigaam-v3-rnnt-punct", "fluidaudio:parakeet-ultra", "whisper-cpp:large-v3", "openai:gpt-4o-transcribe"],
     lang: "ru",
   },
@@ -92,9 +96,9 @@ function EmptyCompare({ summary, known }: { summary: Summary; known: string[] })
   return (
     <>
       <PageHead
-        label="Compare"
-        title="Put two to six models side by side."
-        lede="Pick models here or tick them in the leaderboard. The page address keeps the selection, so you can send the comparison as a link."
+        label={tr("Compare")}
+        title={tr("Put two to six models side by side.")}
+        lede={tr("Pick models here or tick them in the leaderboard. The page address keeps the selection, so you can send the comparison as a link.")}
       />
       <div className="wrap">
         <div className="flex flex-wrap items-center gap-3">
@@ -109,7 +113,7 @@ function EmptyCompare({ summary, known }: { summary: Summary; known: string[] })
             onPick={(id) => navigate((s) => ({ ...s, models: [...s.models, id].slice(0, MAX_COMPARE) }), { replace: true })}
           />
         </div>
-        <h2 className="section-title mt-12">Or start from a common question</h2>
+        <h2 className="section-title mt-12">{tr("Or start from a common question")}</h2>
         <ul className="mt-5 grid gap-x-8 border-t border-hairline sm:grid-cols-2 lg:grid-cols-3">
           {presets.map((preset) => (
             <li key={preset.label} className="border-b border-hairline">
@@ -142,12 +146,10 @@ function HeadlineTable({
   return (
     <div className="table-scroll -mx-[var(--gutter)] px-[var(--gutter)]">
       <table className="data-table sm:min-w-[36rem]">
-        <caption className="visually-hidden">Headline metrics of the compared models</caption>
+        <caption className="visually-hidden">{tr("Headline metrics of the compared models")}</caption>
         <thead>
           <tr>
-            <th scope="col" className="sticky-col min-w-[5.5rem] max-sm:pl-0 sm:min-w-[9rem]">
-              Metric
-            </th>
+            <th scope="col" className="sticky-col min-w-[5.5rem] max-sm:pl-0 sm:min-w-[9rem]">{tr("Metric")}</th>
             {rows.map((row) => (
               <th key={row.id} scope="col" className="num min-w-[6.5rem] align-bottom normal-case tracking-normal max-sm:px-2 max-sm:whitespace-normal sm:min-w-[8.5rem]">
                 <span className="inline-flex items-baseline gap-1.5 font-sans text-[0.8125rem] leading-snug font-semibold text-fg">
@@ -184,7 +186,7 @@ function HeadlineTable({
                         {value?.v != null && best != null && !isBest && values.length > 1
                           ? formatGap(column.metric, value.v, best)
                           : isBest
-                            ? "best"
+                            ? tr("best")
                             : ""}
                       </span>
                     </td>
@@ -231,7 +233,7 @@ function Breakdown({ summary, rows, colors }: { summary: Summary; rows: Row[]; c
       : suites.map((suite) => ({
           key: suite,
           label: summary.suites[suite].name,
-          sub: `${summary.suites[suite].clips} clips · ${summary.suites[suite].origin === "public" ? "real recordings" : "synthetic"}${summary.suites[suite].tier === "diagnostic" ? " · diagnostic" : ""}`,
+          sub: [tr("{n} clips", { n: summary.suites[suite].clips }), summary.suites[suite].origin === "public" ? tr("real recordings") : tr("synthetic"), summary.suites[suite].tier === "diagnostic" ? tr("diagnostic") : ""].filter(Boolean).join(" · "),
           suites: [suite],
           link: (s: AppState) => withView(s, "suite", { suite }),
         }));
@@ -239,35 +241,27 @@ function Breakdown({ summary, rows, colors }: { summary: Summary; rows: Row[]; c
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="segmented" role="group" aria-label="Group by">
-          <button type="button" aria-pressed={state.group === "suite"} onClick={() => navigate((s) => ({ ...s, group: "suite" }), { replace: true })}>
-            By suite
-          </button>
+        <div className="segmented" role="group" aria-label={tr("Group by")}>
+          <button type="button" aria-pressed={state.group === "suite"} onClick={() => navigate((s) => ({ ...s, group: "suite" }), { replace: true })}>{tr("By suite")}</button>
           <button
             type="button"
             aria-pressed={state.group === "category"}
             onClick={() => navigate((s) => ({ ...s, group: "category" }), { replace: true })}
-          >
-            By category
-          </button>
+          >{tr("By category")}</button>
         </div>
-        <p className="meta flex items-center gap-2">
-          WER, lower is better. Shading: points behind the best of these models
-          <span className="inline-flex overflow-hidden rounded-sm" aria-hidden="true">
+        <p className="meta flex items-center gap-2">{rich("WER, lower is better. Shading: points behind the best of these models{scale}0 → 10+", { scale: <span className="inline-flex overflow-hidden rounded-sm" aria-hidden="true">
             {[0, 0.25, 0.5, 0.75, 1].map((level) => (
               <span key={level} className="h-3 w-4" style={{ background: `rgba(var(--heat), ${level * 0.42})` }} />
             ))}
-          </span>
-          0 → 10+
-        </p>
+          </span> })}</p>
       </div>
       <div className="table-scroll -mx-[var(--gutter)] px-[var(--gutter)]">
         <table className="data-table min-w-[40rem]">
-          <caption className="visually-hidden">WER per {state.group}</caption>
+          <caption className="visually-hidden">{state.group === "suite" ? tr("WER per suite") : tr("WER per category")}</caption>
           <thead>
             <tr>
               <th scope="col" className="sticky-col min-w-[13rem]">
-                {state.group === "suite" ? "Suite" : "Category"}
+                {state.group === "suite" ? tr("Suite") : tr("Category")}
               </th>
               {rows.map((row) => (
                 <th key={row.id} scope="col" className="num normal-case tracking-normal">
@@ -277,9 +271,7 @@ function Breakdown({ summary, rows, colors }: { summary: Summary; rows: Row[]; c
                   </span>
                 </th>
               ))}
-              <th scope="col" className="num">
-                Best of all
-              </th>
+              <th scope="col" className="num">{tr("Best of all")}</th>
             </tr>
           </thead>
           <tbody>
@@ -311,7 +303,7 @@ function Breakdown({ summary, rows, colors }: { summary: Summary; rows: Row[]; c
                     const gap = v != null && best != null ? Math.max(0, v - best) : 0;
                     const isBest = v != null && !partial && v === best && complete.length > 1;
                     const notRun = partial
-                      ? ` · not run on ${listJoin(missing.map((suite) => summary.suites[suite]?.name ?? suite))}, so not directly comparable`
+                      ? tr(" · not run on {names}, so not directly comparable", { names: listJoin(missing.map((suite) => summary.suites[suite]?.name ?? suite)) })
                       : "";
                     return (
                       <td
@@ -321,12 +313,12 @@ function Breakdown({ summary, rows, colors }: { summary: Summary; rows: Row[]; c
                         title={
                           v != null
                             ? `${rows[index].meta.name}: ${formatMetric("wer", v)}${gap > 0 && !partial ? ` (${formatGap("wer", v, best ?? v)})` : ""}${notRun}`
-                            : "Not run"
+                            : tr("Not run")
                         }
                       >
                         {v != null ? formatMetric("wer", v) : <span className="text-muted">–</span>}
                         {partial && (
-                          <sup className="ml-0.5 text-muted" aria-label="ran on fewer suites">
+                          <sup className="ml-0.5 text-muted" aria-label={tr("ran on fewer suites")}>
                             *
                           </sup>
                         )}
@@ -387,10 +379,10 @@ export function CompareView({ summary }: { summary: Summary }) {
 
   const chartColumns = columns.filter((column) => column.metric !== "cer" && column.metric !== "price" && column.metric !== "rtf");
   const scopeText = [
-    lang === "all" ? "All languages" : languageName(lang),
-    tier === "all" ? "all suites" : `${tier} suites`,
-    cat ? categoryName(cat).toLowerCase() : null,
-    acc ? "accented speech included" : "accented speech excluded",
+    lang === "all" ? tr("All languages") : languageName(lang),
+    tier === "all" ? tr("all suites") : tierSuites(tier),
+    cat ? inSentence(categoryName(cat)) : null,
+    acc ? tr("accented speech included") : tr("accented speech excluded"),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -398,7 +390,7 @@ export function CompareView({ summary }: { summary: Summary }) {
   return (
     <>
       <PageHead
-        label="Compare"
+        label={tr("Compare")}
         compact
         title={
           <>
@@ -411,10 +403,10 @@ export function CompareView({ summary }: { summary: Summary }) {
           </>
         }
         lede={scopeText}
-        actions={<ShareButton label="Copy link to this comparison" className="btn-primary" />}
+        actions={<ShareButton label={tr("Copy link to this comparison")} className="btn-primary" />}
       >
         <div className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
-          <ul className="flex flex-wrap gap-2" aria-label="Compared models">
+          <ul className="flex flex-wrap gap-2" aria-label={tr("Compared models")}>
             {known.map((id) => {
               const meta = modelMeta(id, summary.models[id].type);
               return (
@@ -425,7 +417,7 @@ export function CompareView({ summary }: { summary: Summary }) {
                   <button
                     type="button"
                     className="rounded-full p-1 text-muted hover:bg-surface hover:text-fg"
-                    aria-label={`Remove ${meta.name}`}
+                    aria-label={tr("Remove {name}", { name: meta.name })}
                     onClick={() => navigate((s) => ({ ...s, models: s.models.filter((model) => model !== id) }), { replace: true })}
                   >
                     <X className="size-3.5" aria-hidden="true" />
@@ -448,7 +440,7 @@ export function CompareView({ summary }: { summary: Summary }) {
         controls={["lang", "tier", "cat", "origin", "acc"]}
         trailing={
           <div className="field">
-            <label htmlFor={sortSelectId}>Order by</label>
+            <label htmlFor={sortSelectId}>{tr("Order by")}</label>
             <select
               id={sortSelectId}
               className="select"
@@ -457,23 +449,22 @@ export function CompareView({ summary }: { summary: Summary }) {
             >
               {columns.map((column) => (
                 <option key={column.id} value={column.id}>
-                  {column.label} ({METRICS[column.metric].better} is better)
-                </option>
+                  {column.label} ({METRICS[column.metric].better === "lower" ? tr("lower is better") : tr("higher is better")})</option>
               ))}
             </select>
           </div>
         }
       />
-      <div className="wrap pt-4">
+      <div className="wrap pt-4 pb-6">
         <ScopeNote />
       </div>
 
-      <Section id="headline" title="Headline numbers" lede="Blue bold is the best of these models. Below each other value: how far it is from the best.">
+      <Section id="headline" title={tr("Headline numbers")} lede={tr("Blue bold is the best of these models. Below each other value: how far it is from the best.")}>
         <HeadlineTable summary={summary} rows={ordered} columns={columns} colors={colors} />
       </Section>
 
-      <Section id="glance" title="At a glance" lede="Same order in every chart, so a model keeps its row.">
-        <div className={clsx("grid gap-x-12 gap-y-9 md:grid-cols-2", chartColumns.length > 4 && "xl:grid-cols-3")}>
+      <Section id="glance" title={tr("At a glance")} lede={tr("Same order in every chart, so a model keeps its row.")}>
+        <div className={clsx("grid gap-x-12 gap-y-9 md:grid-cols-2", chartColumns.length > 4 && !embed() && "xl:grid-cols-3")}>
           {chartColumns.map((column) => {
             const unit = METRICS[column.metric].unit;
             const data = ordered
@@ -487,9 +478,9 @@ export function CompareView({ summary }: { summary: Summary }) {
                 // Same coverage note as the leaderboard chart.
                 partial: row.values[column.id].missing.length > 0,
                 note: row.values[column.id].outside
-                  ? "not trained for this language"
+                  ? tr("not trained for this language")
                   : row.values[column.id].missing.length
-                    ? `not run on ${listJoin(row.values[column.id].missing.map((suite) => summary.suites[suite]?.name ?? suite))}`
+                    ? tr("not run on {names}", { names: listJoin(row.values[column.id].missing.map((suite) => summary.suites[suite]?.name ?? suite)) })
                     : undefined,
               }));
             return (
@@ -511,7 +502,7 @@ export function CompareView({ summary }: { summary: Summary }) {
                     ariaLabel={column.label}
                   />
                 ) : (
-                  <p className="text-sm text-muted">None of these models ran it.</p>
+                  <p className="text-sm text-muted">{tr("None of these models ran it.")}</p>
                 )}
               </figure>
             );
@@ -522,14 +513,14 @@ export function CompareView({ summary }: { summary: Summary }) {
         </div>
       </Section>
 
-      <Section id="breakdown" title="Where they differ" lede="WER per suite or category. Click a suite for every model's result on it.">
+      <Section id="breakdown" title={tr("Where they differ")} lede={tr("WER per suite or category. Click a suite for every model's result on it.")}>
         <Breakdown summary={summary} rows={ordered} colors={colors} />
       </Section>
 
       <Section
         id="transcripts"
-        title="Same clip, every transcript"
-        lede="The reference, then what each model wrote. Clip ids are links you can share."
+        title={tr("Same clip, every transcript")}
+        lede={tr("The reference, then what each model wrote. Clip ids are links you can share.")}
       >
         {transcriptSuite ? (
           <Transcripts
@@ -540,7 +531,7 @@ export function CompareView({ summary }: { summary: Summary }) {
             mode="compare"
           />
         ) : (
-          <p className="text-sm text-muted">No suite in this scope has results for these models.</p>
+          <p className="text-sm text-muted">{tr("No suite in this scope has results for these models.")}</p>
         )}
       </Section>
     </>

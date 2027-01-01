@@ -8,7 +8,7 @@
     "predev": "node scripts/build-data.mjs",
     "dev": "vite",
     "prebuild": "node scripts/build-data.mjs",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --config vite.embed.config.ts",
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview"

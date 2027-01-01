@@ -6,6 +6,7 @@ import { modelMeta } from "../data/model-meta";
 import type { Summary } from "../data/types";
 import { seriesColor } from "../lib/series";
 import { hasKey } from "../data/links";
+import { tr } from "../lib/i18n";
 
 /** The models picked for comparison, kept at the bottom of every view except Compare. */
 export function CompareTray({ summary }: { summary: Summary }) {
@@ -18,10 +19,10 @@ export function CompareTray({ summary }: { summary: Summary }) {
       <div className="wrap">
         <div
           role="region"
-          aria-label="Models to compare"
+          aria-label={tr("Models to compare")}
           className="pointer-events-auto mx-auto flex max-w-4xl items-center gap-2 rounded-2xl border border-hairline-strong bg-raised/95 p-2 pl-4 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.45)] backdrop-blur"
         >
-          <span className="meta mr-1 hidden sm:inline">Compare</span>
+          <span className="meta mr-1 hidden sm:inline">{tr("Compare")}</span>
           <ul className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto sm:flex-wrap">
             {picked.map((id) => {
               const meta = modelMeta(id, summary.models[id].type);
@@ -33,7 +34,7 @@ export function CompareTray({ summary }: { summary: Summary }) {
                   <button
                     type="button"
                     className="rounded-full p-0.5 text-muted hover:bg-surface hover:text-fg"
-                    aria-label={`Remove ${meta.name}`}
+                    aria-label={tr("Remove {name}", { name: meta.name })}
                     onClick={() => navigate((s) => ({ ...s, models: s.models.filter((model) => model !== id) }), { replace: true })}
                   >
                     <X className="size-3.5" aria-hidden="true" />
@@ -46,16 +47,13 @@ export function CompareTray({ summary }: { summary: Summary }) {
             type="button"
             className="btn btn-ghost hidden px-3 text-muted sm:inline-flex"
             onClick={() => navigate((s) => ({ ...s, models: [] }), { replace: true })}
-          >
-            Clear
-          </button>
+          >{tr("Clear")}</button>
           {ready ? (
-            <Link to={(s) => withView(s, "compare", { sort: null })} className="btn btn-primary">
-              Compare {picked.length}
+            <Link to={(s) => withView(s, "compare", { sort: null })} className="btn btn-primary">{tr("Compare {count}", { count: picked.length })}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           ) : (
-            <span className="btn pointer-events-none border-dashed text-muted">Pick one more</span>
+            <span className="btn pointer-events-none border-dashed text-muted">{tr("Pick one more")}</span>
           )}
         </div>
       </div>

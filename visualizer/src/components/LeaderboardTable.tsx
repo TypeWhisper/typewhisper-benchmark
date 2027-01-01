@@ -6,18 +6,20 @@ import { valueTitle } from "../lib/value-title";
 import { bestValue, METRICS, type Column, type Row, type Value } from "../data/metrics";
 import type { Summary } from "../data/types";
 import { ModelCell, PhoneModelCell } from "./model-bits";
+import { tr } from "../lib/i18n";
 
 export function ValueText({ summary, column, value, best }: { summary: Summary; column: Column; value: Value; best?: boolean }) {
   if (value.v == null) {
+    const placeholder = value.placeholder === "local" ? tr("local") : (value.placeholder ?? "–");
     return (
       <span className="text-muted" title={valueTitle(summary, column, value)}>
         {value.reason ? (
           <>
-            <span aria-hidden="true">{value.placeholder ?? "–"}</span>
+            <span aria-hidden="true">{placeholder}</span>
             <span className="visually-hidden">{value.reason}</span>
           </>
         ) : (
-          (value.placeholder ?? "–")
+          placeholder
         )}
       </span>
     );
@@ -30,12 +32,12 @@ export function ValueText({ summary, column, value, best }: { summary: Summary; 
       {value.onPhone && (
         <>
           <Smartphone className="mr-1 inline size-3 align-[-0.08em] text-muted" aria-hidden="true" />
-          <span className="visually-hidden">computed on the phone: </span>
+          <span className="visually-hidden">{tr("computed on the phone:")}{" "}</span>
         </>
       )}
       {formatMetric(column.metric, value.v)}
       {value.missing.length > 0 && (
-        <sup className="ml-0.5 text-muted" aria-label="ran on fewer suites">
+        <sup className="ml-0.5 text-muted" aria-label={tr("ran on fewer suites")}>
           *
         </sup>
       )}
@@ -72,8 +74,8 @@ export function SortHeader({
           {column.label}
         </span>
         <span className="text-[0.625rem] tracking-normal normal-case opacity-80">
-          <span aria-hidden="true">{better === "lower" ? "↓" : "↑"} better</span>
-          <span className="visually-hidden">, {better} is better</span>
+          <span aria-hidden="true">{better === "lower" ? "↓" : "↑"} {tr("better")}</span>
+          <span className="visually-hidden">, {better === "lower" ? tr("lower is better") : tr("higher is better")}</span>
         </span>
       </button>
     </th>
@@ -113,9 +115,7 @@ export function LeaderboardTable({ summary, rows, columns, sortColumn, dir, onSo
             <th scope="col" className="w-10 pr-0 text-right">
               #
             </th>
-            <th scope="col" className="sticky-col w-[11rem] max-w-[11rem] sm:w-auto sm:max-w-none sm:min-w-[15rem]">
-              Model
-            </th>
+            <th scope="col" className="sticky-col w-[11rem] max-w-[11rem] sm:w-auto sm:max-w-none sm:min-w-[15rem]">{tr("Model")}</th>
             {columns.map((column) => (
               <SortHeader key={column.id} column={column} active={column.id === sortColumn.id} dir={dir} onSort={onSort} />
             ))}
@@ -136,8 +136,8 @@ export function LeaderboardTable({ summary, rows, columns, sortColumn, dir, onSo
                       checked={isPicked}
                       disabled={!isPicked && full}
                       onChange={() => onTogglePick(row.id)}
-                      aria-label={`Compare ${row.meta.name}`}
-                      title={!isPicked && full ? `Up to ${MAX_COMPARE} models` : `Add ${row.meta.name} to the comparison`}
+                      aria-label={tr("Compare {name}", { name: row.meta.name })}
+                      title={!isPicked && full ? tr("Up to {MAX_COMPARE} models", { MAX_COMPARE }) : tr("Add {name} to the comparison", { name: row.meta.name })}
                     />}
                     {row.phone ? <PhoneModelCell row={row} /> : <ModelCell id={row.id} meta={row.meta} />}
                   </div>

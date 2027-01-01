@@ -6,6 +6,7 @@
  * Add a price when a cloud model lands; data.test.ts fails for a cloud result file without one. When a provider
  * publishes no price for a model, record that with `usdPerHour: null` and a note instead of guessing.
  */
+import { isGerman, trData } from "../lib/i18n";
 
 export interface ModelPrice {
   /** USD per hour of audio; 0 for a free variant, null when there is no list price. */
@@ -138,5 +139,7 @@ export const PRICES: Record<string, ModelPrice> = {
 };
 
 export function modelPrice(id: string): ModelPrice | undefined {
-  return PRICES[id];
+  const price = PRICES[id];
+  if (!price || !isGerman()) return price;
+  return { ...price, stated: price.stated && trData(price.stated), note: price.note && trData(price.note), asOf: trData(price.asOf) };
 }

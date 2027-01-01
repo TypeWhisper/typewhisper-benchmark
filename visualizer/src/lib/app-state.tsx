@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 import { parseState, type AppState } from "./url-state";
+import { embed } from "./embed";
 import { AppStateContext, urlFor, useAppState, type NavigateOptions, type Next } from "./app-state-context";
 
 /**
@@ -31,6 +32,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (url !== `${window.location.pathname}${window.location.search}`) {
       if (options.replace) window.history.replaceState(null, "", url);
       else window.history.pushState(null, "", url);
+      embed()?.onUrlChange?.();
     }
     const pageChanged =
       value.view !== current.view || value.model !== current.model || (value.view === "suite" && value.suite !== current.suite);

@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "../lib/app-state";
 import { useAppState } from "../lib/app-state-context";
 import { MAX_COMPARE, withView, type Dir } from "../lib/url-state";
-import { formatMetric, formatUnit, plural } from "../lib/format";
+import { decimal, formatMetric, formatUnit, plural } from "../lib/format";
 import {
   ACCENTED,
   allModelIds,
@@ -32,6 +32,7 @@ import { RankedBars } from "../components/charts/RankedBars";
 import { seriesColor } from "../lib/series";
 import { DiffLegend, TranscriptLine } from "../components/Transcripts";
 import { Direction, Loading, Notice, PageHead, Section } from "../components/ui";
+import { rich, tr } from "../lib/i18n";
 
 function suiteColumns(summary: Summary, suite: string): Column[] {
   const info = summary.suites[suite];
@@ -45,20 +46,20 @@ function suiteColumns(summary: Summary, suite: string): Column[] {
     help,
   });
   const columns = [
-    fixed("wer", "wer", "WER", "Word error rate on this suite, normalized. Lower is better."),
-    fixed("cer", "cer", "CER", "Character error rate on this suite. Lower is better."),
+    fixed("wer", "wer", "WER", tr("Word error rate on this suite, normalized. Lower is better.")),
+    fixed("cer", "cer", "CER", tr("Character error rate on this suite. Lower is better.")),
   ];
-  if (info.scores.includes("p")) columns.push(fixed("punct", "punct", "Punct", "Punctuation score on this suite. Higher is better."));
-  if (info.scores.includes("f")) columns.push(fixed("fmt", "fmt", "Fmt", "Formatting score on this suite. Higher is better."));
+  if (info.scores.includes("p")) columns.push(fixed("punct", "punct", tr("Punct"), tr("Punctuation score on this suite. Higher is better.")));
+  if (info.scores.includes("f")) columns.push(fixed("fmt", "fmt", tr("Fmt"), tr("Formatting score on this suite. Higher is better.")));
   if (info.scores.includes("dg")) {
-    columns.push(fixed("digits", "digits", "Digits", "Share of clips whose numbers all appear exactly as in the reference. Higher is better."));
+    columns.push(fixed("digits", "digits", tr("Digits"), tr("Share of clips whose numbers all appear exactly as in the reference. Higher is better.")));
   }
   if (info.scores.includes("tr")) {
-    columns.push(fixed("terms", "terms", "Terms", "Share of the clips' key terms (drugs and diagnoses, or legal terms and norm citations) that the transcript spells correctly. Higher is better."));
+    columns.push(fixed("terms", "terms", tr("Terms"), tr("Share of the clips' key terms (drugs and diagnoses, or legal terms and norm citations) that the transcript spells correctly. Higher is better.")));
   }
   columns.push(
-    fixed("ms", "ms", "ms/clip", "Mean time per clip on this suite, measured inside each runtime. Lower is better."),
-    fixed("rtf", "rtf", "RTF", "Processing time divided by audio length on this suite. Lower is better.")
+    fixed("ms", "ms", tr("ms/clip"), tr("Mean time per clip on this suite, measured inside each runtime. Lower is better.")),
+    fixed("rtf", "rtf", "RTF", tr("Processing time divided by audio length on this suite. Lower is better."))
   );
   return columns;
 }
@@ -119,18 +120,13 @@ function SuiteClips({ summary, file, modelIds }: { summary: Summary; file: ClipF
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="segmented" role="group" aria-label="Order">
-          <button type="button" aria-pressed={order === "hard"} onClick={() => setOrder("hard")}>
-            Hardest first
-          </button>
-          <button type="button" aria-pressed={order === "order"} onClick={() => setOrder("order")}>
-            Suite order
-          </button>
+        <div className="segmented" role="group" aria-label={tr("Order")}>
+          <button type="button" aria-pressed={order === "hard"} onClick={() => setOrder("hard")}>{tr("Hardest first")}</button>
+          <button type="button" aria-pressed={order === "order"} onClick={() => setOrder("order")}>{tr("Suite order")}</button>
         </div>
         {pickedHere.length > 0 && (
           <label className="check">
-            <input type="checkbox" checked={onlyPicked} onChange={(event) => setOnlyPicked(event.target.checked)} />
-            Only the {pickedHere.length} picked {pickedHere.length === 1 ? "model" : "models"}
+            <input type="checkbox" checked={onlyPicked} onChange={(event) => setOnlyPicked(event.target.checked)} />{pickedHere.length === 1 ? tr("Only the 1 picked model") : tr("Only the {count} picked models", { count: pickedHere.length })}
           </label>
         )}
       </div>
@@ -158,10 +154,10 @@ function SuiteClips({ summary, file, modelIds }: { summary: Summary; file: ClipF
               )}
             >
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <Link to={(s) => ({ ...s, clip: clip.id })} replace className="meta text-accent hover:underline" title="Link to this clip">
+                <Link to={(s) => ({ ...s, clip: clip.id })} replace className="meta text-accent hover:underline" title={tr("Link to this clip")}>
                   {clip.id}
                 </Link>
-                <span className="meta">{[clip.sec ? `${clip.sec.toFixed(1)} s` : null, ...(clip.tags ?? [])].filter(Boolean).join(" · ")}</span>
+                <span className="meta">{[clip.sec ? `${decimal(clip.sec, 1)} s` : null, ...(clip.tags ?? [])].filter(Boolean).join(" · ")}</span>
               </div>
               {reference != null && <p className="mt-1.5 font-mono text-[0.875rem] leading-relaxed">{reference}</p>}
               <button
@@ -173,11 +169,10 @@ function SuiteClips({ summary, file, modelIds }: { summary: Summary; file: ClipF
                 <ChevronDown className={clsx("size-4 transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
                 {entry.count > 0 ? (
                   <span className="tabular-nums">
-                    {entry.perfect} of {entry.count} models perfect · median WER {formatMetric("wer", entry.median)} · worst{" "}
-                    {formatMetric("wer", entry.worst)}
+                    {tr("{perfect} of {count} models perfect · median WER {median} · worst {worst}", { perfect: entry.perfect, count: entry.count, median: formatMetric("wer", entry.median), worst: formatMetric("wer", entry.worst) })}
                   </span>
                 ) : (
-                  "No transcripts"
+                  tr("No transcripts")
                 )}
               </button>
               {isOpen && (
@@ -210,9 +205,7 @@ function SuiteClips({ summary, file, modelIds }: { summary: Summary; file: ClipF
         })}
       </ol>
       {entries.length > limit && (
-        <button type="button" className="btn mt-4" onClick={() => setLimit((value) => value + PAGE)}>
-          Show {Math.min(PAGE, entries.length - limit)} more clips
-        </button>
+        <button type="button" className="btn mt-4" onClick={() => setLimit((value) => value + PAGE)}>{tr("Show {min} more clips", { min: Math.min(PAGE, entries.length - limit) })}</button>
       )}
     </div>
   );
@@ -236,10 +229,9 @@ export function SuiteView({ summary }: { summary: Summary }) {
   if (!suite || !info) {
     return (
       <div className="wrap py-16">
-        <p className="label">Suite</p>
-        <h1 className="mt-3 text-3xl font-semibold">No suite {suite ? <code className="font-mono">{suite}</code> : "picked"}.</h1>
-        <Link to={(s) => withView(s, "suites")} className="btn mt-6">
-          See all suites <ArrowRight className="size-4" aria-hidden="true" />
+        <p className="label">{tr("Suite")}</p>
+        <h1 className="mt-3 text-3xl font-semibold">{suite ? rich("No suite {id}.", { id: <code className="font-mono">{suite}</code> }) : tr("No suite picked.")}</h1>
+        <Link to={(s) => withView(s, "suites")} className="btn mt-6">{tr("See all suites")}{" "}<ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
     );
@@ -266,7 +258,7 @@ export function SuiteView({ summary }: { summary: Summary }) {
   return (
     <>
       <PageHead
-        label={`${languageName(info.language)} · ${categoryName(info.category)} · ${info.tier}`}
+        label={`${languageName(info.language)} · ${categoryName(info.category)} · ${info.tier === "core" ? tr("core") : tr("diagnostic")}`}
         title={info.name}
         lede={info.description}
         meta={
@@ -275,11 +267,11 @@ export function SuiteView({ summary }: { summary: Summary }) {
             <span aria-hidden="true">·</span>
             <span>{plural(info.clips, "clip")}</span>
             <span aria-hidden="true">·</span>
-            <span>{info.origin === "public" ? "real recordings" : "synthetic (TTS, some with mixed-in noise)"}</span>
+            <span>{info.origin === "public" ? tr("real recordings") : tr("synthetic (TTS, some with mixed-in noise)")}</span>
             <span aria-hidden="true">·</span>
             <span>
               {plural(withResults.length, "model")}
-              {skipped ? `, ${skipped} skipped` : ""}
+              {skipped ? tr(", {skipped} skipped", { skipped }) : ""}
             </span>
           </>
         }
@@ -287,21 +279,18 @@ export function SuiteView({ summary }: { summary: Summary }) {
       />
       {info.category === ACCENTED && (
         <div className="wrap mb-6">
-          <Notice tone="warn">
-            The references of this suite do not match its audio (see PR #6): every model scores about 90% WER. The leaderboard
-            leaves this suite out unless you include it.
-          </Notice>
+          <Notice tone="warn">{tr("The references of this suite do not match its audio (see PR #6): every model scores about 90% WER. The leaderboard leaves this suite out unless you include it.")}</Notice>
         </div>
       )}
       <FilterBar summary={summary} controls={["deploy", "tw", "q"]} />
 
       <Section
         id="ranking"
-        title="Ranking"
+        title={tr("Ranking")}
         aside={
           <div className="flex items-end gap-3">
             <div className="field">
-              <label htmlFor={metricId}>Ranked by</label>
+              <label htmlFor={metricId}>{tr("Ranked by")}</label>
               <select
                 id={metricId}
                 className="select"
@@ -336,12 +325,12 @@ export function SuiteView({ summary }: { summary: Summary }) {
             scale={chartScale(chartUnit)}
             max={chartMax(chartColumn.metric)}
             limit={20}
-            ariaLabel={`Models ranked by ${chartColumn.label} on ${info.name}`}
+            ariaLabel={tr("Models ranked by {label} on {name}", { label: chartColumn.label, name: info.name })}
           />
         </div>
       </Section>
 
-      <Section id="table" title="All results" lede="Speed here is this suite's clips only.">
+      <Section id="table" title={tr("All results")} lede={tr("Speed here is this suite's clips only.")}>
         <LeaderboardTable
           summary={summary}
           rows={sorted}
@@ -356,15 +345,15 @@ export function SuiteView({ summary }: { summary: Summary }) {
               { replace: true }
             )
           }
-          caption={`Results on ${info.name}`}
+          caption={tr("Results on {name}", { name: info.name })}
         />
       </Section>
 
-      <Section id="clips" title="Clips" lede="Open a clip to read every model's transcript, best first.">
+      <Section id="clips" title={tr("Clips")} lede={tr("Open a clip to read every model's transcript, best first.")}>
         {!clips || clips.status === "loading" ? (
-          <Loading label="Loading transcripts…" />
+          <Loading label={tr("Loading transcripts…")} />
         ) : clips.status === "error" ? (
-          <Notice tone="warn">Could not load the transcripts ({clips.error}).</Notice>
+          <Notice tone="warn">{tr("Could not load the transcripts ({error}).", { error: clips.error })}</Notice>
         ) : (
           <SuiteClips summary={summary} file={clips.data} modelIds={sorted.map((row) => row.id)} />
         )}

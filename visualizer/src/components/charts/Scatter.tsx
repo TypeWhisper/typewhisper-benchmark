@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { paretoFrontier } from "./pareto";
 import { useElementWidth } from "./use-element-width";
+import { tr } from "../../lib/i18n";
 
 export interface ScatterPoint {
   id: string;
@@ -236,9 +237,7 @@ export function Scatter({ points, xLabel, yLabel, formatX, formatY, formatXValue
         onBlur={() => setActive(null)}
         className="relative rounded-lg"
       >
-        <span id={hintId} className="visually-hidden">
-          Arrow keys step through the models from fastest to slowest; Enter opens the model. The table below lists every value.
-        </span>
+        <span id={hintId} className="visually-hidden">{tr("Arrow keys step through the models from fastest to slowest; Enter opens the model. The table below lists every value.")}</span>
         {layout && (
           <svg
             ref={svgRef}
@@ -350,22 +349,21 @@ export function Scatter({ points, xLabel, yLabel, formatX, formatY, formatXValue
               <span className="text-muted">{yLabel.split(" (")[0]}</span>
               <span className="text-right font-medium">{formatYValue(activePoint.y)}</span>
               <span className="text-muted">{xLabel.split(" (")[0]}</span>
-              <span className="text-right font-medium">{formatXValue(activePoint.x)} ms</span>
+              <span className="text-right font-medium">{formatXValue(activePoint.x)}</span>
             </div>
             {activePoint.detail && <div className="meta mt-1.5">{activePoint.detail}</div>}
-            {activePoint.partial && <div className="mt-1.5 text-xs text-muted">Ran on fewer of these suites; not directly comparable.</div>}
-            {activePoint.faint && <div className="mt-1.5 text-xs text-muted">Not trained for this language.</div>}
+            {activePoint.partial && <div className="mt-1.5 text-xs text-muted">{tr("Ran on fewer of these suites; not directly comparable.")}</div>}
+            {activePoint.faint && <div className="mt-1.5 text-xs text-muted">{tr("Not trained for this language.")}</div>}
             {layout?.frontierIds.has(activePoint.id) && (
-              <div className="mt-1.5 text-xs text-accent">On the frontier: nothing is both faster and more accurate.</div>
+              <div className="mt-1.5 text-xs text-accent">{tr("On the frontier: nothing is both faster and more accurate.")}</div>
             )}
           </div>
         )}
       </div>
       {layout && layout.clippedCount > 0 && (
-        <p className="note mt-2">
-          ▲ {layout.clippedCount} {layout.clippedCount === 1 ? "model sits" : "models sit"} above {formatY(layout.yMax)} and{" "}
-          {layout.clippedCount === 1 ? "is" : "are"} pinned to the top edge.
-        </p>
+        <p className="note mt-2">{layout.clippedCount === 1
+            ? tr("▲ 1 model sits above {yMax} and is pinned to the top edge.", { yMax: formatY(layout.yMax) })
+            : tr("▲ {count} models sit above {yMax} and are pinned to the top edge.", { count: layout.clippedCount, yMax: formatY(layout.yMax) })}</p>
       )}
     </div>
   );

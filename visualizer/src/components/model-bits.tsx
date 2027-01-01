@@ -1,26 +1,33 @@
 import clsx from "clsx";
 import { Users } from "lucide-react";
 import { Link } from "../lib/app-state";
-import { plural } from "../lib/format";
+import { formatCount } from "../lib/format";
 import { withView } from "../lib/url-state";
 import type { Row } from "../data/metrics";
 import type { ModelMeta } from "../data/model-meta";
 import { runtimeShort } from "../lib/series";
 import { BarMark } from "./ui";
+import { tr } from "../lib/i18n";
 
 export function TwBadge({ meta, compact }: { meta: ModelMeta; compact?: boolean }) {
   const { status, isDefault, plugin } = meta.tw;
   if (status === "engine") {
-    const title = meta.tw.note && !plugin ? meta.tw.note : `TypeWhisper ships this model${plugin ? ` (${plugin} plugin)` : ""}${isDefault ? " as the plugin's default" : ""}.`;
+    const title = meta.tw.note && !plugin ? meta.tw.note : plugin
+        ? isDefault
+          ? tr("TypeWhisper ships this model ({plugin} plugin) as the plugin's default.", { plugin })
+          : tr("TypeWhisper ships this model ({plugin} plugin).", { plugin })
+        : isDefault
+          ? tr("TypeWhisper ships this model as the plugin's default.")
+          : tr("TypeWhisper ships this model.");
     return (
       <span className="badge badge-accent" title={title}>
         <BarMark className="size-2.5" />
-        {compact ? (isDefault ? "TW default" : "TW") : isDefault ? "TypeWhisper default" : "TypeWhisper engine"}
+        {compact ? (isDefault ? tr("TW default") : "TW") : isDefault ? tr("TypeWhisper default") : tr("TypeWhisper engine")}
       </span>
     );
   }
-  if (status === "candidate") return <span className="badge">Candidate</span>;
-  if (status === "probe") return <span className="badge">Probe</span>;
+  if (status === "candidate") return <span className="badge">{tr("Candidate")}</span>;
+  if (status === "probe") return <span className="badge">{tr("Probe")}</span>;
   return null;
 }
 
@@ -28,23 +35,22 @@ export function TwBadge({ meta, compact }: { meta: ModelMeta; compact?: boolean 
 export function OriginBadge({ submissions, compact }: { submissions?: number; compact?: boolean }) {
   if (submissions != null) {
     return (
-      <span className="badge tabular-nums" title={`Middle value of ${plural(submissions, "submission")} from the community`}>
-        <Users className="size-2.5" aria-hidden="true" />
-        Community · {submissions}
-        <span className="visually-hidden"> {submissions === 1 ? "submission" : "submissions"}</span>
+      <span className="badge tabular-nums" title={submissions === 1 ? tr("Middle value of 1 submission from the community") : tr("Middle value of {count} submissions from the community", { count: formatCount(submissions) })}>
+        <Users className="size-2.5" aria-hidden="true" />{tr("Community · {submissions}", { submissions })}
+        <span className="visually-hidden"> {submissions === 1 ? tr("submission") : tr("submissions")}</span>
       </span>
     );
   }
   return (
-    <span className="badge badge-accent" title="Measured by TypeWhisper">
+    <span className="badge badge-accent" title={tr("Measured by TypeWhisper")}>
       <BarMark className="size-2.5" />
-      {compact ? "TypeWhisper" : "Measured by TypeWhisper"}
+      {compact ? "TypeWhisper" : tr("Measured by TypeWhisper")}
     </span>
   );
 }
 
 export function DeployBadge({ meta }: { meta: ModelMeta }) {
-  return meta.deployment === "cloud" ? <span className="badge">Cloud API</span> : null;
+  return meta.deployment === "cloud" ? <span className="badge">{tr("Cloud API")}</span> : null;
 }
 
 export function ModelLink({ id, meta, className }: { id: string; meta: ModelMeta; className?: string }) {
@@ -97,9 +103,9 @@ export function ModelCell({ id, meta, swatch }: { id: string; meta: ModelMeta; s
             {meta.short}
           </Link>
           {meta.tw.status === "engine" && (
-            <span title="TypeWhisper engine">
+            <span title={tr("TypeWhisper engine")}>
               <BarMark className="size-2.5" />
-              <span className="sr-only">TypeWhisper engine</span>
+              <span className="sr-only">{tr("TypeWhisper engine")}</span>
             </span>
           )}
         </div>

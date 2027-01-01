@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { trData } from "../lib/i18n";
 import type { ClipFile, Summary } from "./types";
 
 /** Respects Vite's base path (/typewhisper-benchmark/ on GitHub Pages). */
@@ -18,10 +19,18 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 let summaryPromise: Promise<Summary> | null = null;
+let loadedSummary: Summary | null = null;
 
 export function loadSummary(): Promise<Summary> {
   // The build-time version busts GitHub Pages' cache after every deploy.
-  summaryPromise ??= fetchJson<Summary>(`${DATA_BASE}generated/summary.json?v=${__DATA_VERSION__}`);
+  summaryPromise ??= fetchJson<Summary>(`${DATA_BASE}generated/summary.json?v=${__DATA_VERSION__}`).then((summary) => {
+    for (const suite of Object.values(summary.suites)) {
+      suite.name = trData(suite.name);
+      suite.description = trData(suite.description);
+    }
+    loadedSummary = summary;
+    return summary;
+  });
   summaryPromise.catch(() => {
     summaryPromise = null;
   });
@@ -42,8 +51,9 @@ export function loadClips(suiteId: string, version: string): Promise<ClipFile> {
 }
 
 export function useSummary(attempt: number): Loadable<Summary> {
-  const [state, setState] = useState<Loadable<Summary>>({ status: "loading" });
+  const [state, setState] = useState<Loadable<Summary>>(() => (loadedSummary ? { status: "ready", data: loadedSummary } : { status: "loading" }));
   useEffect(() => {
+    if (loadedSummary) return;
     let cancelled = false;
     loadSummary().then(
       (data) => !cancelled && setState({ status: "ready", data }),

@@ -3,7 +3,7 @@ import { useId, useMemo } from "react";
 import { Link } from "../lib/app-state";
 import { useAppState } from "../lib/app-state-context";
 import { MAX_COMPARE, withView, type Dir } from "../lib/url-state";
-import { formatCount, formatDate, formatUnit, listJoin, plural } from "../lib/format";
+import { formatCount, formatDate, formatPercent, formatUnit, listJoin, localNumber, plural } from "../lib/format";
 import {
   allModelIds,
   betterFirst,
@@ -31,44 +31,59 @@ import { OriginBadge } from "../components/model-bits";
 import { ScopeNote } from "../components/ScopeNote";
 import { runtimeShort, seriesColor } from "../lib/series";
 import { Direction, PageHead, Section } from "../components/ui";
+import { tr } from "../lib/i18n";
 
 export function SpeedCaveat() {
   return (
-    <p className="note max-w-3xl">
-      Time per clip comes from the accuracy runs and is measured inside each runtime: the FluidAudio and MLX workers
-      time the model call, whisper.cpp starts whisper-cli for every clip, and CrispASR and the cloud APIs include an
-      HTTP round trip (cloud: over the internet). Read those gaps as rough orders of magnitude. The Speed columns are
-      the controlled comparison: local models only, timed one at a time on the same Mac mini (Speed M5) and, where
-      measured, on a MacBook Pro with an M1 Pro (Speed M1).
-    </p>
+    <p className="note max-w-3xl">{tr("Time per clip comes from the accuracy runs and is measured inside each runtime: the FluidAudio and MLX workers time the model call, whisper.cpp starts whisper-cli for every clip, and CrispASR and the cloud APIs include an HTTP round trip (cloud: over the internet). Read those gaps as rough orders of magnitude. The Speed columns are the controlled comparison: local models only, timed one at a time on the same Mac mini (Speed M5) and, where measured, on a MacBook Pro with an M1 Pro (Speed M1).")}</p>
   );
 }
 
 function PhoneSpeedNote({ phone }: { phone: PhoneInfo }) {
   if (isCommunity(phone)) {
     return (
-      <p className="note max-w-3xl">
-        Measured by {plural(phone.submissions ?? 0, "person", "people")} on computers with this processor ({phoneLabel(phone)}), on
-        the processor alone. Each value is the middle one. The wait is for one 10 s clip with the model loaded.
-      </p>
+      <p className="note max-w-3xl">{tr("Measured by {people} on computers with this processor ({device}), on the processor alone. Each value is the middle one. The wait is for one 10 s clip with the model loaded.", { people: plural(phone.submissions ?? 0, "person", "people"), device: phoneLabel(phone) })}</p>
     );
   }
   if (isComputer(phone)) {
     return (
-      <p className="note max-w-3xl">
-        Measured on one computer, the {phoneLabel(phone)}{cpuOnly(phone) ? ", on its processor alone, without the graphics card" : phone.graphics ? ", on its graphics card" : ""}. Another
-        computer gives other times. The wait is for one 10 s clip with the model loaded.
-      </p>
+      <p className="note max-w-3xl">{cpuOnly(phone)
+        ? tr("Measured on one computer, the {device}, on its processor alone, without the graphics card. Another computer gives other times. The wait is for one 10 s clip with the model loaded.", { device: phoneLabel(phone) })
+        : phone.graphics
+          ? tr("Measured on one computer, the {device}, on its graphics card. Another computer gives other times. The wait is for one 10 s clip with the model loaded.", { device: phoneLabel(phone) })
+          : tr("Measured on one computer, the {device}. Another computer gives other times. The wait is for one 10 s clip with the model loaded.", { device: phoneLabel(phone) })}</p>
     );
   }
   return (
-    <p className="note max-w-3xl">
-      Measured on one phone, the {phoneLabel(phone)}, {phone.platform === "ios"
-        ? "charging by cable, with the measuring app open. Each model runs on the CPU, the GPU or through Core ML, as named in its row."
-        : "on its CPU with the screen off and the phone on its charger."}{" "}
-      Another phone gives other times. The wait is for one 10 s clip with the model loaded.
-    </p>
+    <p className="note max-w-3xl">{phone.platform === "ios"
+      ? tr("Measured on one phone, the {device}, charging by cable, with the measuring app open. Each model runs on the CPU, the GPU or through Core ML, as named in its row. Another phone gives other times. The wait is for one 10 s clip with the model loaded.", { device: phoneLabel(phone) })
+      : tr("Measured on one phone, the {device}, on its CPU with the screen off and the phone on its charger. Another phone gives other times. The wait is for one 10 s clip with the model loaded.", { device: phoneLabel(phone) })}</p>
   );
+}
+
+/** "103 models have no phone values: 62 are cloud APIs, 41 were not measured on it." */
+function missingText(count: number, computer: boolean, values: { cloud: number; local: number }): string {
+  const all = { ...values, count: formatCount(count) };
+  if (computer) {
+    return count === 1
+      ? tr("1 model has no values from this computer: {cloud} are cloud APIs, {local} were not measured on it.", all)
+      : tr("{count} models have no values from this computer: {cloud} are cloud APIs, {local} were not measured on it.", all);
+  }
+  return count === 1
+    ? tr("1 model has no phone values: {cloud} are cloud APIs, {local} were not measured on it.", all)
+    : tr("{count} models have no phone values: {cloud} are cloud APIs, {local} were not measured on it.", all);
+}
+
+function hiddenText(hidden: string[], computer: boolean): string {
+  const languages = listJoin(hidden.map(languageName));
+  if (computer) {
+    return hidden.length > 1
+      ? tr("No error rates on this computer yet for {languages}, so their columns are left out.", { languages })
+      : tr("No error rates on this computer yet for {languages}, so its column is left out.", { languages });
+  }
+  return hidden.length > 1
+    ? tr("No error rates on this phone yet for {languages}, so their columns are left out.", { languages })
+    : tr("No error rates on this phone yet for {languages}, so its column is left out.", { languages });
 }
 
 function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: PhoneInfo; hidden: string[] }) {
@@ -78,17 +93,12 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
     return (
       <>
         <p className="mt-5 flex flex-wrap items-center gap-3 text-sm">
-          <Link to={(s) => withView(s, "submit")} className="btn">
-            Add your computer
-          </Link>
+          <Link to={(s) => withView(s, "submit")} className="btn">{tr("Add your computer")}</Link>
         </p>
         <div className="note mt-4 flex max-w-3xl flex-col gap-1">
-          <p>
-            Speed, wait and memory come from people who measured their own computer, and each value is the middle one of
-            at least three submissions. The error rates are ours: every submission uses the same model files.
-          </p>
-          <p>– : the model does not support the language. “not yet”: supported, but not measured so far.</p>
-          <p>* Ran on fewer of the suites in scope, so the value is not directly comparable.</p>
+          <p>{tr("Speed, wait and memory come from people who measured their own computer, and each value is the middle one of at least three submissions. The error rates are ours: every submission uses the same model files.")}</p>
+          <p>{tr("– : the model does not support the language. “not yet”: supported, but not measured so far.")}</p>
+          <p>{tr("* Ran on fewer of the suites in scope, so the value is not directly comparable.")}</p>
         </div>
       </>
     );
@@ -101,54 +111,46 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
     <>
       <p className="mt-5 flex flex-wrap items-center gap-3 text-sm">
         <span>
-          {plural(cloud + local, "model has", "models have")} no {computer ? "values from this computer" : "phone values"}: {cloud} are cloud APIs, {local} were not measured on it.
-        </span>
+          {missingText(cloud + local, computer, { cloud, local })}</span>
         <button
           type="button"
           className="btn"
           onClick={() => navigate((s) => ({ ...s, device: "mac", sort: null, dir: null, metric: null }), { replace: true })}
-        >
-          Show them on the Mac
-        </button>
+        >{tr("Show them on the Mac")}</button>
         {computer && (
-          <Link to={(s) => withView(s, "submit")} className="btn">
-            Add your computer
-          </Link>
+          <Link to={(s) => withView(s, "submit")} className="btn">{tr("Add your computer")}</Link>
         )}
       </p>
       <div className="note mt-4 flex max-w-3xl flex-col gap-1">
         {hidden.length > 0 && (
-          <p>
-            No error rates on this {computer ? "computer" : "phone"} yet for {listJoin(hidden.map(languageName))}, so {hidden.length > 1 ? "their columns are" : "its column is"} left out.
-          </p>
+          <p>{hiddenText(hidden, computer)}</p>
         )}
         {computer ? (
-          <p>
-            Speed, wait and memory are from this computer{cpuOnly(phone) ? ", measured on the processor only" : phone.graphics ? ", measured on the graphics card" : ""}. The error rates are from our
-            other runs of the same models. {phone.graphics ? "GPU memory is the graphics card's alone." : "Memory leaves out model files that a runtime maps instead of loading, as CrispASR does."}
+          <p>{cpuOnly(phone)
+            ? tr("Speed, wait and memory are from this computer, measured on the processor only.")
+            : phone.graphics
+              ? tr("Speed, wait and memory are from this computer, measured on the graphics card.")
+              : tr("Speed, wait and memory are from this computer.")}{" "}
+            {tr("The error rates are from our other runs of the same models.")}{" "}
+            {phone.graphics ? tr("GPU memory is the graphics card's alone.") : tr("Memory leaves out model files that a runtime maps instead of loading, as CrispASR does.")}
           </p>
         ) : (<>
         <p>
-          <Smartphone className="mr-1 inline size-3 align-[-0.08em]" aria-hidden="true" />
-          Error rate computed on the phone. Without the icon it is the Mac&apos;s: a sample on the phone gave nearly the
-          same texts. Speed, wait and memory are always the phone&apos;s.
-        </p>
+          <Smartphone className="mr-1 inline size-3 align-[-0.08em]" aria-hidden="true" />{tr("Error rate computed on the phone. Without the icon it is the Mac's: a sample on the phone gave nearly the same texts. Speed, wait and memory are always the phone's.")}</p>
         </>)}
-        <p>– : the model does not support the language. “not yet”: supported, but not measured{computer ? "" : " on the phone"} so far.</p>
-        {!computer && <p>
-          Memory is counted differently on iPhones and Android phones, so compare it only between models on one phone.{" "}
+        <p>{computer
+          ? tr("– : the model does not support the language. “not yet”: supported, but not measured so far.")
+          : tr("– : the model does not support the language. “not yet”: supported, but not measured on the phone so far.")}</p>
+        {!computer && <p>{tr("Memory is counted differently on iPhones and Android phones, so compare it only between models on one phone.")}{" "}
           {ios
-            ? "Here it is all memory iOS counts for the app, with what the GPU and the Neural Engine use."
-            : "Here it is the memory of the model and its runtime without the mapped model file."}
+            ? tr("Here it is all memory iOS counts for the app, with what the GPU and the Neural Engine use.")
+            : tr("Here it is the memory of the model and its runtime without the mapped model file.")}
         </p>}
         {firstUses.length > 0 && (
-          <p>
-            Core ML models take longer at their first use after installing, when iOS prepares them: {Math.min(...firstUses)} to{" "}
-            {Math.max(...firstUses)} s here. “After idle” is without that.
-          </p>
+          <p>{tr("Core ML models take longer at their first use after installing, when iOS prepares them: {min} to {max} s here. “After idle” is without that.", { min: Math.min(...firstUses), max: Math.max(...firstUses) })}</p>
         )}
-        {ios && <p>TypeWhisper for iOS can have other versions of these runtimes, and so other times.</p>}
-        <p>* Ran on fewer of the suites in scope, so the value is not directly comparable.</p>
+        {ios && <p>{tr("TypeWhisper for iOS can have other versions of these runtimes, and so other times.")}</p>}
+        <p>{tr("* Ran on fewer of the suites in scope, so the value is not directly comparable.")}</p>
         {incomplete.map((entry) => (
           <p key={`${entry.name} ${entry.runtime}`}>
             {entry.name}: {emptyNote(entry)}.
@@ -248,9 +250,9 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
       muted: row.values[chartColumn.id].outside,
       partial: row.values[chartColumn.id].missing.length > 0,
       note: row.values[chartColumn.id].outside
-        ? "not trained for this language"
+        ? tr("not trained for this language")
         : row.values[chartColumn.id].missing.length
-          ? "ran on fewer suites"
+          ? tr("ran on fewer suites")
           : chartColumn.metric === "price"
             ? row.values[chartColumn.id].detail
             : undefined,
@@ -274,24 +276,19 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
   return (
     <>
       <PageHead
-        label="Speech-to-text benchmark"
-        title="Speech models, measured for dictation."
+        label={tr("Speech-to-text benchmark")}
+        title={tr("Speech models, measured for dictation.")}
         lede={
           <>
-            {modelCount} models on the same {formatCount(clipCount)} clips in {listJoin(languages.map(languageName))}: word
-            errors, punctuation, numbers, speed and the price of the cloud APIs. Open any model or suite to read the
-            transcripts behind the scores.
-          </>
+            {tr("{modelCount} models on the same {clipCount} clips in {languages}: word errors, punctuation, numbers, speed and the price of the cloud APIs. Open any model or suite to read the transcripts behind the scores.", { modelCount, clipCount: formatCount(clipCount), languages: listJoin(languages.map(languageName)) })}</>
         }
         meta={
           <>
-            <span>Latest run {formatDate(latestRun(summary))}</span>
+            <span>{tr("Latest run {date}", { date: formatDate(latestRun(summary)) })}</span>
             <span aria-hidden="true">·</span>
             <span>{plural(modelCount, "result file")}</span>
             <span aria-hidden="true">·</span>
-            <a className="link" href="https://github.com/TypeWhisper/typewhisper-benchmark/tree/main/visualizer/public/data/results">
-              Raw results on GitHub
-            </a>
+            <a className="link" href="https://github.com/TypeWhisper/typewhisper-benchmark/tree/main/visualizer/public/data/results">{tr("Raw results on GitHub")}</a>
           </>
         }
       />
@@ -304,10 +301,10 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
 
       {leaders.length > 0 && (
         <div className="wrap mt-8">
-          <ul className="grid grid-cols-1 border-t border-hairline sm:grid-cols-2 lg:grid-cols-4" aria-label="Most accurate per language">
+          <ul className="grid grid-cols-1 border-t border-hairline sm:grid-cols-2 lg:grid-cols-4" aria-label={tr("Most accurate per language")}>
             {leaders.map(({ column, row }) => (
               <li key={column.id} className="border-b border-hairline py-4 sm:pr-6 lg:border-b-0">
-                <p className="meta uppercase">Lowest WER · {column.lang ? languageName(column.lang) : ""}</p>
+                <p className="meta uppercase">{tr("Lowest WER")} · {column.lang ? languageName(column.lang) : ""}</p>
                 <p className="mt-1.5 text-[1.75rem] leading-none font-semibold tracking-[-0.02em]">
                   <ValueText summary={summary} column={column} value={row.values[column.id]} />
                 </p>
@@ -329,67 +326,59 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
 
       {rows.length === 0 ? (
         <div className="wrap py-16 text-center">
-          <p className="text-lg font-semibold">No model matches these filters.</p>
-          <p className="mt-2 text-sm text-muted">Clear the search or pick another runtime or TypeWhisper filter.</p>
+          <p className="text-lg font-semibold">{tr("No model matches these filters.")}</p>
+          <p className="mt-2 text-sm text-muted">{tr("Clear the search or pick another runtime or TypeWhisper filter.")}</p>
         </div>
       ) : (
         <>
           <Section
             id="charts"
-            title="Accuracy and speed"
+            title={tr("Accuracy and speed")}
             lede={
-              <>
-                Each dot is a model. Blue dots are engines TypeWhisper ships; the line joins the models that nothing beats
-                on both accuracy and speed.
-              </>
+              <>{tr("Each dot is a model. Blue dots are engines TypeWhisper ships; the line joins the models that nothing beats on both accuracy and speed.")}</>
             }
           >
             <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
               <figure className="min-w-0">
                 <figcaption className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <span>
-                    <span className="block text-[0.9375rem] font-semibold">
-                      WER{scatterLang ? ` (${scatterLang})` : ""} against {phone ? "the wait for a 10 s clip" : "time per clip"}
+                    <span className="block text-[0.9375rem] font-semibold">{phone
+                      ? tr("WER{lang} against the wait for a 10 s clip", { lang: scatterLang ? ` (${scatterLang})` : "" })
+                      : tr("WER{lang} against time per clip", { lang: scatterLang ? ` (${scatterLang})` : "" })}
                     </span>
-                    <span className="note">Bottom left is better: fewer errors, less time.</span>
+                    <span className="note">{tr("Bottom left is better: fewer errors, less time.")}</span>
                   </span>
                   <span className="flex flex-wrap items-center gap-3 text-xs text-muted">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="swatch" style={{ background: "var(--mark)" }} aria-hidden="true" />
-                      TypeWhisper engine
-                    </span>
+                      <span className="swatch" style={{ background: "var(--mark)" }} aria-hidden="true" />{tr("TypeWhisper engine")}</span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="swatch" style={{ background: "var(--mark-quiet)" }} aria-hidden="true" />
-                      Other model
-                    </span>
+                      <span className="swatch" style={{ background: "var(--mark-quiet)" }} aria-hidden="true" />{tr("Other model")}</span>
                     {scatterPoints.some((point) => point.partial) && (
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="swatch border-[1.75px] border-[color:var(--mark-quiet)] bg-transparent" aria-hidden="true" />
-                        Fewer suites
-                      </span>
+                        <span className="swatch border-[1.75px] border-[color:var(--mark-quiet)] bg-transparent" aria-hidden="true" />{tr("Fewer suites")}</span>
                     )}
                     {picked.length > 0 && (
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="swatch border-2 border-[color:var(--s1)] bg-transparent" aria-hidden="true" />
-                        Picked
-                      </span>
+                        <span className="swatch border-2 border-[color:var(--s1)] bg-transparent" aria-hidden="true" />{tr("Picked")}</span>
                     )}
                   </span>
                 </figcaption>
                 {scatterColumn && msColumn ? (
                   <Scatter
                     points={scatterPoints}
-                    xLabel={`${phone ? "wait for a 10 s clip" : "ms per clip"} (log scale) · lower is better`}
-                    yLabel={`WER ${scatterColumn.lang?.toUpperCase() ?? ""} · lower is better`}
-                    formatX={(value) => (value >= 1000 ? `${value / 1000} s` : `${value} ms`)}
-                    formatY={(value) => formatUnit("pct", value).replace(".0%", "%")}
-                    formatXValue={(value) => formatUnit(phone ? "s" : "ms", value)}
+                    xLabel={`${phone ? tr("wait for a 10 s clip") : tr("ms per clip")} (${tr("log scale")}) · ${tr("lower is better")}`}
+                    yLabel={`WER ${scatterColumn.lang?.toUpperCase() ?? ""} · ${tr("lower is better")}`}
+                    formatX={(value) => (value >= 1000 ? `${localNumber(value / 1000)} s` : `${localNumber(value)} ms`)}
+                    formatY={(value) => formatPercent(value, Number.isInteger(Math.round(value * 1000) / 10) ? 0 : 1)}
+                    formatXValue={(value) => (phone ? formatUnit("s", value) : `${formatUnit("ms", value)} ms`)}
                     formatYValue={(value) => formatUnit("pct", value)}
                     onOpen={openModel}
-                    ariaLabel={`WER in ${scatterLang} against ${phone ? "the wait for a 10 s clip" : "milliseconds per clip"} for ${scatterPoints.length} models`}
+                    ariaLabel={phone
+                      ? tr("WER in {lang} against the wait for a 10 s clip for {count} models", { lang: scatterLang, count: scatterPoints.length })
+                      : tr("WER in {lang} against milliseconds per clip for {count} models", { lang: scatterLang, count: scatterPoints.length })}
                   />
                 ) : (
-                  <p className="text-sm text-muted">No WER suites in this scope.</p>
+                  <p className="text-sm text-muted">{tr("No WER suites in this scope.")}</p>
                 )}
                 <div className="mt-4">
                   {phone ? <PhoneSpeedNote phone={phone} /> : <SpeedCaveat />}
@@ -399,7 +388,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
               <figure className="min-w-0">
                 <figcaption className="mb-3 flex flex-wrap items-end justify-between gap-3">
                   <div className="field">
-                    <label htmlFor={metricSelectId}>Ranked by</label>
+                    <label htmlFor={metricSelectId}>{tr("Ranked by")}</label>
                     <select
                       id={metricSelectId}
                       className="select"
@@ -423,12 +412,12 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
                   scale={chartScale(chartUnit)}
                   max={chartMax(chartColumn.metric)}
                   limit={15}
-                  ariaLabel={`Models ranked by ${chartColumn.label}`}
+                  ariaLabel={tr("Models ranked by {label}", { label: chartColumn.label })}
                 />
                 {(barData.some((datum) => datum.partial) || barData.some((datum) => datum.muted)) && (
                   <p className="note mt-3">
-                    {barData.some((datum) => datum.partial) && "* Ran on fewer of these suites, so not directly comparable. "}
-                    {barData.some((datum) => datum.muted) && "Faded: not trained for this language."}
+                    {barData.some((datum) => datum.partial) && tr("* Ran on fewer of these suites, so not directly comparable. ")}
+                    {barData.some((datum) => datum.muted) && tr("Faded: not trained for this language.")}
                   </p>
                 )}
               </figure>
@@ -437,7 +426,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
 
           <Section
             id="table"
-            title={phone ? `${plural(rows.length, "model")} on ${{ ios: "the iPhone", android: "the Android phone", windows: "Windows", linux: "Linux", mac: "the Mac" }[phone.platform]}` : "All models"}
+            title={phone ? tr("{models} on {device}", { models: plural(rows.length, "model"), device: { ios: tr("the iPhone"), android: tr("the Android phone"), windows: "Windows", linux: "Linux", mac: tr("the Mac") }[phone.platform] }) : tr("All models")}
             lede={
               phone ? (
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -445,14 +434,12 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
                     {isComputer(phone) ? <Cpu className="mt-1 size-4 flex-none" aria-hidden="true" /> : <Smartphone className="mt-1 size-4 flex-none" aria-hidden="true" />}
                     {phoneLabel(phone)}
                   </span>
-                  {cpuOnly(phone) && <span className="badge" title="Measured on the processor, without the graphics card">CPU only</span>}
-                  {phone.graphics && <span className="badge" title="Measured on the graphics card with CUDA">GPU, CUDA</span>}
+                  {cpuOnly(phone) && <span className="badge" title={tr("Measured on the processor, without the graphics card")}>{tr("CPU only")}</span>}
+                  {phone.graphics && <span className="badge" title={tr("Measured on the graphics card with CUDA")}>GPU, CUDA</span>}
                   <OriginBadge submissions={phone.submissions} />
                 </span>
               ) : (
-              <>
-                Sort by any column. Tick models to compare them side by side. Blue bold marks the best value in a column.
-              </>
+              <>{tr("Sort by any column. Tick models to compare them side by side. Blue bold marks the best value in a column.")}</>
               )
             }
           >
@@ -471,17 +458,14 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
               onSort={onSort}
               picked={picked}
               onTogglePick={phone ? undefined : togglePick}
-              caption={`Speech-to-text models sorted by ${sortColumn.label}`}
+              caption={tr("Speech-to-text models sorted by {label}", { label: sortColumn.label })}
             />
             </div>
             {phone ? <PhoneNotes summary={summary} phone={phone} hidden={hidden} /> : <div className="note mt-4 flex flex-col gap-1">
-              <p>* Ran on fewer of the suites in scope than other models, so the value is not directly comparable.</p>
-              <p>Grey values: the model is not trained for that language. – : skipped (language not supported) or not run.</p>
+              <p>{tr("* Ran on fewer of the suites in scope than other models, so the value is not directly comparable.")}</p>
+              <p>{tr("Grey values: the model is not trained for that language. – : skipped (language not supported) or not run.")}</p>
               {hasPrice && (
-                <p>
-                  $/audio h: list price per hour of audio of the cloud APIs, from their price pages; hover a price for the
-                  billing details. Local models run on your device and have no price per hour.
-                </p>
+                <p>{tr("$/audio h: list price per hour of audio of the cloud APIs, from their price pages; hover a price for the billing details. Local models run on your device and have no price per hour.")}</p>
               )}
             </div>}
           </Section>

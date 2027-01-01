@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
+import { tr } from "../lib/i18n";
 
 /** Three bars: the smallest form of TypeWhisper's waveform. */
 export function BarMark({ className, loading }: { className?: string; loading?: boolean }) {
@@ -105,11 +106,11 @@ export function Notice({ children, tone = "info" }: { children: ReactNode; tone?
 /** "lower is better" / "higher is better", always spelled out next to a metric. */
 export function Direction({ better, short }: { better: "lower" | "higher"; short?: boolean }) {
   const arrow = better === "lower" ? "↓" : "↑";
-  const text = `${better} is better`;
+  const text = better === "lower" ? tr("lower is better") : tr("higher is better");
   return (
     <span className="meta normal-case" title={text[0].toUpperCase() + text.slice(1)}>
       <span aria-hidden="true">
-        {arrow} {short ? "better" : text}
+        {arrow} {short ? tr("better") : text}
       </span>
       <span className="visually-hidden">{text}</span>
     </span>

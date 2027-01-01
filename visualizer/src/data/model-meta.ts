@@ -6,6 +6,7 @@
  * A result file without an entry still shows up: `modelMeta()` derives a name from the id and the
  * runtime from the provider. Add an entry here when a new model lands.
  */
+import { isGerman, trData } from "../lib/i18n";
 
 /** How a model relates to TypeWhisper. */
 export type TwStatus =
@@ -2127,6 +2128,22 @@ export function splitModelId(id: string): { provider: string; model: string } {
 
 const cache = new Map<string, ModelMeta>();
 
+/** The texts of an entry in the visitor's language. Names and technical terms stay. */
+function localized(meta: ModelMeta): ModelMeta {
+  if (!isGerman()) return meta;
+  return {
+    ...meta,
+    org: trData(meta.org),
+    params: meta.params && trData(meta.params),
+    size: meta.size && trData(meta.size).replace(/(\d)\.(\d)/g, "$1,$2"),
+    quant: meta.quant && trData(meta.quant),
+    license: meta.license && trData(meta.license),
+    languages: meta.languages && trData(meta.languages),
+    links: meta.links?.map((link) => ({ ...link, label: trData(link.label) })),
+    tw: { ...meta.tw, note: meta.tw.note && trData(meta.tw.note) },
+  };
+}
+
 /** Metadata for a model id; derived from the id when there is no entry. */
 export function modelMeta(id: string, providerType?: string): ModelMeta {
   const cached = cache.get(id);
@@ -2137,7 +2154,7 @@ export function modelMeta(id: string, providerType?: string): ModelMeta {
     providerInfo?.deployment ?? (providerType === "cloud" ? "cloud" : "local");
   const entry = ENTRIES[id];
   const meta: ModelMeta = entry
-    ? { runtime: providerInfo?.runtime ?? provider, deployment, ...entry }
+    ? localized({ runtime: providerInfo?.runtime ?? provider, deployment, ...entry })
     : {
         name: `${prettifyModel(model)}${providerInfo ? ` (${providerInfo.name})` : ""}`,
         short: prettifyModel(model),

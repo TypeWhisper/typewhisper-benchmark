@@ -23,6 +23,9 @@ import {
   type DiarizationReferenceId,
 } from "../data/diarization";
 import { Direction, Loading, Notice, PageHead, Section } from "../components/ui";
+import { rich, tr } from "../lib/i18n";
+import { decimal, dollars } from "../lib/format";
+import { inSentence } from "../data/metrics";
 
 function Segmented<T extends string>(props: {
   label: string;
@@ -56,7 +59,7 @@ function engineLabel(entry: DiarizationEntry) {
   return (
     <>
       <span className="font-medium text-fg">{entry.engineName}</span>
-      {entry.shipped && <span className="badge badge-accent ml-2 align-middle">In TypeWhisper</span>}
+      {entry.shipped && <span className="badge badge-accent ml-2 align-middle">{tr("In TypeWhisper")}</span>}
       <span className="meta block font-normal">
         {PLATFORM_NAMES[entry.platform]} · {entry.runtime}
       </span>
@@ -70,38 +73,21 @@ function RankTable({ entries, group, reference }: { entries: DiarizationEntry[];
       <table className="data-table min-w-[64rem]">
         <thead>
           <tr>
-            <th scope="col" className="sticky-col">
-              Engine
+            <th scope="col" className="sticky-col">{tr("Engine")}</th>
+            <th scope="col" className="num" title={tr("Diarization error rate: missed speech + false alarm + speaker confusion, over reference speech")}>{"DER"}{" "}<Direction better="lower" short />
             </th>
-            <th scope="col" className="num" title="Diarization error rate: missed speech + false alarm + speaker confusion, over reference speech">
-              DER <Direction better="lower" short />
-            </th>
-            <th scope="col" className="num" title="Reference speech the engine gave to the wrong person">
-              Confusion
-            </th>
-            <th scope="col" className="num" title="Reference speech the engine did not mark as speech">
-              Missed
-            </th>
-            <th scope="col" className="num" title="Speech the engine marked where nobody spoke">
-              False alarm
-            </th>
-            <th scope="col" className="num" title="DER without 0.25 s on each side of every reference boundary">
-              DER ±0.25 s
-            </th>
-            <th scope="col" className="num" title="Files whose number of speakers the engine got exactly right">
-              Speaker count
-            </th>
+            <th scope="col" className="num" title={tr("Reference speech the engine gave to the wrong person")}>{tr("Confusion")}</th>
+            <th scope="col" className="num" title={tr("Reference speech the engine did not mark as speech")}>{tr("Missed")}</th>
+            <th scope="col" className="num" title={tr("Speech the engine marked where nobody spoke")}>{tr("False alarm")}</th>
+            <th scope="col" className="num" title={tr("DER without 0.25 s on each side of every reference boundary")}>{tr("DER ±0.25 s")}</th>
+            <th scope="col" className="num" title={tr("Files whose number of speakers the engine got exactly right")}>{tr("Speaker count")}</th>
             <th
               scope="col"
               className="num"
-              title="Audio seconds per second of processing on the machine below; compare within one machine. Cloud APIs: from starting the upload to the result"
-            >
-              Speed
-            </th>
-            <th scope="col" className="num" title="Pay-as-you-go list price per audio hour with speaker labels, at the time of the run">
-              Price/h
-            </th>
-            <th scope="col">Machine</th>
+              title={tr("Audio seconds per second of processing on the machine below; compare within one machine. Cloud APIs: from starting the upload to the result")}
+            >{tr("Speed")}</th>
+            <th scope="col" className="num" title={tr("Pay-as-you-go list price per audio hour with speaker labels, at the time of the run")}>{tr("Price/h")}</th>
+            <th scope="col">{tr("Machine")}</th>
           </tr>
         </thead>
         <tbody>
@@ -123,8 +109,8 @@ function RankTable({ entries, group, reference }: { entries: DiarizationEntry[];
                   {Math.round(summary.speakerCountAccuracy * summary.files)}/{summary.files}
                 </td>
                 <td className="num">{summary.speedFactor ? `${Math.round(summary.speedFactor)}×` : "–"}</td>
-                <td className="num">{summary.costPerAudioHourUsd != null ? `$${summary.costPerAudioHourUsd.toFixed(2)}` : "–"}</td>
-                <td className="meta normal-case">
+                <td className="num">{summary.costPerAudioHourUsd != null ? dollars(decimal(summary.costPerAudioHourUsd, 2)) : "–"}</td>
+                <td className="meta min-w-56 normal-case">
                   {entry.platform === "cloud" ? (
                     entry.machine.accelerator
                   ) : (
@@ -133,7 +119,7 @@ function RankTable({ entries, group, reference }: { entries: DiarizationEntry[];
                       {entry.machine.accelerator ? ` · ${entry.machine.accelerator}` : ""}
                     </>
                   )}
-                  {summary.failed ? <span className="block text-[color:var(--squiggle)]">{summary.failed} failed</span> : null}
+                  {summary.failed ? <span className="block text-[color:var(--squiggle)]">{tr("{failed} failed", { failed: summary.failed })}</span> : null}
                 </td>
               </tr>
             );
@@ -152,9 +138,7 @@ function FileTable({ entries, group, reference }: { entries: DiarizationEntry[];
       <table className="data-table" style={{ minWidth: `${16 + entries.length * 8}rem` }}>
         <thead>
           <tr>
-            <th scope="col" className="sticky-col">
-              File
-            </th>
+            <th scope="col" className="sticky-col">{tr("File")}</th>
             {entries.map((entry) => (
               <th key={entry.id} scope="col" className="num max-w-40 whitespace-normal" title={`${entry.engineName} · ${PLATFORM_NAMES[entry.platform]}`}>
                 {entry.engineName}
@@ -173,7 +157,7 @@ function FileTable({ entries, group, reference }: { entries: DiarizationEntry[];
                 <th scope="row" className="sticky-col font-sans text-[0.875rem] tracking-normal normal-case">
                   {file.id.replace(/^(ami|synthetic)\//, "").replace(/\/(array|headset)$/, "")}
                   <span className="meta block font-normal">
-                    {(file.audioSeconds / 60).toFixed(1)} min · {file.speakers.reference} speakers · {file.language}
+                    {tr("{minutes} min · {count} speakers · {language}", { minutes: decimal(file.audioSeconds / 60, 1), count: file.speakers.reference, language: file.language })}
                   </span>
                 </th>
                 {values.map((item, index) => {
@@ -181,17 +165,15 @@ function FileTable({ entries, group, reference }: { entries: DiarizationEntry[];
                   return (
                     <td key={entries[index].id} className={clsx("num", ders[index] === best && "font-semibold text-accent")}>
                       {item?.error ? (
-                        <span className="text-[color:var(--squiggle)]" title={item.error}>
-                          failed
-                        </span>
+                        <span className="text-[color:var(--squiggle)]" title={item.error}>{tr("failed")}</span>
                       ) : (
                         <>
                           {percent(score?.der)}
                           <span
                             className={clsx("meta block font-normal", item && item.speakers.found !== item.speakers.reference && "text-[color:var(--squiggle)]")}
-                            title="Speakers found / in the reference"
+                            title={tr("Speakers found / in the reference")}
                           >
-                            {item ? `${item.speakers.found}/${item.speakers.reference} spk` : "–"}
+                            {item ? tr("{found}/{reference} spk", { found: item.speakers.found, reference: item.speakers.reference }) : "–"}
                           </span>
                         </>
                       )}
@@ -217,7 +199,7 @@ export function DiarizationView() {
   const controls = (
     <div className="mt-6 flex flex-wrap items-end gap-4">
       <Segmented<DiarizationSetKey>
-        label="Audio"
+        label={tr("Audio")}
         value={state.dset}
         options={DIARIZATION_SETS}
         name={(value) => GROUP_INFO[value].short}
@@ -226,7 +208,7 @@ export function DiarizationView() {
       />
       {group !== "synthetic" && (
         <Segmented<DiarizationRef>
-          label="AMI reference"
+          label={tr("AMI reference")}
           value={state.dref}
           options={DIARIZATION_REFS}
           name={(value) => REFERENCE_INFO[value].name}
@@ -235,24 +217,22 @@ export function DiarizationView() {
         />
       )}
       <Segmented<Platform>
-        label="Platform"
+        label={tr("Platform")}
         value={state.os}
         options={PLATFORMS}
-        name={(value) => (value === "all" ? "All" : PLATFORM_NAMES[value])}
+        name={(value) => (value === "all" ? tr("All") : PLATFORM_NAMES[value])}
         onChange={(os) => navigate((s) => ({ ...s, os }), { replace: true })}
       />
     </div>
   );
 
   let body;
-  if (data.status === "loading") body = <div className="wrap"><Loading label="Loading diarization results" /></div>;
+  if (data.status === "loading") body = <div className="wrap"><Loading label={tr("Loading diarization results")} /></div>;
   else if (data.status === "error") {
     body = (
       <div className="wrap">
-        <Notice tone="warn">Could not load the diarization results: {data.error}</Notice>
-        <button type="button" className="btn mt-4" onClick={() => setAttempt((value) => value + 1)}>
-          Try again
-        </button>
+        <Notice tone="warn">{tr("Could not load the diarization results: {error}", { error: data.error })}</Notice>
+        <button type="button" className="btn mt-4" onClick={() => setAttempt((value) => value + 1)}>{tr("Try again")}</button>
       </div>
     );
   } else {
@@ -268,19 +248,20 @@ export function DiarizationView() {
           title={GROUP_INFO[group].name}
           lede={
             <>
-              {GROUP_INFO[group].about} Scored against the {REFERENCE_INFO[reference].name.toLowerCase()} reference: {REFERENCE_INFO[reference].about}
+              {GROUP_INFO[group].about}{" "}
+              {tr("Scored against the {name} reference: {about}", { name: inSentence(REFERENCE_INFO[reference].name), about: REFERENCE_INFO[reference].about })}
             </>
           }
         >
           <RankTable entries={entries} group={group} reference={reference} />
         </Section>
-        <Section id="diarization-files" title="Per file" lede="DER per file, best value highlighted; below it the speakers found and in the reference.">
+        <Section id="diarization-files" title={tr("Per file")} lede={tr("DER per file, best value highlighted; below it the speakers found and in the reference.")}>
           <FileTable entries={entries} group={group} reference={reference} />
         </Section>
       </>
     ) : (
       <div className="wrap">
-        <Notice>No diarization results for this selection yet.</Notice>
+        <Notice>{tr("No diarization results for this selection yet.")}</Notice>
       </div>
     );
   }
@@ -288,37 +269,19 @@ export function DiarizationView() {
   return (
     <>
       <PageHead
-        label="Speaker diarization"
-        title="Who spoke when."
-        lede="Diarization engines that TypeWhisper ships or could ship, on macOS, Windows and iOS, and speech-to-text APIs with speaker labels, run over the same meetings and conversations and scored by the same code. Speaker confusion matters most for a transcript: it is the speech given to the wrong person."
+        label={tr("Speaker diarization")}
+        title={tr("Who spoke when.")}
+        lede={tr("Diarization engines that TypeWhisper ships or could ship, on macOS, Windows and iOS, and speech-to-text APIs with speaker labels, run over the same meetings and conversations and scored by the same code. Speaker confusion matters most for a transcript: it is the speech given to the wrong person.")}
       >
         {controls}
       </PageHead>
       {body}
-      <Section id="diarization-method" title="Method">
+      <Section id="diarization-method" title={tr("Method")}>
         <div className="prose-sm max-w-3xl space-y-3 text-muted">
-          <p>
-            DER as in pyannote.metrics: overlapping speech counts, only the annotated region (UEM) of an AMI meeting is scored, speakers are mapped one to one for the most
-            shared time. A group pools its files: summed error time over summed reference speech. A failed file counts as all speech missed.
-          </p>
-          <p>
-            AMI has two reference conventions, and an engine trained on one scores better on it, so both are shown. Speed is audio seconds per second of processing on that
-            platform's machine and only compares engines on one machine.
-          </p>
-          <p>
-            Cloud APIs get the 16 kHz WAV with speaker labels turned on and no speaker count. Their turns join one speaker's consecutive words across pauses of up to 0.5 s.
-            An API gives each moment to one speaker and leaves out words it cannot make out: on the table microphone against the forced-alignment reference, 16 to 24% of the
-            speech counts as missed for the APIs and 5 to 14% for the local engines, which mark regions. Compare the APIs with the local engines by speaker confusion rather
-            than DER. They run the table microphone and the synthetic conversations, not the headset mix. Their speed runs from starting the upload to the result, and the price is the
-            pay-as-you-go list price with speaker labels at the time of the run.
-          </p>
-          <p>
-            The set, the hypothesis files of every platform and the scorer are in{" "}
-            <a className="underline hover:text-fg" href="https://github.com/TypeWhisper/typewhisper-benchmark/tree/main/bench/diarization">
-              bench/diarization
-            </a>
-            .
-          </p>
+          <p>{tr("DER as in pyannote.metrics: overlapping speech counts, only the annotated region (UEM) of an AMI meeting is scored, speakers are mapped one to one for the most shared time. A group pools its files: summed error time over summed reference speech. A failed file counts as all speech missed.")}</p>
+          <p>{tr("AMI has two reference conventions, and an engine trained on one scores better on it, so both are shown. Speed is audio seconds per second of processing on that platform's machine and only compares engines on one machine.")}</p>
+          <p>{tr("Cloud APIs get the 16 kHz WAV with speaker labels turned on and no speaker count. Their turns join one speaker's consecutive words across pauses of up to 0.5 s. An API gives each moment to one speaker and leaves out words it cannot make out: on the table microphone against the forced-alignment reference, 16 to 24% of the speech counts as missed for the APIs and 5 to 14% for the local engines, which mark regions. Compare the APIs with the local engines by speaker confusion rather than DER. They run the table microphone and the synthetic conversations, not the headset mix. Their speed runs from starting the upload to the result, and the price is the pay-as-you-go list price with speaker labels at the time of the run.")}</p>
+          <p>{rich("The set, the hypothesis files of every platform and the scorer are in <a>bench/diarization</a>.", { a: (c) => <a className="underline hover:text-fg" href="https://github.com/TypeWhisper/typewhisper-benchmark/tree/main/bench/diarization">{c}</a> })}</p>
         </div>
       </Section>
     </>

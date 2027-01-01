@@ -4,6 +4,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { modelMeta } from "../data/model-meta";
 import type { Summary } from "../data/types";
 import { runtimeShort } from "../lib/series";
+import { tr } from "../lib/i18n";
 
 interface Props {
   summary: Summary;
@@ -14,7 +15,7 @@ interface Props {
 }
 
 /** Search-as-you-type list of models (combobox with a listbox). */
-export function ModelPicker({ summary, exclude, onPick, disabled, label = "Add a model" }: Props) {
+export function ModelPicker({ summary, exclude, onPick, disabled, label = tr("Add a model") }: Props) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -75,7 +76,7 @@ export function ModelPicker({ summary, exclude, onPick, disabled, label = "Add a
         aria-autocomplete="list"
         aria-activedescendant={open && options[current] ? `${listId}-${current}` : undefined}
         className="input w-full rounded-full pl-8"
-        placeholder={disabled ? "Six models at most" : `${label}…`}
+        placeholder={disabled ? tr("Six models at most") : `${label}…`}
         disabled={disabled}
         value={text}
         onChange={(event) => {
@@ -93,7 +94,7 @@ export function ModelPicker({ summary, exclude, onPick, disabled, label = "Add a
         <ul
           id={listId}
           role="listbox"
-          aria-label="Models"
+          aria-label={tr("Models")}
           className="absolute top-full right-0 left-0 z-30 mt-1 max-h-80 overflow-y-auto rounded-xl border border-hairline-strong bg-raised p-1 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.4)]"
         >
           {options.map(({ id, meta }, index) => (
@@ -109,7 +110,7 @@ export function ModelPicker({ summary, exclude, onPick, disabled, label = "Add a
             >
               <div className="text-sm font-medium">{meta.name}</div>
               <div className="meta truncate">
-                {[meta.org, runtimeShort(id, meta), meta.tw.status === "engine" ? "TypeWhisper engine" : null].filter(Boolean).join(" · ")}
+                {[meta.org, runtimeShort(id, meta), meta.tw.status === "engine" ? tr("TypeWhisper engine") : null].filter(Boolean).join(" · ")}
               </div>
             </li>
           ))}

@@ -7,6 +7,7 @@ import { FilterBar } from "../components/FilterBar";
 import { DeployBadge, ModelLink, TwBadge } from "../components/model-bits";
 import { runtimeShort } from "../lib/series";
 import { PageHead } from "../components/ui";
+import { tr } from "../lib/i18n";
 
 export function ModelsView({ summary }: { summary: Summary }) {
   const { state, navigate } = useAppState();
@@ -19,29 +20,25 @@ export function ModelsView({ summary }: { summary: Summary }) {
   return (
     <>
       <PageHead
-        label="Models"
-        title="Every model in the benchmark."
-        lede={`${allModelIds(summary).length} models from ${new Set(allModelIds(summary).map((id) => modelMeta(id).org)).size} makers; ${engines} of them ship in TypeWhisper. The same weights can appear more than once, in different runtimes or precisions.`}
+        label={tr("Models")}
+        title={tr("Every model in the benchmark.")}
+        lede={tr("{count} models from {size} makers; {engines} of them ship in TypeWhisper. The same weights can appear more than once, in different runtimes or precisions.", { count: allModelIds(summary).length, size: new Set(allModelIds(summary).map((id) => modelMeta(id).org)).size, engines })}
       />
       <FilterBar summary={summary} controls={["deploy", "tw", "q"]} />
       <div className="wrap pt-8">
         <div className="table-scroll -mx-[var(--gutter)] px-[var(--gutter)]">
           <table className="data-table min-w-[72rem]">
-            <caption className="visually-hidden">Benchmarked models</caption>
+            <caption className="visually-hidden">{tr("Benchmarked models")}</caption>
             <thead>
               <tr>
-                <th scope="col" className="sticky-col">
-                  Model
-                </th>
-                <th scope="col">Made by</th>
-                <th scope="col">Size</th>
-                <th scope="col">License</th>
-                <th scope="col">Runtime here</th>
-                <th scope="col">Languages</th>
+                <th scope="col" className="sticky-col">{tr("Model")}</th>
+                <th scope="col">{tr("Made by")}</th>
+                <th scope="col">{tr("Size")}</th>
+                <th scope="col">{tr("License")}</th>
+                <th scope="col">{tr("Runtime here")}</th>
+                <th scope="col">{tr("Languages")}</th>
                 <th scope="col">TypeWhisper</th>
-                <th scope="col" className="num">
-                  Compare
-                </th>
+                <th scope="col" className="num">{tr("Compare")}</th>
               </tr>
             </thead>
             <tbody>
@@ -68,7 +65,7 @@ export function ModelsView({ summary }: { summary: Summary }) {
                         <TwBadge meta={meta} />
                         <DeployBadge meta={meta} />
                       </div>
-                      {meta.tw.plugin && <span className="meta mt-1 block">{meta.tw.plugin} plugin</span>}
+                      {meta.tw.plugin && <span className="meta mt-1 block">{tr("{plugin} plugin", { plugin: meta.tw.plugin })}</span>}
                     </td>
                     <td className="num">
                       <input
@@ -76,7 +73,7 @@ export function ModelsView({ summary }: { summary: Summary }) {
                         className="size-4 accent-[color:var(--primary)]"
                         checked={picked}
                         disabled={!picked && state.models.length >= MAX_COMPARE}
-                        aria-label={`Compare ${meta.name}`}
+                        aria-label={tr("Compare {name}", { name: meta.name })}
                         onChange={() =>
                           navigate(
                             (s) => ({ ...s, models: picked ? s.models.filter((m) => m !== id) : [...s.models, id].slice(0, MAX_COMPARE) }),
@@ -91,7 +88,7 @@ export function ModelsView({ summary }: { summary: Summary }) {
             </tbody>
           </table>
         </div>
-        {ids.length === 0 && <p className="py-10 text-center text-muted">No model matches these filters.</p>}
+        {ids.length === 0 && <p className="py-10 text-center text-muted">{tr("No model matches these filters.")}</p>}
       </div>
     </>
   );
