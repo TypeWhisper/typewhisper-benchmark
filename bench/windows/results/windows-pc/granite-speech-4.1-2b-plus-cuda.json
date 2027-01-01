@@ -1,0 +1,1277 @@
+{
+ "schema": 1,
+ "id": "granite-speech-4.1-2b-plus-cuda",
+ "name": "Granite Speech 4.1 2B Plus (F16)",
+ "runtime": "CrispASR 0.8.57 (GGML, CUDA)",
+ "compute": "cuda",
+ "threads": 8,
+ "inApp": false,
+ "sizeMb": 5599,
+ "languages": [
+  "en",
+  "de",
+  "fr",
+  "es",
+  "pt"
+ ],
+ "reference": {
+  "result": "crispasr_granite-speech-4.1-2b-plus-f16",
+  "sameWeights": true
+ },
+ "device": {
+  "platform": "windows",
+  "chip": "AMD Ryzen 7 7800X3D",
+  "cores": 8,
+  "threads": 16,
+  "memoryGb": 32,
+  "gpu": "NVIDIA GeForce RTX 4060 Ti",
+  "gpuMemoryGb": 16,
+  "system": "Windows 11 26H2"
+ },
+ "conditions": {
+  "power": "mains",
+  "powerProfile": "balanced",
+  "virtual": false
+ },
+ "speedSet": "speed-en-v1-librispeech",
+ "measuredAt": "2026-12-31T23:59:32.619Z",
+ "summary": {
+  "emptyClips": 0,
+  "speedFactor": 8.83,
+  "passSpread": 0.001,
+  "coresBusy": 5.7,
+  "loadMs": 4579,
+  "latency": {
+   "3s": {
+    "cold": 5340,
+    "warm": 543
+   },
+   "10s": {
+    "cold": 5951,
+    "warm": 1244
+   },
+   "30s": {
+    "cold": 8091,
+    "warm": 3421
+   }
+  },
+  "memory": {
+   "loadedAnonMb": 561,
+   "peakAnonMb": 1477,
+   "loadedRssMb": 645,
+   "peakRssMb": 5642,
+   "peakGpuMb": 5956
+  },
+  "otherCpu": 0.097,
+  "gpu": {
+   "maxCelsius": 66.26,
+   "maxFan": 33
+  },
+  "sustained": null
+ },
+ "text": [
+  {
+   "language": "en",
+   "clips": 20,
+   "wer": 0.021,
+   "referenceWer": 0.021,
+   "sameWords": 20
+  }
+ ],
+ "runs": [
+  {
+   "kind": "cold",
+   "round": 1,
+   "position": 11,
+   "startedAt": "2026-12-31T23:26:53.777Z",
+   "load": {
+    "event": "load",
+    "ms": 4567.5,
+    "rssMb": 645.3,
+    "anonMb": 561.2
+   },
+   "clips": [
+    {
+     "event": "clip",
+     "tag": "cold-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 735.2,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warmup",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 569.8,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warmup",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1396.6,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warmup",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3488.2,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "warm-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 550.4,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1250.2,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3442.9,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "warm-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 559.1,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1255,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3425.2,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "warm-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 535.8,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1221.6,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3413.5,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1224.3,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "7127-75946-0000.wav",
+     "language": "en",
+     "audioSeconds": 19.475,
+     "ms": 2219.3,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1188-133604-0001.wav",
+     "language": "en",
+     "audioSeconds": 9.04,
+     "ms": 985,
+     "text": "they unite every quality and sometimes you will find me referring to them as colorists sometimes as chiaroscuroists"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "8224-274381-0000.wav",
+     "language": "en",
+     "audioSeconds": 17.74,
+     "ms": 1687.5,
+     "text": "though thrown into prison for this enterprise and detained some time he was not discouraged but still continued by his countenance and protection to infuse spirit into the distressed royalists"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1284-1180-0000.wav",
+     "language": "en",
+     "audioSeconds": 8.12,
+     "ms": 1028.5,
+     "text": "he wore blue silk stockings blue knee pants with gold buckles a blue ruffled waist and a jacket of bright blue braided with gold"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1221-135766-0001.wav",
+     "language": "en",
+     "audioSeconds": 16.715,
+     "ms": 1896,
+     "text": "god as a direct consequence of the sin which man thus punished had given her a lovely child whose place was on that same dishonored bosom to connect her parent forever with the race and descent of mortals and to be finally a blessed soul in heaven"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1580-141083-0001.wav",
+     "language": "en",
+     "audioSeconds": 10.255,
+     "ms": 1239.4,
+     "text": "i had always known him to be restless in his manner but on this particular occasion he was in such a state of uncontrollable agitation that it was clear something very unusual had occurred"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "5639-40744-0000.wav",
+     "language": "en",
+     "audioSeconds": 15.77,
+     "ms": 1914.7,
+     "text": "eleven o'clock had struck it was a fine clear night they were the only persons on the road and they sauntered leisurely along to avoid paying the price of fatigue for the recreation provided for the toledans in the valley or on the banks of their river"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1995-1826-0001.wav",
+     "language": "en",
+     "audioSeconds": 10.17,
+     "ms": 1157.5,
+     "text": "the south she had not thought of seriously and yet knowing of its delightful hospitality and mild climate she was not averse to charleston or new orleans"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "2094-142345-0002.wav",
+     "language": "en",
+     "audioSeconds": 15.52,
+     "ms": 1745.2,
+     "text": "for it is a solid heavy handsome door and must once have been in the habit of shutting with a sonorous bang behind the liveried lackey who had just seen his master and mistress off the grounds in a carriage and pair"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "3570-5694-0000.wav",
+     "language": "en",
+     "audioSeconds": 12.085,
+     "ms": 1490.4,
+     "text": "but already at a point in economic evolution far antedating the emergence of the lady specialized consumption of goods as an evidence of pecuniary strength had begun to work out in a more or less elaborate system"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "2300-131720-0001.wav",
+     "language": "en",
+     "audioSeconds": 14.63,
+     "ms": 1544.4,
+     "text": "the london plant was less temporary but not permanent supplying before it was torn out no fewer than three thousand lamps in hotels churches stores and dwellings in the vicinity of holborn viaduct"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "3729-6852-0000.wav",
+     "language": "en",
+     "audioSeconds": 11.17,
+     "ms": 1288.6,
+     "text": "to celebrate the arrival of her son sylvia gave a splendid supper to which she had invited all her relatives and it was a good opportunity for me to make their acquaintance"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "6930-75918-0001.wav",
+     "language": "en",
+     "audioSeconds": 14.225,
+     "ms": 1596.2,
+     "text": "the english forwarded to the french baskets of flowers of which they had made a plentiful provision to greet the arrival of the young princess the french in return invited the english to a supper which was to be given the next day"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "4507-16021-0001.wav",
+     "language": "en",
+     "audioSeconds": 11.32,
+     "ms": 1156.9,
+     "text": "it engenders a whole world la peur for which red theft and a hell la peurine for which red hunger"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1320-122612-0000.wav",
+     "language": "en",
+     "audioSeconds": 13.48,
+     "ms": 1546.2,
+     "text": "since the period of our tale the active spirit of the country has surrounded it with a belt of rich and thriving settlements though none but the hunter or the savage is ever known even now to penetrate its wild recesses"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "7021-79730-0001.wav",
+     "language": "en",
+     "audioSeconds": 11.49,
+     "ms": 1216.3,
+     "text": "to suppose that the object of this work is to aid in effecting such a substitution as that is entirely to mistake its nature and design"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "237-126133-0000.wav",
+     "language": "en",
+     "audioSeconds": 13.29,
+     "ms": 1643,
+     "text": "here she would stay comforted and soothed among the lovely plants and rich exotics rejoicing the heart of old turner the gardener who since polly's first rapturous entrance had taken her into his good graces for all time"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "8230-279154-0000.wav",
+     "language": "en",
+     "audioSeconds": 8.805,
+     "ms": 1071.5,
+     "text": "the analysis of knowledge will occupy us until the end of the thirteenth lecture and is the most difficult part of our whole enterprise"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "908-157963-0000.wav",
+     "language": "en",
+     "audioSeconds": 12.62,
+     "ms": 1375.2,
+     "text": "to fade away like morning beauty from her mortal day down by the river of adona her soft voice is heard and thus her gentle lamentation falls like morning dew"
+    }
+   ],
+   "end": {
+    "event": "end",
+    "peakRssMb": 5642,
+    "peakAnonMb": 1477.4,
+    "peakCommitMb": 8005.7
+   },
+   "otherCpu": 0.032,
+   "setCpuMs": 166704,
+   "setOtherCpu": 0.025,
+   "gpu": {
+    "peakMb": 5956,
+    "maxCelsius": 64.71,
+    "maxFan": 0,
+    "pausedSeconds": 2
+   }
+  },
+  {
+   "kind": "cold",
+   "round": 1,
+   "position": 11,
+   "startedAt": "2026-12-31T23:28:05.408Z",
+   "load": {
+    "event": "load",
+    "ms": 4576.4,
+    "rssMb": 645.6,
+    "anonMb": 561.4
+   },
+   "clips": [
+    {
+     "event": "clip",
+     "tag": "cold-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1374.3,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    }
+   ],
+   "end": {
+    "event": "end",
+    "peakRssMb": 5642.2,
+    "peakAnonMb": 1109.5,
+    "peakCommitMb": 7558.6
+   },
+   "otherCpu": 0.075,
+   "gpu": {
+    "peakMb": 5498,
+    "maxCelsius": 64.66,
+    "maxFan": 0,
+    "pausedSeconds": 0
+   }
+  },
+  {
+   "kind": "cold",
+   "round": 1,
+   "position": 11,
+   "startedAt": "2026-12-31T23:28:25.520Z",
+   "load": {
+    "event": "load",
+    "ms": 4581.2,
+    "rssMb": 645.1,
+    "anonMb": 560.9
+   },
+   "clips": [
+    {
+     "event": "clip",
+     "tag": "cold-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3525.7,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    }
+   ],
+   "end": {
+    "event": "end",
+    "peakRssMb": 5642.1,
+    "peakAnonMb": 1095,
+    "peakCommitMb": 7579.2
+   },
+   "otherCpu": 0.038,
+   "gpu": {
+    "peakMb": 5906,
+    "maxCelsius": 66.26,
+    "maxFan": 30,
+    "pausedSeconds": 0
+   }
+  },
+  {
+   "kind": "cold",
+   "round": 2,
+   "position": 6,
+   "startedAt": "2026-12-31T23:43:01.361Z",
+   "load": {
+    "event": "load",
+    "ms": 4610.8,
+    "rssMb": 645.4,
+    "anonMb": 561.2
+   },
+   "clips": [
+    {
+     "event": "clip",
+     "tag": "cold-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 783.2,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warmup",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 566,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warmup",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1367.5,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warmup",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3486.6,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "warm-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 542.7,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1230.3,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3420.9,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "warm-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 537.2,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1243.9,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3400.2,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "warm-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 534.7,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1235.6,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3414.1,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1223.9,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "7127-75946-0000.wav",
+     "language": "en",
+     "audioSeconds": 19.475,
+     "ms": 2232.3,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1188-133604-0001.wav",
+     "language": "en",
+     "audioSeconds": 9.04,
+     "ms": 987.8,
+     "text": "they unite every quality and sometimes you will find me referring to them as colorists sometimes as chiaroscuroists"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "8224-274381-0000.wav",
+     "language": "en",
+     "audioSeconds": 17.74,
+     "ms": 1684,
+     "text": "though thrown into prison for this enterprise and detained some time he was not discouraged but still continued by his countenance and protection to infuse spirit into the distressed royalists"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1284-1180-0000.wav",
+     "language": "en",
+     "audioSeconds": 8.12,
+     "ms": 1018.4,
+     "text": "he wore blue silk stockings blue knee pants with gold buckles a blue ruffled waist and a jacket of bright blue braided with gold"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1221-135766-0001.wav",
+     "language": "en",
+     "audioSeconds": 16.715,
+     "ms": 1912.2,
+     "text": "god as a direct consequence of the sin which man thus punished had given her a lovely child whose place was on that same dishonored bosom to connect her parent forever with the race and descent of mortals and to be finally a blessed soul in heaven"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1580-141083-0001.wav",
+     "language": "en",
+     "audioSeconds": 10.255,
+     "ms": 1235.5,
+     "text": "i had always known him to be restless in his manner but on this particular occasion he was in such a state of uncontrollable agitation that it was clear something very unusual had occurred"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "5639-40744-0000.wav",
+     "language": "en",
+     "audioSeconds": 15.77,
+     "ms": 1914.6,
+     "text": "eleven o'clock had struck it was a fine clear night they were the only persons on the road and they sauntered leisurely along to avoid paying the price of fatigue for the recreation provided for the toledans in the valley or on the banks of their river"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1995-1826-0001.wav",
+     "language": "en",
+     "audioSeconds": 10.17,
+     "ms": 1159.6,
+     "text": "the south she had not thought of seriously and yet knowing of its delightful hospitality and mild climate she was not averse to charleston or new orleans"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "2094-142345-0002.wav",
+     "language": "en",
+     "audioSeconds": 15.52,
+     "ms": 1744.5,
+     "text": "for it is a solid heavy handsome door and must once have been in the habit of shutting with a sonorous bang behind the liveried lackey who had just seen his master and mistress off the grounds in a carriage and pair"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "3570-5694-0000.wav",
+     "language": "en",
+     "audioSeconds": 12.085,
+     "ms": 1483.2,
+     "text": "but already at a point in economic evolution far antedating the emergence of the lady specialized consumption of goods as an evidence of pecuniary strength had begun to work out in a more or less elaborate system"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "2300-131720-0001.wav",
+     "language": "en",
+     "audioSeconds": 14.63,
+     "ms": 1549.6,
+     "text": "the london plant was less temporary but not permanent supplying before it was torn out no fewer than three thousand lamps in hotels churches stores and dwellings in the vicinity of holborn viaduct"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "3729-6852-0000.wav",
+     "language": "en",
+     "audioSeconds": 11.17,
+     "ms": 1310.6,
+     "text": "to celebrate the arrival of her son sylvia gave a splendid supper to which she had invited all her relatives and it was a good opportunity for me to make their acquaintance"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "6930-75918-0001.wav",
+     "language": "en",
+     "audioSeconds": 14.225,
+     "ms": 1605.4,
+     "text": "the english forwarded to the french baskets of flowers of which they had made a plentiful provision to greet the arrival of the young princess the french in return invited the english to a supper which was to be given the next day"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "4507-16021-0001.wav",
+     "language": "en",
+     "audioSeconds": 11.32,
+     "ms": 1157.2,
+     "text": "it engenders a whole world la peur for which red theft and a hell la peurine for which red hunger"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1320-122612-0000.wav",
+     "language": "en",
+     "audioSeconds": 13.48,
+     "ms": 1539.1,
+     "text": "since the period of our tale the active spirit of the country has surrounded it with a belt of rich and thriving settlements though none but the hunter or the savage is ever known even now to penetrate its wild recesses"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "7021-79730-0001.wav",
+     "language": "en",
+     "audioSeconds": 11.49,
+     "ms": 1216.1,
+     "text": "to suppose that the object of this work is to aid in effecting such a substitution as that is entirely to mistake its nature and design"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "237-126133-0000.wav",
+     "language": "en",
+     "audioSeconds": 13.29,
+     "ms": 1641,
+     "text": "here she would stay comforted and soothed among the lovely plants and rich exotics rejoicing the heart of old turner the gardener who since polly's first rapturous entrance had taken her into his good graces for all time"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "8230-279154-0000.wav",
+     "language": "en",
+     "audioSeconds": 8.805,
+     "ms": 1028.9,
+     "text": "the analysis of knowledge will occupy us until the end of the thirteenth lecture and is the most difficult part of our whole enterprise"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "908-157963-0000.wav",
+     "language": "en",
+     "audioSeconds": 12.62,
+     "ms": 1362.6,
+     "text": "to fade away like morning beauty from her mortal day down by the river of adona her soft voice is heard and thus her gentle lamentation falls like morning dew"
+    }
+   ],
+   "end": {
+    "event": "end",
+    "peakRssMb": 5642.1,
+    "peakAnonMb": 1474.6,
+    "peakCommitMb": 8000.2
+   },
+   "otherCpu": 0.032,
+   "setCpuMs": 165296,
+   "setOtherCpu": 0.03,
+   "gpu": {
+    "peakMb": 5956,
+    "maxCelsius": 58.09,
+    "maxFan": 32,
+    "pausedSeconds": 0
+   }
+  },
+  {
+   "kind": "cold",
+   "round": 2,
+   "position": 6,
+   "startedAt": "2026-12-31T23:44:10.971Z",
+   "load": {
+    "event": "load",
+    "ms": 4550.5,
+    "rssMb": 645.2,
+    "anonMb": 561
+   },
+   "clips": [
+    {
+     "event": "clip",
+     "tag": "cold-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1398.3,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    }
+   ],
+   "end": {
+    "event": "end",
+    "peakRssMb": 5642,
+    "peakAnonMb": 1143.6,
+    "peakCommitMb": 7557.5
+   },
+   "otherCpu": 0.097,
+   "gpu": {
+    "peakMb": 5498,
+    "maxCelsius": 48.07,
+    "maxFan": 32,
+    "pausedSeconds": 0
+   }
+  },
+  {
+   "kind": "cold",
+   "round": 2,
+   "position": 6,
+   "startedAt": "2026-12-31T23:44:31.054Z",
+   "load": {
+    "event": "load",
+    "ms": 4567.9,
+    "rssMb": 645.2,
+    "anonMb": 561
+   },
+   "clips": [
+    {
+     "event": "clip",
+     "tag": "cold-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3522.3,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    }
+   ],
+   "end": {
+    "event": "end",
+    "peakRssMb": 5642,
+    "peakAnonMb": 1094.9,
+    "peakCommitMb": 7578.2
+   },
+   "otherCpu": 0.047,
+   "gpu": {
+    "peakMb": 5906,
+    "maxCelsius": 53.51,
+    "maxFan": 32,
+    "pausedSeconds": 0
+   }
+  },
+  {
+   "kind": "cold",
+   "round": 3,
+   "position": 1,
+   "startedAt": "2026-12-31T23:57:41.680Z",
+   "load": {
+    "event": "load",
+    "ms": 4595.7,
+    "rssMb": 645.2,
+    "anonMb": 561
+   },
+   "clips": [
+    {
+     "event": "clip",
+     "tag": "cold-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 743.8,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warmup",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 565.8,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warmup",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1371.8,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warmup",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3465.7,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "warm-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 733.7,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1247.3,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3490.6,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "warm-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 632.1,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1253.9,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3426.2,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "warm-3s",
+     "file": "672-122797-0000.wav",
+     "language": "en",
+     "audioSeconds": 4.07,
+     "ms": 536.5,
+     "text": "out in the woods stood a nice little fir tree"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1233.6,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "warm-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3395.6,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1227.8,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "7127-75946-0000.wav",
+     "language": "en",
+     "audioSeconds": 19.475,
+     "ms": 2226.9,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1188-133604-0001.wav",
+     "language": "en",
+     "audioSeconds": 9.04,
+     "ms": 987.1,
+     "text": "they unite every quality and sometimes you will find me referring to them as colorists sometimes as chiaroscuroists"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "8224-274381-0000.wav",
+     "language": "en",
+     "audioSeconds": 17.74,
+     "ms": 1697.3,
+     "text": "though thrown into prison for this enterprise and detained some time he was not discouraged but still continued by his countenance and protection to infuse spirit into the distressed royalists"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1284-1180-0000.wav",
+     "language": "en",
+     "audioSeconds": 8.12,
+     "ms": 1043.2,
+     "text": "he wore blue silk stockings blue knee pants with gold buckles a blue ruffled waist and a jacket of bright blue braided with gold"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1221-135766-0001.wav",
+     "language": "en",
+     "audioSeconds": 16.715,
+     "ms": 1909,
+     "text": "god as a direct consequence of the sin which man thus punished had given her a lovely child whose place was on that same dishonored bosom to connect her parent forever with the race and descent of mortals and to be finally a blessed soul in heaven"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1580-141083-0001.wav",
+     "language": "en",
+     "audioSeconds": 10.255,
+     "ms": 1249.7,
+     "text": "i had always known him to be restless in his manner but on this particular occasion he was in such a state of uncontrollable agitation that it was clear something very unusual had occurred"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "5639-40744-0000.wav",
+     "language": "en",
+     "audioSeconds": 15.77,
+     "ms": 1909.8,
+     "text": "eleven o'clock had struck it was a fine clear night they were the only persons on the road and they sauntered leisurely along to avoid paying the price of fatigue for the recreation provided for the toledans in the valley or on the banks of their river"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1995-1826-0001.wav",
+     "language": "en",
+     "audioSeconds": 10.17,
+     "ms": 1156.7,
+     "text": "the south she had not thought of seriously and yet knowing of its delightful hospitality and mild climate she was not averse to charleston or new orleans"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "2094-142345-0002.wav",
+     "language": "en",
+     "audioSeconds": 15.52,
+     "ms": 1734.5,
+     "text": "for it is a solid heavy handsome door and must once have been in the habit of shutting with a sonorous bang behind the liveried lackey who had just seen his master and mistress off the grounds in a carriage and pair"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "3570-5694-0000.wav",
+     "language": "en",
+     "audioSeconds": 12.085,
+     "ms": 1481.6,
+     "text": "but already at a point in economic evolution far antedating the emergence of the lady specialized consumption of goods as an evidence of pecuniary strength had begun to work out in a more or less elaborate system"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "2300-131720-0001.wav",
+     "language": "en",
+     "audioSeconds": 14.63,
+     "ms": 1532.6,
+     "text": "the london plant was less temporary but not permanent supplying before it was torn out no fewer than three thousand lamps in hotels churches stores and dwellings in the vicinity of holborn viaduct"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "3729-6852-0000.wav",
+     "language": "en",
+     "audioSeconds": 11.17,
+     "ms": 1320.4,
+     "text": "to celebrate the arrival of her son sylvia gave a splendid supper to which she had invited all her relatives and it was a good opportunity for me to make their acquaintance"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "6930-75918-0001.wav",
+     "language": "en",
+     "audioSeconds": 14.225,
+     "ms": 1601.2,
+     "text": "the english forwarded to the french baskets of flowers of which they had made a plentiful provision to greet the arrival of the young princess the french in return invited the english to a supper which was to be given the next day"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "4507-16021-0001.wav",
+     "language": "en",
+     "audioSeconds": 11.32,
+     "ms": 1153.3,
+     "text": "it engenders a whole world la peur for which red theft and a hell la peurine for which red hunger"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "1320-122612-0000.wav",
+     "language": "en",
+     "audioSeconds": 13.48,
+     "ms": 1549.5,
+     "text": "since the period of our tale the active spirit of the country has surrounded it with a belt of rich and thriving settlements though none but the hunter or the savage is ever known even now to penetrate its wild recesses"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "7021-79730-0001.wav",
+     "language": "en",
+     "audioSeconds": 11.49,
+     "ms": 1216.4,
+     "text": "to suppose that the object of this work is to aid in effecting such a substitution as that is entirely to mistake its nature and design"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "237-126133-0000.wav",
+     "language": "en",
+     "audioSeconds": 13.29,
+     "ms": 1641.3,
+     "text": "here she would stay comforted and soothed among the lovely plants and rich exotics rejoicing the heart of old turner the gardener who since polly's first rapturous entrance had taken her into his good graces for all time"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "8230-279154-0000.wav",
+     "language": "en",
+     "audioSeconds": 8.805,
+     "ms": 1026.5,
+     "text": "the analysis of knowledge will occupy us until the end of the thirteenth lecture and is the most difficult part of our whole enterprise"
+    },
+    {
+     "event": "clip",
+     "tag": "set",
+     "file": "908-157963-0000.wav",
+     "language": "en",
+     "audioSeconds": 12.62,
+     "ms": 1372.4,
+     "text": "to fade away like morning beauty from her mortal day down by the river of adona her soft voice is heard and thus her gentle lamentation falls like morning dew"
+    }
+   ],
+   "end": {
+    "event": "end",
+    "peakRssMb": 5641.9,
+    "peakAnonMb": 1478.8,
+    "peakCommitMb": 8005.6
+   },
+   "otherCpu": 0.032,
+   "setCpuMs": 166172,
+   "setOtherCpu": 0.031,
+   "gpu": {
+    "peakMb": 5956,
+    "maxCelsius": 66.01,
+    "maxFan": 33,
+    "pausedSeconds": 11
+   }
+  },
+  {
+   "kind": "cold",
+   "round": 3,
+   "position": 1,
+   "startedAt": "2026-12-31T23:59:03.417Z",
+   "load": {
+    "event": "load",
+    "ms": 4579.4,
+    "rssMb": 645.2,
+    "anonMb": 561.1
+   },
+   "clips": [
+    {
+     "event": "clip",
+     "tag": "cold-10s",
+     "file": "1089-134686-0000.wav",
+     "language": "en",
+     "audioSeconds": 10.435,
+     "ms": 1379.3,
+     "text": "he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce"
+    }
+   ],
+   "end": {
+    "event": "end",
+    "peakRssMb": 5642,
+    "peakAnonMb": 1173.1,
+    "peakCommitMb": 7558.3
+   },
+   "otherCpu": 0.073,
+   "gpu": {
+    "peakMb": 5498,
+    "maxCelsius": 50.64,
+    "maxFan": 32,
+    "pausedSeconds": 0
+   }
+  },
+  {
+   "kind": "cold",
+   "round": 3,
+   "position": 1,
+   "startedAt": "2026-12-31T23:59:23.535Z",
+   "load": {
+    "event": "load",
+    "ms": 4581.4,
+    "rssMb": 645.3,
+    "anonMb": 561.1
+   },
+   "clips": [
+    {
+     "event": "clip",
+     "tag": "cold-30s",
+     "file": "30s.wav",
+     "language": "en",
+     "audioSeconds": 29.91,
+     "ms": 3509.9,
+     "text": "at the conclusion of the banquet which was served at five o'clock the king entered his cabinet where his tailors were awaiting him for the purpose of trying on the celebrated costume representing spring which was the result of so much imagination and had cost so many efforts of thought to the designers and ornament workers of the court. he hoped there would be stew for dinner turnips and carrots and bruised potatoes and fat mutton pieces to be ladled out in thick peppered flour fattened sauce."
+    }
+   ],
+   "end": {
+    "event": "end",
+    "peakRssMb": 5642.1,
+    "peakAnonMb": 1107.6,
+    "peakCommitMb": 7577.5
+   },
+   "otherCpu": 0.037,
+   "gpu": {
+    "peakMb": 5906,
+    "maxCelsius": 56.21,
+    "maxFan": 32,
+    "pausedSeconds": 0
+   }
+  }
+ ]
+}
