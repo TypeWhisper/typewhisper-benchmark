@@ -71,7 +71,9 @@ export function phoneColumns(summary: Summary, info: PhoneInfo, state: Pick<AppS
     measured("speed", "Speed", `Speed factor on the ${phone}: seconds of audio transcribed per second, on ${computer ? "20 of the 30 English clips used" : "the same 30 English clips as"} on the Mac. Higher is better.`),
     measured("wait", "10 s clip", `Time until the text of a 10 s clip is there on the ${phone}, with the model loaded. Lower is better.`),
     measured("idle", "After idle", `The same 10 s clip when the model first has to be loaded${computer ? ", with its files still in the system's file cache" : " from storage"}. Lower is better.`),
-    measured("memory", "Memory", computer
+    measured("memory", info.graphics ? "GPU memory" : "Memory", info.graphics
+      ? "How much more of the graphics card's memory is in use with the model, at its highest point. Lower is better."
+      : computer
       ? `How much the process grows with the model, at its highest point${isCommunity(info) ? "" : ", without model files that a runtime maps instead of loading"}. Counted differently than on phones. Lower is better.`
       : info.platform === "ios"
       ? `Most memory iOS counted for the app on the ${phone}, with what the GPU and the Neural Engine use. Counted differently than on Android. Lower is better.`
@@ -137,7 +139,7 @@ export function phoneRows(summary: Summary, phone: PhoneInfo, columns: Column[],
       id,
       meta: { ...phoneMeta(id, entry, phone.platform), short: short(entry) },
       phone: entry,
-      ...((phone.platform === "ios" || (isComputer(phone) && !cpuOnly(phone))) && { place: runsOn(entry) }),
+      ...((phone.platform === "ios" || (isComputer(phone) && !phone.graphics && !cpuOnly(phone))) && { place: runsOn(entry) }),
       values: Object.fromEntries(columns.map((column) => [column.id, phoneValue(summary, entry, column, isComputer(phone))])),
     }))
     .filter(({ id, meta }) => (state.tw === "all" || meta.tw.status === state.tw) && matchesQuery(state.q, [id, meta.name, meta.org, meta.family, meta.runtime, meta.tw.plugin]));

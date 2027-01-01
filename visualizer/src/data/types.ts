@@ -113,6 +113,8 @@ export interface PhoneInfo {
   system: string;
   /** Submissions behind a community device; missing for the ones we measured. */
   submissions?: number;
+  /** The graphics card of a computer, a device of its own beside the processor. */
+  graphics?: boolean;
   entries: Record<string, PhoneEntry>;
 }
 
