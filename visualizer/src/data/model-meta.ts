@@ -2020,7 +2020,7 @@ const ENTRIES: Record<string, Entry> = {
     short: "Soniox rt-v5",
     tw: {
       status: "reference",
-      note: "Soniox retired v5 on 2026-12-15 and routes it to v6.",
+      note: "TypeWhisper's Soniox plugin uses v6 now. Soniox retires v5 on 2027-02-01 and then routes it to v6.",
     },
   }),
   "soniox:stt-async-v6": soniox({
@@ -2037,7 +2037,7 @@ const ENTRIES: Record<string, Entry> = {
     short: "Soniox async-v5",
     tw: {
       status: "reference",
-      note: "Soniox retired v5 on 2026-12-15 and routes it to v6.",
+      note: "TypeWhisper's Soniox plugin uses v6 now. Soniox retires v5 on 2027-02-01 and then routes it to v6.",
     },
   }),
   "speechify:homer-1.0": speechify({
