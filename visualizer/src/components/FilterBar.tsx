@@ -7,6 +7,7 @@ import { ACCENTED, categoriesIn, categoryName, langLabel, LANGUAGE_ORDER, langua
 import { devicesOf } from "../data/devices";
 import type { Summary } from "../data/types";
 import { DevicePicker } from "./DevicePicker";
+import { tr } from "../lib/i18n";
 
 export type FilterControl = "device" | "lang" | "tier" | "cat" | "origin" | "acc" | "deploy" | "tw" | "q";
 
@@ -39,16 +40,16 @@ export function LanguageSwitch({ summary, allowAll = true }: { summary: Summary;
   const langs = LANGUAGE_ORDER.filter((lang) => present.has(lang)) as Lang[];
   const options: Lang[] = allowAll ? ["all", ...langs] : langs;
   return (
-    <div className="segmented" role="group" aria-label="Language">
+    <div className="segmented" role="group" aria-label={tr("Language")}>
       {options.map((lang) => (
         <button
           key={lang}
           type="button"
           aria-pressed={state.lang === lang}
-          title={lang === "all" ? "All languages side by side" : languageName(lang)}
+          title={lang === "all" ? tr("All languages side by side") : languageName(lang)}
           onClick={() => navigate((s) => ({ ...s, lang }), { replace: true })}
         >
-          {lang === "all" ? "All languages" : langLabel(lang)}
+          {lang === "all" ? tr("All languages") : langLabel(lang)}
         </button>
       ))}
     </div>
@@ -85,14 +86,14 @@ function SearchBox() {
   }, [text, state.q, navigate]);
   return (
     <div className="field min-w-0 flex-1 sm:max-w-64">
-      <label htmlFor={id}>Search</label>
+      <label htmlFor={id}>{tr("Search")}</label>
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input
           id={id}
           type="search"
           className="input w-full pl-8"
-          placeholder="Search models"
+          placeholder={tr("Search models")}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
@@ -117,45 +118,45 @@ export function FilterBar({ summary, controls, trailing }: { summary: Summary; c
     <>
       {has("tier") && (
         <Select
-          label="Tier"
+          label={tr("Tier")}
           value={state.tier}
           onChange={(value) => set({ tier: value as AppState["tier"] })}
           options={[
-            { value: "core", label: "Core suites" },
-            { value: "diagnostic", label: "Diagnostic suites" },
-            { value: "all", label: "All suites" },
+            { value: "core", label: tr("Core suites") },
+            { value: "diagnostic", label: tr("Diagnostic suites") },
+            { value: "all", label: tr("All suites") },
           ]}
         />
       )}
       {has("cat") && (
         <Select
-          label="Category"
+          label={tr("Category")}
           value={state.cat ?? ""}
           onChange={(value) => set({ cat: value || null })}
-          options={[{ value: "", label: "All categories" }, ...categories.map((value) => ({ value, label: categoryName(value) }))]}
+          options={[{ value: "", label: tr("All categories") }, ...categories.map((value) => ({ value, label: categoryName(value) }))]}
         />
       )}
       {has("origin") && (
         <Select
-          label="Audio"
+          label={tr("Audio")}
           value={state.origin}
           onChange={(value) => set({ origin: value as AppState["origin"] })}
           options={[
-            { value: "all", label: "All audio" },
-            { value: "public", label: "Real recordings" },
-            { value: "synthetic", label: "Synthetic (TTS)" },
+            { value: "all", label: tr("All audio") },
+            { value: "public", label: tr("Real recordings") },
+            { value: "synthetic", label: tr("Synthetic (TTS)") },
           ]}
         />
       )}
       {has("deploy") && (
         <Select
-          label="Runs on"
+          label={tr("Runs on")}
           value={state.deploy}
           onChange={(value) => set({ deploy: value as AppState["deploy"] })}
           options={[
-            { value: "all", label: "Local and cloud" },
-            { value: "local", label: "On device" },
-            { value: "cloud", label: "Cloud API" },
+            { value: "all", label: tr("Local and cloud") },
+            { value: "local", label: tr("On device") },
+            { value: "cloud", label: tr("Cloud API") },
           ]}
         />
       )}
@@ -165,17 +166,15 @@ export function FilterBar({ summary, controls, trailing }: { summary: Summary; c
           value={state.tw}
           onChange={(value) => set({ tw: value as AppState["tw"] })}
           options={[
-            { value: "all", label: "All models" },
-            { value: "engine", label: "TypeWhisper engines" },
-            { value: "candidate", label: "Candidates" },
+            { value: "all", label: tr("All models") },
+            { value: "engine", label: tr("TypeWhisper engines") },
+            { value: "candidate", label: tr("Candidates") },
           ]}
         />
       )}
       {has("acc") && state.cat !== ACCENTED && (
-        <label className="check self-end" title="Their references do not match the audio, so every model scores about 90% WER there.">
-          <input type="checkbox" checked={state.acc} onChange={(event) => set({ acc: event.target.checked })} />
-          Include accented speech
-        </label>
+        <label className="check self-end" title={tr("Their references do not match the audio, so every model scores about 90% WER there.")}>
+          <input type="checkbox" checked={state.acc} onChange={(event) => set({ acc: event.target.checked })} />{tr("Include accented speech")}</label>
       )}
       {has("q") && <SearchBox />}
     </>
@@ -194,8 +193,7 @@ export function FilterBar({ summary, controls, trailing }: { summary: Summary; c
             aria-controls={panelId}
             onClick={() => setOpen((value) => !value)}
           >
-            <SlidersHorizontal className="size-4" aria-hidden="true" />
-            Filters{active.length ? ` (${active.length})` : ""}
+            <SlidersHorizontal className="size-4" aria-hidden="true" />{`${tr("Filters")}${active.length ? ` (${active.length})` : ""}`}
           </button>
           {active.length > 0 && (
             <button
@@ -203,9 +201,7 @@ export function FilterBar({ summary, controls, trailing }: { summary: Summary; c
               className="btn btn-ghost text-muted"
               onClick={() => set(Object.fromEntries(active.map((key) => [key, DEFAULT_STATE[key]])) as Partial<AppState>)}
             >
-              <X className="size-4" aria-hidden="true" />
-              Reset filters
-            </button>
+              <X className="size-4" aria-hidden="true" />{tr("Reset filters")}</button>
           )}
           {trailing && <div className="ml-auto flex items-center gap-2">{trailing}</div>}
         </div>

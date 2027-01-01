@@ -5,6 +5,7 @@ import { formatMetric } from "../lib/format";
 import type { Dir } from "../lib/url-state";
 import { ValueText } from "./LeaderboardTable";
 import { PhoneModelCell } from "./model-bits";
+import { tr } from "../lib/i18n";
 
 interface Props {
   summary: Summary;
@@ -18,10 +19,10 @@ interface Props {
 }
 
 function werLabel(values: Value[], computer: boolean): string {
-  if (computer) return "WER, measured by TypeWhisper with the same model";
+  if (computer) return tr("WER, measured by TypeWhisper with the same model");
   const phone = values.filter((value) => value.onPhone).length;
-  if (phone === 0) return "WER, from the Mac";
-  return phone === values.length ? "WER, computed on the phone" : "WER, from the Mac or computed on the phone";
+  if (phone === 0) return tr("WER, from the Mac");
+  return phone === values.length ? tr("WER, computed on the phone") : tr("WER, from the Mac or computed on the phone");
 }
 
 /** The phone table for narrow screens: one card per model, nothing to scroll sideways. */
@@ -38,7 +39,7 @@ export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort, co
     <div>
       <div className="mb-4 flex items-end gap-2">
         <div className="field min-w-0 flex-1">
-          <label htmlFor={sortId}>Sorted by</label>
+          <label htmlFor={sortId}>{tr("Sorted by")}</label>
           <select
             id={sortId}
             className="select w-full"
@@ -54,7 +55,7 @@ export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort, co
           </select>
         </div>
         <button type="button" className="btn" onClick={() => onSort(sortColumn)}>
-          {dir === betterFirst(sortColumn) ? "Best first" : "Worst first"}
+          {dir === betterFirst(sortColumn) ? tr("Best first") : tr("Worst first")}
         </button>
       </div>
       <ol className="border-t border-hairline">
@@ -74,8 +75,8 @@ export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort, co
               <dl className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
                 {[
                   { id: "speed", note: null },
-                  { id: "wait", note: row.phone?.idle != null ? `${formatMetric("idle", row.phone.idle)} after idle` : null },
-                  { id: "memory", note: `${formatMetric("memory", row.phone?.sizeMb)} file` },
+                  { id: "wait", note: row.phone?.idle != null ? tr("{time} after idle", { time: formatMetric("idle", row.phone.idle) }) : null },
+                  { id: "memory", note: tr("{size} file", { size: formatMetric("memory", row.phone?.sizeMb) }) },
                 ].map(({ id, note }) => (
                   <div key={id}>
                     <dt className="meta">{column(id).label}</dt>
@@ -98,8 +99,8 @@ export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort, co
                       </ul>
                     </>
                   )}
-                  {open.length > 0 && <p className="mt-1 text-xs text-muted">Not measured yet: {languages(open)}</p>}
-                  {unsupported.length > 0 && <p className="mt-1 text-xs text-muted">Not supported: {languages(unsupported)}</p>}
+                  {open.length > 0 && <p className="mt-1 text-xs text-muted">{tr("Not measured yet: {languages}", { languages: languages(open) })}</p>}
+                  {unsupported.length > 0 && <p className="mt-1 text-xs text-muted">{tr("Not supported: {languages}", { languages: languages(unsupported) })}</p>}
                 </div>
               )}
             </li>

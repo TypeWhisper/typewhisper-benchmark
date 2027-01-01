@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { useState } from "react";
 import { Link } from "../../lib/app-state";
 import { withView } from "../../lib/url-state";
+import { tr } from "../../lib/i18n";
 
 export interface BarDatum {
   id: string;
@@ -123,7 +124,7 @@ export function RankedBars({ data, format, scale = "linear", max, limit, ariaLab
       </ol>
       {limit && data.length > limit && (
         <button type="button" className="btn btn-ghost mt-2 -ml-3 text-accent" onClick={() => setShowAll((value) => !value)}>
-          {showAll ? `Show top ${limit}` : `Show all ${data.length}`}
+          {showAll ? tr("Show top {limit}", { limit }) : tr("Show all {count}", { count: data.length })}
         </button>
       )}
     </div>

@@ -3,12 +3,13 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "../lib/app-state";
 import { useAppState } from "../lib/app-state-context";
 import { wordDiff, normalizeWord } from "../lib/diff";
-import { formatMetric } from "../lib/format";
+import { decimal, formatMetric } from "../lib/format";
 import { useClips } from "../data/load";
 import { ACCENTED } from "../data/metrics";
 import { modelMeta } from "../data/model-meta";
 import { ClipStatus, type ClipFile, type ClipInfo, type ClipResult, type Summary } from "../data/types";
 import { Loading, Notice } from "./ui";
+import { rich, tr } from "../lib/i18n";
 
 export function WordDiff({ reference, hypothesis }: { reference: string; hypothesis: string }) {
   const ops = useMemo(() => wordDiff(reference, hypothesis), [reference, hypothesis]);
@@ -19,20 +20,20 @@ export function WordDiff({ reference, hypothesis }: { reference: string; hypothe
           {index > 0 && " "}
           {(op.type === "eq" || op.type === "sym") && op.hyp}
           {op.type === "sub" && (
-            <span className="w-wrong" title={`Reference: ${op.ref}`}>
+            <span className="w-wrong" title={tr("Reference: {text}", { text: op.ref })}>
               {op.hyp}
-              <span className="visually-hidden"> (reference: {op.ref})</span>
+              <span className="visually-hidden">{tr("(reference: {ref})", { ref: op.ref })}</span>
             </span>
           )}
           {op.type === "ins" && (
-            <span className="w-wrong" title="Extra word">
+            <span className="w-wrong" title={tr("Extra word")}>
               {op.hyp}
-              <span className="visually-hidden"> (extra word)</span>
+              <span className="visually-hidden">{tr("(extra word)")}</span>
             </span>
           )}
           {op.type === "del" && (
-            <del className="w-missing" title={`Missing: ${op.ref}`}>
-              <span className="visually-hidden">missing: </span>
+            <del className="w-missing" title={tr("Missing: {text}", { text: op.ref })}>
+              <span className="visually-hidden">{tr("missing:")}</span>
               {op.ref}
             </del>
           )}
@@ -45,19 +46,16 @@ export function WordDiff({ reference, hypothesis }: { reference: string; hypothe
 export function DiffLegend() {
   return (
     <p className="note">
-      <span className="w-wrong text-fg">wavy</span> wrong or extra word · <del className="w-missing">struck</del> missing word.
-      Words are compared after lowercasing and removing punctuation; the WER score also forgives number spelling and
-      a few other differences, so it can count fewer errors than marked.
-    </p>
+      {rich("<span>wavy</span> wrong or extra word · <del>struck</del> missing word. Words are compared after lowercasing and removing punctuation; the WER score also forgives number spelling and a few other differences, so it can count fewer errors than marked.", { span: (c) => <span className="w-wrong text-fg">{c}</span>, del: (c) => <del className="w-missing">{c}</del> })}</p>
   );
 }
 
 export function TranscriptLine({ clip, result }: { clip: ClipInfo; result: ClipResult | null | undefined }) {
-  if (!result) return <span className="text-muted">Not run</span>;
+  if (!result) return <span className="text-muted">{tr("Not run")}</span>;
   const [text, , , , status] = result;
-  if (status === ClipStatus.Skipped) return <span className="text-muted">Skipped (language not supported)</span>;
-  if (status === ClipStatus.Error) return <span className="text-muted">Error: {text || "no transcript"}</span>;
-  if (!text) return <span className="text-muted italic">Empty transcript</span>;
+  if (status === ClipStatus.Skipped) return <span className="text-muted">{tr("Skipped (language not supported)")}</span>;
+  if (status === ClipStatus.Error) return <span className="text-muted">{tr("Error: {text}", { text: text || tr("no transcript") })}</span>;
+  if (!text) return <span className="text-muted italic">{tr("Empty transcript")}</span>;
   return clip.ref != null ? <WordDiff reference={clip.ref} hypothesis={text} /> : <>{text}</>;
 }
 
@@ -100,7 +98,7 @@ export function Transcripts({ summary, suite, suiteOptions, models, mode }: Prop
     <div>
       <div className="mb-5 flex flex-wrap items-end gap-3">
         <div className="field min-w-0">
-          <label htmlFor={selectId}>Suite</label>
+          <label htmlFor={selectId}>{tr("Suite")}</label>
           <select
             id={selectId}
             className="select max-w-full"
@@ -117,33 +115,28 @@ export function Transcripts({ summary, suite, suiteOptions, models, mode }: Prop
             ))}
           </select>
         </div>
-        <div className="segmented" role="group" aria-label="Order">
+        <div className="segmented" role="group" aria-label={tr("Order")}>
           <button type="button" aria-pressed={sort === "spread"} onClick={() => setSort("spread")}>
-            {mode === "compare" ? "Biggest gap first" : "Most errors first"}
+            {mode === "compare" ? tr("Biggest gap first") : tr("Most errors first")}
           </button>
-          <button type="button" aria-pressed={sort === "order"} onClick={() => setSort("order")}>
-            Suite order
-          </button>
+          <button type="button" aria-pressed={sort === "order"} onClick={() => setSort("order")}>{tr("Suite order")}</button>
         </div>
         <label className="check">
           <input type="checkbox" checked={onlyDiff} onChange={(event) => setOnlyDiff(event.target.checked)} />
-          {mode === "compare" ? "Only where transcripts differ" : "Only clips with errors"}
+          {mode === "compare" ? tr("Only where transcripts differ") : tr("Only clips with errors")}
         </label>
       </div>
 
       {info?.category === ACCENTED && (
         <div className="mb-5">
-          <Notice tone="warn">
-            This suite's references do not match its audio (see PR #6), so every model looks wrong here. The marks below say
-            little about the models.
-          </Notice>
+          <Notice tone="warn">{tr("This suite's references do not match its audio (see PR #6), so every model looks wrong here. The marks below say little about the models.")}</Notice>
         </div>
       )}
 
       {!clips || clips.status === "loading" ? (
-        <Loading label="Loading transcripts…" />
+        <Loading label={tr("Loading transcripts…")} />
       ) : clips.status === "error" ? (
-        <Notice tone="warn">Could not load the transcripts ({clips.error}).</Notice>
+        <Notice tone="warn">{tr("Could not load the transcripts ({error}).", { error: clips.error })}</Notice>
       ) : (
         <ClipList
           file={clips.data}
@@ -200,12 +193,12 @@ function ClipList(props: {
 
   return (
     <div>
-      {hasRefs ? <DiffLegend /> : <p className="meta">No references for this suite, so transcripts are shown without marks.</p>}
+      {hasRefs ? <DiffLegend /> : <p className="meta">{tr("No references for this suite, so transcripts are shown without marks.")}</p>}
       <p className="meta mt-1">
-        {entries.length} of {file.clips.length} clips · transcripts from the first run
-        {models.some((model) => (summary.models[model.id]?.runs ?? 1) > 1) ? " (some models ran each clip 3 times)" : ""}
+        {tr("{count} of {total} clips · transcripts from the first run", { count: entries.length, total: file.clips.length })}
+        {models.some((model) => (summary.models[model.id]?.runs ?? 1) > 1) && tr(" (some models ran each clip 3 times)")}
       </p>
-      {visible.length === 0 && <p className="py-6 text-sm text-muted">No clip matches. Clear the checkbox to see all clips.</p>}
+      {visible.length === 0 && <p className="py-6 text-sm text-muted">{tr("No clip matches. Clear the checkbox to see all clips.")}</p>}
       <ol className="mt-4">
         {visible.map(({ clip, results }) => {
           const isLinked = clip.id === linkedClip;
@@ -224,17 +217,17 @@ function ClipList(props: {
                   to={(s) => ({ ...s, suite: file.suite, clip: clip.id })}
                   replace
                   className="meta text-accent hover:underline"
-                  title="Link to this clip"
+                  title={tr("Link to this clip")}
                 >
                   {clip.id}
                 </Link>
                 <span className="meta">
-                  {[clip.sec ? `${clip.sec.toFixed(1)} s` : null, ...(clip.tags ?? [])].filter(Boolean).join(" · ")}
+                  {[clip.sec ? `${decimal(clip.sec, 1)} s` : null, ...(clip.tags ?? [])].filter(Boolean).join(" · ")}
                 </span>
               </div>
               {reference != null && (
                 <p className="mt-2 font-mono text-[0.875rem] leading-relaxed text-muted">
-                  <span className="mr-2 text-[0.6875rem] tracking-[0.08em] uppercase">Reference</span>
+                  <span className="mr-2 text-[0.6875rem] tracking-[0.08em] uppercase">{tr("Reference")}</span>
                   <span className="text-fg">{reference}</span>
                 </p>
               )}
@@ -260,8 +253,8 @@ function ClipList(props: {
                       <p className="font-mono text-[0.875rem] leading-relaxed break-words">
                         <TranscriptLine clip={clip} result={result} />
                       </p>
-                      <span className="text-[0.8125rem] tabular-nums sm:text-right" title="Word error rate on this clip">
-                        <span className="text-muted sm:hidden">WER </span>
+                      <span className="text-[0.8125rem] tabular-nums sm:text-right" title={tr("Word error rate on this clip")}>
+                        <span className="text-muted sm:hidden">WER</span>
                         {wer != null ? formatMetric("wer", wer) : "–"}
                       </span>
                     </li>
@@ -273,9 +266,7 @@ function ClipList(props: {
         })}
       </ol>
       {entries.length > limit && (
-        <button type="button" className="btn mt-4" onClick={onMore}>
-          Show {Math.min(PAGE, entries.length - limit)} more clips
-        </button>
+        <button type="button" className="btn mt-4" onClick={onMore}>{tr("Show {min} more clips", { min: Math.min(PAGE, entries.length - limit) })}</button>
       )}
     </div>
   );

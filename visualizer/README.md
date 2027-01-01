@@ -53,6 +53,22 @@ As in the PR tables (#10, #11):
 - **$/audio h**: list price per hour of audio of a cloud API, from `src/data/prices.ts`. The costs the runner
   records per clip are not used.
 
+## On the website
+
+<https://www.typewhisper.com/en/benchmark/> and `/de/benchmark/` show this app inside the website. The build also
+writes `dist/embed/` (`vite.embed.config.ts`). The website imports `embed/benchmark.js` from the address above and
+calls `mount(element, { locale, onUrlChange })` (`src/embed.ts`), so a deploy here updates both. Keep that file name
+and that function: the website depends on them. The CSS of the embed applies only inside the element.
+
+To try it with a local build, run the embed build with `EMBED_BASE` set to the address that serves `dist`, and the
+website with `PUBLIC_BENCHMARK_URL` set to the same address. That server has to allow other origins.
+
+### German
+
+The English text in the code is the key: `tr("lower is better")`. `src/i18n/de.ts` holds the German interface, and a
+test fails when a text is missing there. `src/i18n/de-data.ts` holds the German notes, languages and prices for
+`model-meta.ts` and `prices.ts`. An entry without German text appears in English, so a new model needs nothing there.
+
 ## Model facts
 
 `src/data/model-meta.ts` holds the hand-maintained facts: name, maker, size, precision, license, languages,

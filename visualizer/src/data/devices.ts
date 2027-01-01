@@ -1,5 +1,6 @@
 /** The devices whose speed, wait and memory the leaderboard can show. */
 import type { Summary } from "./types";
+import { tr } from "../lib/i18n";
 
 /** In the order of the list. */
 export const DEVICE_PLATFORMS = { mac: "Mac", windows: "Windows", linux: "Linux", ios: "iPhone", android: "Android" } as const;
@@ -41,7 +42,7 @@ export function groupDevices(devices: Device[], query: string): Array<{ platform
       platform,
       name: DEVICE_PLATFORMS[platform],
       devices: devices.filter((device) => {
-        const text = `${DEVICE_PLATFORMS[platform]} ${device.name} ${deviceDetail(device)} ${device.submissions != null ? "community" : ""}`.toLowerCase();
+        const text = `${DEVICE_PLATFORMS[platform]} ${device.name} ${deviceDetail(device)} ${device.submissions != null ? `community ${tr("Community")}` : ""}`.toLowerCase();
         return device.platform === platform && words.every((word) => text.includes(word));
       }),
     }))

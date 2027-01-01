@@ -1,0 +1,22 @@
+@import "./index.css";
+
+/* Inside typewhisper.com: its column, fonts and header. vite.embed.config.ts scopes all of this to the app. */
+:root {
+  --wrap: 72rem;
+  --site-header-height: 3rem;
+  --font-sans: "General Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "General Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  body {
+    min-height: 0;
+  }
+
+  /* Links to a clip or section stop below both bars. */
+  [id],
+  li {
+    scroll-margin-top: calc(var(--site-header-height) + var(--header-height) + 1rem);
+  }
+}

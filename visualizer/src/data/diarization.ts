@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { DATA_BASE, type Loadable } from "./load";
+import { tr } from "../lib/i18n";
+import { formatPercent } from "../lib/format";
 
 /** Mirrors bench/src/diarization/types.ts, as build-data.mjs keeps it. */
 export type DiarizationPlatform = "macos" | "windows" | "ios" | "cloud";
@@ -66,36 +68,36 @@ export interface DiarizationData {
   reports: DiarizationEntry[];
 }
 
-export const PLATFORM_NAMES: Record<DiarizationPlatform, string> = { macos: "macOS", windows: "Windows", ios: "iOS", cloud: "Cloud API" };
+export const PLATFORM_NAMES: Record<DiarizationPlatform, string> = { macos: "macOS", windows: "Windows", ios: "iOS", cloud: tr("Cloud API") };
 
 export const GROUP_INFO: Record<DiarizationGroup, { name: string; short: string; about: string }> = {
   "ami-array": {
-    name: "AMI meetings, table microphone",
-    short: "Table mic",
-    about: "16 AMI test meetings (9 h) recorded by one microphone of the array on the table: far field, people talk over each other. Closest to a phone or laptop lying on a meeting table.",
+    name: tr("AMI meetings, table microphone"),
+    short: tr("Table mic"),
+    about: tr("16 AMI test meetings (9 h) recorded by one microphone of the array on the table: far field, people talk over each other. Closest to a phone or laptop lying on a meeting table."),
   },
   "ami-headset": {
-    name: "AMI meetings, headsets",
-    short: "Headsets",
-    about: "The same 16 meetings from the mixed close-talk headsets: clean audio, the same overlap. Most published AMI numbers use this mix.",
+    name: tr("AMI meetings, headsets"),
+    short: tr("Headsets"),
+    about: tr("The same 16 meetings from the mixed close-talk headsets: clean audio, the same overlap. Most published AMI numbers use this mix."),
   },
   synthetic: {
-    name: "Synthetic conversations",
-    short: "Synthetic",
-    about: "20 conversations from VoxPopuli parliament speech in German, English, French, Spanish, Italian and German/English, 2 to 6 speakers, 1 to 8 minutes, no overlap. Tests speaker counts and languages.",
+    name: tr("Synthetic conversations"),
+    short: tr("Synthetic"),
+    about: tr("20 conversations from VoxPopuli parliament speech in German, English, French, Spanish, Italian and German/English, 2 to 6 speakers, 1 to 8 minutes, no overlap. Tests speaker counts and languages."),
   },
 };
 
 export const REFERENCE_INFO: Record<DiarizationReferenceId, { name: string; about: string }> = {
   "only-words": {
     name: "pyannote only_words",
-    about: "Manual word annotation; short pauses inside a turn count as speech. pyannote-based engines are trained on this convention.",
+    about: tr("Manual word annotation; short pauses inside a turn count as speech. pyannote-based engines are trained on this convention."),
   },
   "forced-alignment": {
-    name: "Forced alignment",
-    about: "NTT's Montreal Forced Aligner labels with tight word boundaries; the protocol of NVIDIA's Nemotron model card.",
+    name: tr("Forced alignment"),
+    about: tr("NTT's Montreal Forced Aligner labels with tight word boundaries; the protocol of NVIDIA's Nemotron model card."),
   },
-  exact: { name: "Exact", about: "Utterance boundaries of the concatenated recordings." },
+  exact: { name: tr("Exact"), about: tr("Utterance boundaries of the concatenated recordings.") },
 };
 
 let promise: Promise<DiarizationData> | null = null;
@@ -144,5 +146,5 @@ export function share(part: number, total: number): number | null {
 }
 
 export function percent(value: number | null | undefined, digits = 1): string {
-  return value == null || !Number.isFinite(value) ? "–" : `${(value * 100).toFixed(digits)}%`;
+  return value == null || !Number.isFinite(value) ? "–" : formatPercent(value, digits);
 }

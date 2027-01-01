@@ -16,6 +16,8 @@ import type { AppState, Dir, Lang, Origin, Tier } from "../lib/url-state";
 import { modelMeta, type ModelMeta } from "./model-meta";
 import { modelPrice, type ModelPrice } from "./prices";
 import type { Cell, ModelRun, PhoneEntry, SuiteInfo, Summary } from "./types";
+import { isGerman, tr } from "../lib/i18n";
+import { localDate } from "../lib/format";
 
 export type MetricKey = "wer" | "cer" | "punct" | "fmt" | "digits" | "terms" | "ms" | "rtf" | "speed" | "price" | "wait" | "idle" | "memory";
 export type Unit = "pct" | "ms" | "rtf" | "x" | "usd" | "s" | "mb";
@@ -29,36 +31,36 @@ export interface MetricDef {
 }
 
 export const METRICS: Record<MetricKey, MetricDef> = {
-  wer: { key: "wer", label: "WER", name: "Word error rate", better: "lower", unit: "pct" },
-  cer: { key: "cer", label: "CER", name: "Character error rate", better: "lower", unit: "pct" },
-  punct: { key: "punct", label: "Punct", name: "Punctuation score", better: "higher", unit: "pct" },
-  fmt: { key: "fmt", label: "Fmt", name: "Formatting score", better: "higher", unit: "pct" },
-  digits: { key: "digits", label: "Digits", name: "Numbers written as digits", better: "higher", unit: "pct" },
-  terms: { key: "terms", label: "Terms", name: "Key terms transcribed", better: "higher", unit: "pct" },
-  ms: { key: "ms", label: "ms/clip", name: "Time per clip", better: "lower", unit: "ms" },
-  rtf: { key: "rtf", label: "RTF", name: "Real-time factor", better: "lower", unit: "rtf" },
-  speed: { key: "speed", label: "Speed", name: "Speed factor", better: "higher", unit: "x" },
-  wait: { key: "wait", label: "10 s clip", name: "Wait for a 10 s clip", better: "lower", unit: "s" },
-  idle: { key: "idle", label: "After idle", name: "Wait for a 10 s clip after a cold start", better: "lower", unit: "s" },
-  memory: { key: "memory", label: "Memory", name: "Peak memory", better: "lower", unit: "mb" },
-  price: { key: "price", label: "$/h", name: "Price per audio hour", better: "lower", unit: "usd" },
+  wer: { key: "wer", label: "WER", name: tr("Word error rate"), better: "lower", unit: "pct" },
+  cer: { key: "cer", label: "CER", name: tr("Character error rate"), better: "lower", unit: "pct" },
+  punct: { key: "punct", label: tr("Punct"), name: tr("Punctuation score"), better: "higher", unit: "pct" },
+  fmt: { key: "fmt", label: tr("Fmt"), name: tr("Formatting score"), better: "higher", unit: "pct" },
+  digits: { key: "digits", label: tr("Digits"), name: tr("Numbers written as digits"), better: "higher", unit: "pct" },
+  terms: { key: "terms", label: tr("Terms"), name: tr("Key terms transcribed"), better: "higher", unit: "pct" },
+  ms: { key: "ms", label: tr("ms/clip"), name: tr("Time per clip"), better: "lower", unit: "ms" },
+  rtf: { key: "rtf", label: "RTF", name: tr("Real-time factor"), better: "lower", unit: "rtf" },
+  speed: { key: "speed", label: tr("Speed"), name: tr("Speed factor"), better: "higher", unit: "x" },
+  wait: { key: "wait", label: tr("10 s clip"), name: tr("Wait for a 10 s clip"), better: "lower", unit: "s" },
+  idle: { key: "idle", label: tr("After idle"), name: tr("Wait for a 10 s clip after a cold start"), better: "lower", unit: "s" },
+  memory: { key: "memory", label: tr("Memory"), name: tr("Peak memory"), better: "lower", unit: "mb" },
+  price: { key: "price", label: "$/h", name: tr("Price per audio hour"), better: "lower", unit: "usd" },
 };
 
 export const LANGUAGE_ORDER = ["en", "de", "fr", "es", "it", "pt", "nl", "ru", "auto"];
 export const LANGUAGE_NAMES: Record<string, string> = {
-  en: "English",
-  de: "German",
-  fr: "French",
-  es: "Spanish",
-  it: "Italian",
-  pt: "Portuguese",
-  nl: "Dutch",
-  ru: "Russian",
-  auto: "Auto-detect",
+  en: tr("English"),
+  de: tr("German"),
+  fr: tr("French"),
+  es: tr("Spanish"),
+  it: tr("Italian"),
+  pt: tr("Portuguese"),
+  nl: tr("Dutch"),
+  ru: tr("Russian"),
+  auto: tr("Auto-detect"),
 };
 
 export function langLabel(lang: string): string {
-  return lang === "auto" ? "Auto" : lang.toUpperCase();
+  return lang === "auto" ? tr("Auto") : lang.toUpperCase();
 }
 
 export function languageName(lang: string): string {
@@ -71,18 +73,18 @@ export const punctSuite = (lang: string) => `punctuation-formatting-${lang}`;
 export const numberSuite = (lang: string) => `number-formatting-${lang}`;
 
 export const CATEGORY_NAMES: Record<string, string> = {
-  "clean-speech": "Clean speech",
-  "noisy-environment": "Noisy environment",
-  "accented-speech": "Accented speech",
-  "code-dictation": "Code dictation",
-  "low-quality-audio": "Whispered and low quality",
-  "code-switching": "Code-switching",
-  "punctuation-formatting": "Punctuation and formatting",
-  "number-formatting": "Number formatting",
-  "long-form-speech": "Long-form speech",
-  "technical-jargon": "Hard cases",
-  "medical-speech": "Medical speech",
-  "legal-speech": "Legal speech",
+  "clean-speech": tr("Clean speech"),
+  "noisy-environment": tr("Noisy environment"),
+  "accented-speech": tr("Accented speech"),
+  "code-dictation": tr("Code dictation"),
+  "low-quality-audio": tr("Whispered and low quality"),
+  "code-switching": tr("Code-switching"),
+  "punctuation-formatting": tr("Punctuation and formatting"),
+  "number-formatting": tr("Number formatting"),
+  "long-form-speech": tr("Long-form speech"),
+  "technical-jargon": tr("Hard cases"),
+  "medical-speech": tr("Medical speech"),
+  "legal-speech": tr("Legal speech"),
 };
 
 export function categoryName(category: string): string {
@@ -167,18 +169,27 @@ export interface Column {
   machine?: string;
 }
 
+/** A category or reference name inside a sentence. German nouns keep their capital. */
+export function inSentence(name: string): string {
+  return isGerman() ? name : name.toLowerCase();
+}
+
+/** The suites a tier stands for, inside a sentence. */
+export function tierSuites(tier: Tier): string {
+  return tier === "core" ? tr("core suites") : tier === "diagnostic" ? tr("diagnostic suites") : tr("core and diagnostic suites");
+}
+
 function scopeText(scope: Scope): string {
-  const tier = scope.tier === "all" ? "all" : scope.tier;
-  const parts = [`${tier} suites`];
-  if (scope.cat) parts.push(categoryName(scope.cat).toLowerCase());
-  if (scope.origin === "public") parts.push("real recordings only");
-  if (scope.origin === "synthetic") parts.push("synthetic clips only");
-  if (!scope.acc && scope.cat !== ACCENTED) parts.push("accented speech excluded");
+  const parts = [scope.tier === "all" ? tr("all suites") : tierSuites(scope.tier)];
+  if (scope.cat) parts.push(inSentence(categoryName(scope.cat)));
+  if (scope.origin === "public") parts.push(tr("real recordings only"));
+  if (scope.origin === "synthetic") parts.push(tr("synthetic clips only"));
+  if (!scope.acc && scope.cat !== ACCENTED) parts.push(tr("accented speech excluded"));
   return parts.join(", ");
 }
 
 export function scopedColumn(summary: Summary, scope: Scope, metric: "wer" | "cer", lang: string, id: string, label: string): Column {
-  const what = metric === "wer" ? "Word error rate" : "Character error rate";
+  const what = metric === "wer" ? tr("Word error rate") : tr("Character error rate");
   return {
     id,
     metric,
@@ -186,7 +197,7 @@ export function scopedColumn(summary: Summary, scope: Scope, metric: "wer" | "ce
     label,
     suites: scopedSuites(summary, scope, lang),
     kind: "scoped",
-    help: `${what}, ${languageName(lang)}: mean over clips of the ${scopeText(scope)}. Normalized: case, punctuation and number spelling are forgiven. Lower is better.`,
+    help: tr("{what}, {lang}: mean over clips of the {scopeText}. Normalized: case, punctuation and number spelling are forgiven. Lower is better.", { what, lang: languageName(lang), scopeText: scopeText(scope) }),
   };
 }
 
@@ -195,28 +206,28 @@ function fixedColumn(id: string, metric: MetricKey, lang: string, label: string,
 }
 
 const PUNCT_HELP = (lang: string) =>
-  `Punctuation score on Punctuation & Formatting (${languageName(lang)}): how much of the reference punctuation the transcript reproduces. Higher is better.`;
+  tr("Punctuation score on Punctuation & Formatting ({lang}): how much of the reference punctuation the transcript reproduces. Higher is better.", { lang: languageName(lang) });
 const FMT_HELP =
-  "Formatting score on Common Voice English (real voices): case, punctuation and digits against the formatted references. Higher is better.";
+  tr("Formatting score on Common Voice English (real voices): case, punctuation and digits against the formatted references. Higher is better.");
 const DIGITS_HELP = (lang: string) =>
-  `Share of Number Formatting (${languageName(lang)}) clips in which every number of the reference ("2,400", "2:30", "15th") appears exactly as written, as a whole number. Higher is better.`;
+  tr("Share of Number Formatting ({lang}) clips in which every number of the reference (\"2,400\", \"2:30\", \"15th\") appears exactly as written, as a whole number. Higher is better.", { lang: languageName(lang) });
 const MS_HELP =
-  "Mean time per clip over all of the model's clips. Measured inside each runtime (cloud APIs include the network), so compare across runtimes with care. Lower is better.";
-const RTF_HELP = "Real-time factor: processing time divided by audio length, over all clips. Lower is better.";
+  tr("Mean time per clip over all of the model's clips. Measured inside each runtime (cloud APIs include the network), so compare across runtimes with care. Lower is better.");
+const RTF_HELP = tr("Real-time factor: processing time divided by audio length, over all clips. Lower is better.");
 /** Machines with published speed runs besides the reference Mac mini (visualizer/scripts/build-data.mjs). */
 export const SPEED_MACHINES: Record<string, { label: string; columnId: string; columnLabel: string }> = {
-  "macbook-pro-m1-pro": { label: "MacBook Pro (M1 Pro, 16 GB)", columnId: "speed-m1", columnLabel: "Speed M1" },
+  "macbook-pro-m1-pro": { label: "MacBook Pro (M1 Pro, 16 GB)", columnId: "speed-m1", columnLabel: tr("Speed M1") },
 };
 export const SPEED_REFERENCE_LABEL = "Mac mini (M5 Pro, 48 GB)";
 
 const speedHelp = (machine: string) =>
-  `Speed factor: seconds of audio transcribed per second, on a fixed set of 30 English clips (3-20 s), measured on a ${machine} one model and one clip at a time. Local models only. Higher is better.`;
+  tr("Speed factor: seconds of audio transcribed per second, on a fixed set of 30 English clips (3-20 s), measured on a {machine} one model and one clip at a time. Local models only. Higher is better.", { machine });
 const SPEED_HELP = speedHelp(SPEED_REFERENCE_LABEL);
 const PRICE_HELP =
-  "List price per hour of audio for the cloud APIs, from the providers' price pages. Hover a value for the price as stated and how it is billed. Local models run on your device and have no price per hour. Lower is better.";
+  tr("List price per hour of audio for the cloud APIs, from the providers' price pages. Hover a value for the price as stated and how it is billed. Local models run on your device and have no price per hour. Lower is better.");
 
 export function msColumn(): Column {
-  return { id: "ms", metric: "ms", lang: null, label: "ms/clip", suites: [], kind: "all", help: MS_HELP };
+  return { id: "ms", metric: "ms", lang: null, label: tr("ms/clip"), suites: [], kind: "all", help: MS_HELP };
 }
 
 export function rtfColumn(): Column {
@@ -224,7 +235,7 @@ export function rtfColumn(): Column {
 }
 
 export function speedColumn(): Column {
-  return { id: "speed", metric: "speed", lang: null, label: "Speed M5", suites: [], kind: "speed", help: SPEED_HELP };
+  return { id: "speed", metric: "speed", lang: null, label: tr("Speed M5"), suites: [], kind: "speed", help: SPEED_HELP };
 }
 
 /** Speed columns of the other published machines that have runs, e.g. the MacBook Pro M1 Pro. */
@@ -259,7 +270,7 @@ export function chartMax(metric: MetricKey): number | undefined {
 }
 
 export function priceColumn(): Column {
-  return { id: "price", metric: "price", lang: null, label: "$/audio h", suites: [], kind: "all", help: PRICE_HELP };
+  return { id: "price", metric: "price", lang: null, label: tr("$/audio h"), suites: [], kind: "all", help: PRICE_HELP };
 }
 
 /** Columns of the leaderboard and the compare table for the current language and scope. */
@@ -272,15 +283,15 @@ export function buildColumns(summary: Summary, state: Pick<AppState, "lang" | "t
     for (const lang of languagesWithSuites(summary, scope)) {
       columns.push(scopedColumn(summary, scope, "wer", lang, `wer-${lang}`, `WER ${langLabel(lang)}`));
     }
-    if (has(CV_EN)) columns.push(fixedColumn("fmt-en", "fmt", "en", "CV-EN fmt", CV_EN, FMT_HELP));
+    if (has(CV_EN)) columns.push(fixedColumn("fmt-en", "fmt", "en", tr("CV-EN fmt"), CV_EN, FMT_HELP));
     for (const lang of ["en", "de"]) {
       if (has(punctSuite(lang))) {
-        columns.push(fixedColumn(`punct-${lang}`, "punct", lang, `Punct ${langLabel(lang)}`, punctSuite(lang), PUNCT_HELP(lang)));
+        columns.push(fixedColumn(`punct-${lang}`, "punct", lang, tr("Punct {langLabel}", { langLabel: langLabel(lang) }), punctSuite(lang), PUNCT_HELP(lang)));
       }
     }
     for (const lang of ["en", "de"]) {
       if (has(numberSuite(lang))) {
-        columns.push(fixedColumn(`digits-${lang}`, "digits", lang, `Digits ${langLabel(lang)}`, numberSuite(lang), DIGITS_HELP(lang)));
+        columns.push(fixedColumn(`digits-${lang}`, "digits", lang, tr("Digits {langLabel}", { langLabel: langLabel(lang) }), numberSuite(lang), DIGITS_HELP(lang)));
       }
     }
     columns.push(msColumn(), speedColumn(), ...machineSpeedColumns(summary));
@@ -290,9 +301,9 @@ export function buildColumns(summary: Summary, state: Pick<AppState, "lang" | "t
   const lang = state.lang;
   columns.push(scopedColumn(summary, scope, "wer", lang, "wer", "WER"));
   columns.push(scopedColumn(summary, scope, "cer", lang, "cer", "CER"));
-  if (has(punctSuite(lang))) columns.push(fixedColumn("punct", "punct", lang, "Punct", punctSuite(lang), PUNCT_HELP(lang)));
-  if (lang === "en" && has(CV_EN)) columns.push(fixedColumn("fmt", "fmt", "en", "CV fmt", CV_EN, FMT_HELP));
-  if (has(numberSuite(lang))) columns.push(fixedColumn("digits", "digits", lang, "Digits", numberSuite(lang), DIGITS_HELP(lang)));
+  if (has(punctSuite(lang))) columns.push(fixedColumn("punct", "punct", lang, tr("Punct"), punctSuite(lang), PUNCT_HELP(lang)));
+  if (lang === "en" && has(CV_EN)) columns.push(fixedColumn("fmt", "fmt", "en", tr("CV fmt"), CV_EN, FMT_HELP));
+  if (has(numberSuite(lang))) columns.push(fixedColumn("digits", "digits", lang, tr("Digits"), numberSuite(lang), DIGITS_HELP(lang)));
   columns.push(msColumn(), rtfColumn(), speedColumn(), ...machineSpeedColumns(summary));
   return columns;
 }
@@ -375,16 +386,18 @@ export function pool(cells: Record<string, Cell> | undefined, suites: string[], 
   return { v: n > 0 ? sum / n : null, n };
 }
 
+const BUCKETS = { short: tr("short"), medium: tr("medium"), long: tr("long") };
+
 function speedValue(summary: Summary, modelId: string, machine?: string): Value {
   const speed = machine ? summary.speedBy?.[machine]?.[modelId] : summary.speed?.[modelId];
   const value: Value = { v: speed?.x ?? null, n: speed?.clips ?? 0, missing: [], skipped: false, outside: false };
   if (speed) {
     const times = (["short", "medium", "long"] as const)
       .filter((bucket) => speed[bucket] != null)
-      .map((bucket) => `${bucket} ${Math.round(speed[bucket] as number)} ms`);
-    const parts = [`median per clip: ${times.join(", ")}`];
-    if (speed.lang) parts.push(`English clips with a ${languageName(speed.lang)} language hint`);
-    if (speed.at) parts.push(`measured ${speed.at}`);
+      .map((bucket) => `${BUCKETS[bucket]} ${Math.round(speed[bucket] as number)} ms`);
+    const parts = [tr("median per clip: {times}", { times: times.join(", ") })];
+    if (speed.lang) parts.push(tr("English clips with a {lang} language hint", { lang: languageName(speed.lang) }));
+    if (speed.at) parts.push(tr("measured {at}", { at: localDate(speed.at) }));
     value.detail = parts.join(" · ");
   }
   return value;
@@ -392,7 +405,7 @@ function speedValue(summary: Summary, modelId: string, machine?: string): Value 
 
 /** The price as stated, how it is billed and when it was read, for hover text. */
 export function priceDetail(price: ModelPrice): string {
-  return [price.stated, price.note?.replace(/\.$/, ""), `price list of ${price.asOf}`].filter(Boolean).join(" · ");
+  return [price.stated, price.note?.replace(/\.$/, ""), tr("price list of {asOf}", { asOf: price.asOf })].filter(Boolean).join(" · ");
 }
 
 function priceValue(modelId: string, meta: ModelMeta): Value {

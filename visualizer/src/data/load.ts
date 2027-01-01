@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { trData } from "../lib/i18n";
 import type { ClipFile, Summary } from "./types";
 
 /** Respects Vite's base path (/typewhisper-benchmark/ on GitHub Pages). */
@@ -21,7 +22,13 @@ let summaryPromise: Promise<Summary> | null = null;
 
 export function loadSummary(): Promise<Summary> {
   // The build-time version busts GitHub Pages' cache after every deploy.
-  summaryPromise ??= fetchJson<Summary>(`${DATA_BASE}generated/summary.json?v=${__DATA_VERSION__}`);
+  summaryPromise ??= fetchJson<Summary>(`${DATA_BASE}generated/summary.json?v=${__DATA_VERSION__}`).then((summary) => {
+    for (const suite of Object.values(summary.suites)) {
+      suite.name = trData(suite.name);
+      suite.description = trData(suite.description);
+    }
+    return summary;
+  });
   summaryPromise.catch(() => {
     summaryPromise = null;
   });

@@ -3,6 +3,7 @@ import type { AppState } from "../lib/url-state";
 import { categoriesIn, languageName } from "./metrics";
 import { modelMeta, splitModelId } from "./model-meta";
 import type { Summary } from "./types";
+import { tr } from "../lib/i18n";
 
 /** Own keys only: ids come from links, and names such as "constructor" exist on every object. */
 export function hasKey(map: object, key: string): boolean {
@@ -47,25 +48,25 @@ export function documentTitle(summary: Summary, state: AppState): string {
   switch (state.view) {
     case "compare": {
       const ids = state.models.filter((id) => hasKey(summary.models, id));
-      return ids.length ? `${ids.map(name).join(" vs. ")}${lang}` : "Compare models";
+      return ids.length ? `${ids.map(name).join(" vs. ")}${lang}` : tr("Compare models");
     }
     case "model":
-      return state.model && hasKey(summary.models, state.model) ? modelMeta(state.model, summary.models[state.model].type).name : "Model";
+      return state.model && hasKey(summary.models, state.model) ? modelMeta(state.model, summary.models[state.model].type).name : tr("Model");
     case "suite":
-      return state.suite && hasKey(summary.suites, state.suite) ? summary.suites[state.suite].name : "Suite";
+      return state.suite && hasKey(summary.suites, state.suite) ? summary.suites[state.suite].name : tr("Suite");
     case "models":
-      return "Models";
+      return tr("Models");
     case "suites":
-      return "Suites";
+      return tr("Suites");
     case "diarization":
-      return "Speaker diarization";
+      return tr("Speaker diarization");
     case "about":
-      return "Method";
+      return tr("Method");
     case "submit":
-      return "Add your computer";
+      return tr("Add your computer");
     default: {
       const phone = selectedPhone(summary, state.device);
-      return `Speech-to-text leaderboard${phone ? ` · ${phone.name}` : ""}${lang}`;
+      return `${tr("Speech-to-text leaderboard")}${phone ? ` · ${phone.name}` : ""}${lang}`;
     }
   }
 }

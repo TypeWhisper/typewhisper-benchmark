@@ -2,12 +2,13 @@ import clsx from "clsx";
 import { Link } from "../lib/app-state";
 import { useAppState } from "../lib/app-state-context";
 import { withView } from "../lib/url-state";
-import { formatMetric } from "../lib/format";
+import { formatCount, formatMetric } from "../lib/format";
 import { ACCENTED, categoryName, LANGUAGE_ORDER, languageName, median, sortSuiteIds, suiteField } from "../data/metrics";
 import { modelMeta } from "../data/model-meta";
 import type { Summary } from "../data/types";
 import { LanguageSwitch } from "../components/FilterBar";
 import { PageHead } from "../components/ui";
+import { tr } from "../lib/i18n";
 
 export function SuitesView({ summary }: { summary: Summary }) {
   const { state } = useAppState();
@@ -22,9 +23,9 @@ export function SuitesView({ summary }: { summary: Summary }) {
   return (
     <>
       <PageHead
-        label="Suites"
-        title="What the models were tested on."
-        lede={`${ids.length} suites, ${totalClips.toLocaleString("en-US")} clips. Core suites make up the leaderboard; diagnostic suites probe hard cases such as code dictation and language switching.`}
+        label={tr("Suites")}
+        title={tr("What the models were tested on.")}
+        lede={tr("{count} suites, {clips} clips. Core suites make up the leaderboard; diagnostic suites probe hard cases such as code dictation and language switching.", { count: ids.length, clips: formatCount(totalClips) })}
       >
         <div className="mt-6">
           <LanguageSwitch summary={summary} />
@@ -40,21 +41,13 @@ export function SuitesView({ summary }: { summary: Summary }) {
               <table className="data-table min-w-[52rem]">
                 <thead>
                   <tr>
-                    <th scope="col" className="sticky-col">
-                      Suite
-                    </th>
-                    <th scope="col">Category</th>
-                    <th scope="col">Audio</th>
-                    <th scope="col" className="num">
-                      Clips
-                    </th>
-                    <th scope="col" className="num">
-                      Models
-                    </th>
-                    <th scope="col">Lowest WER</th>
-                    <th scope="col" className="num">
-                      Median WER
-                    </th>
+                    <th scope="col" className="sticky-col">{tr("Suite")}</th>
+                    <th scope="col">{tr("Category")}</th>
+                    <th scope="col">{tr("Audio")}</th>
+                    <th scope="col" className="num">{tr("Clips")}</th>
+                    <th scope="col" className="num">{tr("Models")}</th>
+                    <th scope="col">{tr("Lowest WER")}</th>
+                    <th scope="col" className="num">{tr("Median WER")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -73,12 +66,12 @@ export function SuitesView({ summary }: { summary: Summary }) {
                             </Link>
                             <span className="meta block font-normal">
                               {id}
-                              {info.tier === "diagnostic" ? " · diagnostic" : ""}
-                              {info.category === ACCENTED ? " · references mismatched" : ""}
+                              {info.tier === "diagnostic" ? tr(" · diagnostic") : ""}
+                              {info.category === ACCENTED ? tr(" · references mismatched") : ""}
                             </span>
                           </th>
                           <td>{categoryName(info.category)}</td>
-                          <td>{info.origin === "public" ? "Real recordings" : "Synthetic"}</td>
+                          <td>{info.origin === "public" ? tr("Real recordings") : tr("Synthetic")}</td>
                           <td className="num">{info.clips}</td>
                           <td className="num">{field.length}</td>
                           <td>

@@ -5,6 +5,7 @@ import { deviceDetail, groupDevices, type Device } from "../data/devices";
 import { Link } from "../lib/app-state";
 import { withView } from "../lib/url-state";
 import { OriginBadge } from "./model-bits";
+import { tr } from "../lib/i18n";
 
 interface Props {
   devices: Device[];
@@ -72,7 +73,7 @@ export function DevicePicker({ devices, value, onChange }: Props) {
 
   return (
     <div className="field relative w-full sm:w-80" ref={root}>
-      <span id={`${baseId}-label`}>Measured on</span>
+      <span id={`${baseId}-label`}>{tr("Measured on")}</span>
       <button
         ref={button}
         type="button"
@@ -103,8 +104,8 @@ export function DevicePicker({ devices, value, onChange }: Props) {
               // On a touch screen the keyboard would cover the list.
               autoFocus={!window.matchMedia("(pointer: coarse)").matches}
               className="input w-full pl-8"
-              placeholder="Search devices"
-              aria-label="Search devices"
+              placeholder={tr("Search devices")}
+              aria-label={tr("Search devices")}
               aria-expanded="true"
               aria-controls={`${baseId}-list`}
               aria-activedescendant={current && optionId(current.id)}
@@ -113,7 +114,7 @@ export function DevicePicker({ devices, value, onChange }: Props) {
               onKeyDown={onKeyDown}
             />
           </div>
-          <div id={`${baseId}-list`} role="listbox" aria-label="Devices" className="max-h-96 overflow-y-auto overscroll-contain p-1.5">
+          <div id={`${baseId}-list`} role="listbox" aria-label={tr("Devices")} className="max-h-96 overflow-y-auto overscroll-contain p-1.5">
             {groups.map((group) => (
               <div key={group.platform} role="group" aria-label={group.name}>
                 <div className="meta px-2.5 pt-2.5 pb-1" aria-hidden="true">
@@ -139,12 +140,10 @@ export function DevicePicker({ devices, value, onChange }: Props) {
                 ))}
               </div>
             ))}
-            {visible.length === 0 && <p className="px-2.5 py-3 text-muted">No device matches “{query}”.</p>}
+            {visible.length === 0 && <p className="px-2.5 py-3 text-muted">{tr("No device matches “{query}”.", { query })}</p>}
           </div>
           <div className="border-t border-hairline px-4 py-2.5">
-            <Link to={(state) => withView(state, "submit")} className="link">
-              Add your computer
-            </Link>
+            <Link to={(state) => withView(state, "submit")} className="link">{tr("Add your computer")}</Link>
           </div>
         </div>
       )}
