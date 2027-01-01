@@ -8,7 +8,11 @@ import { rich, tr } from "../lib/i18n";
 
 const REPO = "https://github.com/TypeWhisper/typewhisper-benchmark";
 
-const GET = `git clone --depth 1 --filter=blob:none --sparse ${REPO}`;
+const GET = `git clone --depth 1 --filter=blob:none --sparse ${REPO}
+cd typewhisper-benchmark
+git sparse-checkout set bench/community bench/audio/samples-librispeech-en
+cd bench/community
+npm ci --ignore-scripts`;
 
 function Command({ children }: { children: string }) {
   const [copied, setCopied] = useState(false);

@@ -32,7 +32,7 @@ export function ValueText({ summary, column, value, best }: { summary: Summary; 
       {value.onPhone && (
         <>
           <Smartphone className="mr-1 inline size-3 align-[-0.08em] text-muted" aria-hidden="true" />
-          <span className="visually-hidden">{tr("computed on the phone:")}</span>
+          <span className="visually-hidden">{tr("computed on the phone:")}{" "}</span>
         </>
       )}
       {formatMetric(column.metric, value.v)}

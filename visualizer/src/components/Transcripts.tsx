@@ -22,18 +22,18 @@ export function WordDiff({ reference, hypothesis }: { reference: string; hypothe
           {op.type === "sub" && (
             <span className="w-wrong" title={tr("Reference: {text}", { text: op.ref })}>
               {op.hyp}
-              <span className="visually-hidden">{tr("(reference: {ref})", { ref: op.ref })}</span>
+              <span className="visually-hidden">{" "}{tr("(reference: {ref})", { ref: op.ref })}</span>
             </span>
           )}
           {op.type === "ins" && (
             <span className="w-wrong" title={tr("Extra word")}>
               {op.hyp}
-              <span className="visually-hidden">{tr("(extra word)")}</span>
+              <span className="visually-hidden">{" "}{tr("(extra word)")}</span>
             </span>
           )}
           {op.type === "del" && (
             <del className="w-missing" title={tr("Missing: {text}", { text: op.ref })}>
-              <span className="visually-hidden">{tr("missing:")}</span>
+              <span className="visually-hidden">{tr("missing:")}{" "}</span>
               {op.ref}
             </del>
           )}
@@ -254,7 +254,7 @@ function ClipList(props: {
                         <TranscriptLine clip={clip} result={result} />
                       </p>
                       <span className="text-[0.8125rem] tabular-nums sm:text-right" title={tr("Word error rate on this clip")}>
-                        <span className="text-muted sm:hidden">WER</span>
+                        <span className="text-muted sm:hidden">WER </span>
                         {wer != null ? formatMetric("wer", wer) : "–"}
                       </span>
                     </li>
