@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse, submittedFile } from "./check.mjs";
-import { CLIPS, HERE, MODELS, resultName, summarize } from "./kit.mjs";
+import { CLIPS, HERE, MODELS, RESULTS_DIR, resultName, summarize } from "./kit.mjs";
+import { OWN_COMPUTERS } from "./own.mjs";
 import { sampleResult } from "./sample.mjs";
 import { busiest, parseLinuxStat, parsePrograms } from "./programs.mjs";
 import { chipName, conditionProblems, MAX_ATTEMPTS, memoryGb, undisturbed, VIRTUAL, windowsPowerProfile } from "./system.mjs";
@@ -176,6 +177,30 @@ describe("the computer", () => {
     expect(windowsPowerProfile("Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)")).toBe("balanced");
     expect(windowsPowerProfile("GUID: 11111111-2222-3333-4444-555555555555 (Marco)", null)).toBe("other");
     expect(windowsPowerProfile("381b4222-f694-41f0-9685-ff5bb260df2e", "961cc777-2547-4f9d-8174-7d86181b8a7a")).toBe("saver");
+  });
+});
+
+describe("the check on one file", () => {
+  const run = (file) => execFileSync(process.execPath, [join(HERE, "check.mjs"), file], { encoding: "utf-8" });
+
+  it("does not count our own measurement as a submission", () => {
+    const own = join(RESULTS_DIR, OWN_COMPUTERS["windows-pc"].file);
+    const output = run(own);
+    expect(output).toContain("Our own measurement");
+    expect(output).not.toContain("for this device");
+  });
+
+  it("leaves it out when someone submits the same processor", () => {
+    const own = parse(readFileSync(join(RESULTS_DIR, OWN_COMPUTERS["windows-pc"].file), "utf-8"));
+    const report = { ...sampleResult(references, { device: own.device }), measuredAt: own.measuredAt };
+    const dir = mkdtempSync(join(tmpdir(), "community-"));
+    try {
+      const file = join(dir, resultName(report));
+      writeFileSync(file, JSON.stringify(report));
+      expect(run(file)).toContain("Submission 1 for this device.");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

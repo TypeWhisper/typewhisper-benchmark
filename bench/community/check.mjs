@@ -69,8 +69,9 @@ function main(args) {
     const report = parse(content);
     const { errors, warnings } = validate(report, { references, name, existing });
     if (errors.length) throw new Error(errors.join("\n- "));
-    const count = files.filter((file) => !isOwn(file)).map(read).filter((other) => deviceId(other.device) === deviceId(report.device)).length + 1;
-    say(`### This result can be taken\n\n${table(report)}\n\nSubmission ${count} for this device.`);
+    const submissions = files.filter((file) => !isOwn(file)).map(read).filter((other) => deviceId(other.device) === deviceId(report.device)).length + 1;
+    const standing = isOwn(name) ? "Our own measurement, it does not count as a submission." : `Submission ${submissions} for this device.`;
+    say(`### This result can be taken\n\n${table(report)}\n\n${standing}`);
     if (warnings.length) say(`\nLook at this first:\n\n- ${warnings.join("\n- ")}`);
   } catch (error) {
     say(`### This result cannot be taken\n\n- ${error.message}`);
