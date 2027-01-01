@@ -308,7 +308,8 @@ async function measured(id, kind, round, position, steps) {
     await sleep(PAUSE_SECONDS);
     let result;
     try {
-      await untilQuiet(id);
+      // Texts do not depend on how busy the processors are, only times do. A warm graphics card still has to wait.
+      if (kind !== "sample" || MODELS[id].device !== "cpu") await untilQuiet(id);
       result = await run(id, kind, round, position, steps);
     } catch (error) {
       if (!(error instanceof Interrupted)) throw error;
@@ -318,7 +319,7 @@ async function measured(id, kind, round, position, steps) {
       continue;
     }
     const other = Math.max(result.otherCpu, result.setOtherCpu ?? 0);
-    if (other <= MAX_OTHER_CPU) return save(id, result);
+    if (other <= MAX_OTHER_CPU || kind === "sample") return save(id, result);
     log(`  ${id} does not count: other programs used ${Math.round(other * 100)} % of the processors`);
     if (++attempt > MAX_ATTEMPTS) throw new Error(`disturbed ${MAX_ATTEMPTS} times`);
   }
