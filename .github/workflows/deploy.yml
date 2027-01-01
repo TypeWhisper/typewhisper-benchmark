@@ -27,6 +27,9 @@ jobs:
           cache: npm
       - run: npm ci --workspace=visualizer
       - run: npm run build --workspace=visualizer
+        env:
+          # Repository variable. Set it once typewhisper.com shows the benchmark.
+          CANONICAL_URL: ${{ vars.CANONICAL_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: visualizer/dist

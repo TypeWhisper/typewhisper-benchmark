@@ -60,6 +60,9 @@ writes `dist/embed/` (`vite.embed.config.ts`). The website imports `embed/benchm
 calls `mount(element, { locale, onUrlChange })` (`src/embed.ts`), so a deploy here updates both. Keep that file name
 and that function: the website depends on them. The CSS of the embed applies only inside the element.
 
+The repository variable `CANONICAL_URL` names the page that search engines should list instead of this site. The deploy
+writes it into `index.html` for every view. Without the variable there is no canonical link.
+
 To try it with a local build, run the embed build with `EMBED_BASE` set to the address that serves `dist`, and the
 website with `PUBLIC_BENCHMARK_URL` set to the same address. That server has to allow other origins.
 

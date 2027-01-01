@@ -30,8 +30,8 @@ export const deData: Messages = {
     "Im macOS-Plugin seit 1.1.0. Mit bench/scripts/export-gigaam-onnx.py aus den Gewichten von Sber exportiert, int8-Encoder.",
   "In the macOS plugin since 1.1.0. Gets the suite language. Exported from Sber's checkpoint with bench/scripts/export-gigaam-onnx.py, int8 encoder.":
     "Im macOS-Plugin seit 1.1.0. Bekommt die Sprache der Testreihe. Mit bench/scripts/export-gigaam-onnx.py aus den Gewichten von Sber exportiert, int8-Encoder.",
-  "Soniox retired v5 on 2026-12-15 and routes it to v6.":
-    "Soniox hat v5 am 15.12.2026 eingestellt und leitet Anfragen an v6 weiter.",
+  "TypeWhisper's Soniox plugin uses v6 now. Soniox retires v5 on 2027-02-01 and then routes it to v6.":
+    "Das Soniox-Plugin von TypeWhisper nutzt jetzt v6. Soniox stellt v5 am 01.02.2027 ein und leitet es danach auf v6 um.",
   "fish-audio/transcribe-1 as the OpenRouter plugin called it; no speaker tags. Fish Audio retired it on December 31, 2026, and OpenRouter no longer lists it. It cost $0.36 per audio hour.":
     "fish-audio/transcribe-1, wie das OpenRouter-Plugin es aufgerufen hat, ohne Sprecher-Tags. Fish Audio hat es am 31. Dezember 2026 eingestellt, OpenRouter führt es nicht mehr. Es kostete 0,36 $ pro Stunde Audio.",
   "Reson8's open weights of the Rumble-2-Flash API model, converted to MLX by bench/scripts/convert-rumble-2-flash.py (renamed weights, quantized decoder, BF16 audio encoder) and run through mlx-audio with the model card's default control tokens. TypeWhisper's Qwen3 plugin offers the 8-bit build.":

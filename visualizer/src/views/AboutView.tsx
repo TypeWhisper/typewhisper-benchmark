@@ -10,7 +10,7 @@ import { rich, tr } from "../lib/i18n";
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-4 border-t border-hairline py-8 md:grid-cols-[14rem_minmax(0,1fr)]">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-4 border-t border-hairline py-8 md:grid-cols-[14rem_minmax(0,1fr)]">
       <h2 className="text-[1.0625rem] font-semibold">{title}</h2>
       <div className="flex max-w-[46rem] flex-col gap-3 text-[0.9375rem] leading-relaxed text-muted [&_strong]:font-medium [&_strong]:text-fg">
         {children}

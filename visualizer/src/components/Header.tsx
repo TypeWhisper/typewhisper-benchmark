@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Check, Github, Link2, Moon, Sun } from "lucide-react";
+import { Check, ChevronRight, Github, Link2, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "../lib/app-state";
 import { useAppState } from "../lib/app-state-context";
@@ -16,6 +16,9 @@ const NAV: Array<{ view: View; label: string; also?: View[] }> = [
   { view: "diarization", label: tr("Diarization") },
   { view: "about", label: tr("Method") },
 ];
+
+/** Width in px of the fade at the end of the row of views. */
+const FADE = 32;
 
 const REPO = "https://github.com/TypeWhisper/typewhisper-benchmark";
 
@@ -104,9 +107,9 @@ export function ThemeToggle() {
   );
 }
 
-function GithubLink() {
+function GithubLink({ className }: { className?: string }) {
   return (
-    <a className="btn btn-ghost btn-icon" href={REPO} aria-label={tr("Source and raw results on GitHub")} title={tr("Source and raw results on GitHub")}>
+    <a className={clsx("btn btn-ghost btn-icon", className)} href={REPO} aria-label={tr("Source and raw results on GitHub")} title={tr("Source and raw results on GitHub")}>
       <Github className="size-4" aria-hidden="true" />
     </a>
   );
@@ -130,6 +133,75 @@ function ViewLink({ item, className }: { item: (typeof NAV)[number]; className?:
   );
 }
 
+/** The views in one row. Where they do not fit they scroll sideways: a fade and an arrow show that more follow. */
+function EmbedNav() {
+  const { state } = useAppState();
+  const nav = useRef<HTMLElement>(null);
+  const [more, setMore] = useState({ before: false, after: false });
+
+  useEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    const update = () => {
+      const before = el.scrollLeft > 4;
+      const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+      setMore((m) => (m.before === before && m.after === after ? m : { before, after }));
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, []);
+
+  const overflows = more.before || more.after;
+  // Bring the current view into the row without moving the page. Again once the arrow has taken its space.
+  useEffect(() => {
+    const el = nav.current;
+    const link = el?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!el || !link) return;
+    const row = el.getBoundingClientRect();
+    const box = link.getBoundingClientRect();
+    if (box.left < row.left + FADE) el.scrollLeft += box.left - row.left - FADE;
+    else if (box.right > row.right - FADE) el.scrollLeft += box.right - row.right + FADE;
+  }, [state.view, overflows]);
+
+  const mask = `linear-gradient(to right, ${more.before ? "transparent" : "#000"}, #000 ${FADE}px, #000 calc(100% - ${FADE}px), ${more.after ? "transparent" : "#000"})`;
+  return (
+    <div className="-ml-3 flex min-w-0 flex-1 items-center">
+      <nav
+        ref={nav}
+        aria-label={tr("Views")}
+        className="min-w-0 overflow-x-auto [scrollbar-width:none]"
+        style={overflows ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
+      >
+        <ul className="flex items-center sm:gap-1">
+          {NAV.map((item) => (
+            <li key={item.view} className="flex-none">
+              <ViewLink item={item} className="block max-sm:px-2.5" />
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {/* For pointers only: the keyboard and screen readers reach every link in the row without it. */}
+      {overflows && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          className={clsx("flex h-9 w-6 flex-none items-center justify-center text-muted hover:text-fg", !more.after && "invisible")}
+          onClick={() => nav.current?.scrollBy({ left: nav.current.clientWidth * 0.6, behavior: "smooth" })}
+        >
+          <ChevronRight className="size-4" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 const BAR = "sticky border-b border-hairline bg-bg/85 backdrop-blur-md backdrop-saturate-150";
 
 export function Header() {
@@ -138,17 +210,9 @@ export function Header() {
     return (
       <div className={clsx(BAR, "top-[var(--site-header-height)] z-30")}>
         <div className="wrap flex h-[var(--header-height)] items-center gap-2">
-          <nav aria-label={tr("Views")} className="-ml-3 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
-            <ul className="flex items-center gap-1">
-              {NAV.map((item) => (
-                <li key={item.view} className="flex-none">
-                  <ViewLink item={item} className="block" />
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <EmbedNav />
           <ShareButton iconOnlyOnPhones className="max-sm:w-9 max-sm:border-transparent max-sm:px-0" />
-          <GithubLink />
+          <GithubLink className="max-sm:hidden" />
         </div>
       </div>
     );
