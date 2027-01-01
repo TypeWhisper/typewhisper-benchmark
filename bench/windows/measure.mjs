@@ -28,6 +28,7 @@ const IN_USE_SECONDS = 60;
 const REST_SECONDS = 15 * 60;
 const STALE_IDLE_SECONDS = 10;
 const STALE_HEARTBEAT_SECONDS = 30 * 60;
+const SENSOR_TIMEOUT_SECONDS = 30;
 /** Graphics card: a clip starts below the first, a pause lasts until the second, and above the limits the run ends. */
 const GPU = { pauseAt: 64, resumeAt: 56, maxCelsius: 72, maxFan: 55 };
 
@@ -41,6 +42,7 @@ const until = Number(options.until) * 1000;
 const file = (name) => join(options.state, name);
 const ids = options.models.split(",");
 for (const id of ids) if (!MODELS[id]) throw new Error(`Unknown model ${id}. There are: ${Object.keys(MODELS).join(", ")}`);
+if (options.sustained && MODELS[options.sustained]?.device !== "cpu") throw new Error("--sustained takes a processor model, since the graphics card pauses to cool down");
 const usesGpu = ids.some((id) => MODELS[id].device !== "cpu");
 
 const log = (text) => console.log(`${new Date().toTimeString().slice(0, 8)} ${text}`);
@@ -53,9 +55,26 @@ const sensor = spawn("C:\\Python314\\python.exe", ["-I", join(HERE, "sensor.py")
 const answers = [];
 createInterface({ input: sensor.stdout }).on("line", (line) => answers.shift()?.(JSON.parse(line)));
 let sensorEnded = false;
-sensor.once("exit", () => (sensorEnded = true));
+/** Nobody may wait for an answer that never comes: the checks would stand still with it. */
+function endSensor() {
+  sensorEnded = true;
+  for (const answer of answers.splice(0)) answer({ error: "the sensor ended" });
+}
+sensor.once("exit", endSensor);
+sensor.once("error", endSensor);
+sensor.stdin.on("error", endSensor);
 const ask = (request) => new Promise((done, fail) => {
-  answers.push((answer) => (answer.error ? fail(new Error(answer.error)) : done(answer)));
+  if (sensorEnded) return fail(new Error("the sensor ended"));
+  // A late answer would go to the next request, so a silent sensor is ended.
+  const timer = setTimeout(() => {
+    sensor.kill();
+    endSensor();
+  }, SENSOR_TIMEOUT_SECONDS * 1000);
+  answers.push((answer) => {
+    clearTimeout(timer);
+    if (answer.error) fail(new Error(answer.error));
+    else done(answer);
+  });
   sensor.stdin.write(`${request}\n`);
 });
 
@@ -206,6 +225,7 @@ async function run(id, kind, round, position, steps) {
     }
   } catch (error) {
     failure ??= error.message;
+    end(); // It waits for an answer to its mark and would keep the model in memory.
   } finally {
     ended = true;
   }

@@ -13,7 +13,7 @@ The plan is the one of the [Android measurement](../android/README.md), and the 
 - `latency.cold`: loading the model plus the clip. The files are read once before, so they are in the system's file cache. This is not a start after a reboot.
 - `memory`: `anon` is the private working set of the process with the model, polled every 50 ms; `rss` also counts mapped model files. In the process shared with Node, what Node held before loading is subtracted. `peakGpuMb` is how much the graphics card's used memory grew.
 - `text`: the texts against those of the accuracy benchmark, over clips of this repository: 20 English, 30 German and 30 each in the other languages a model supports. Dictation clips are left out where the accuracy benchmark has no result for them.
-- `sustained`: a clip of 19.5 s repeated for five minutes, last minute against first.
+- `sustained`: a clip of 19.5 s repeated for five minutes, last minute against first. Only for processor models, since the graphics card pauses to cool down.
 
 Everything runs with eight threads, one per physical core, except Qwen3-ASR and Rumble-2-Flash with four, the limit in TypeWhisper. sherpa-onnx runs inside Node. whisper.cpp, CrispASR and audio.cpp run as local servers, so their times contain a request over loopback. whisper.cpp uses the beam search of five that the accuracy benchmark's texts were made with.
 
@@ -30,7 +30,7 @@ powershell -File start-idle.ps1 -Folder <state folder> -End <Unix time>
 node measure.mjs --state <state folder> --until <Unix time> --models parakeet-v3-cpu,whisper-base-ggml-cuda --text
 ```
 
-On the controlling computer, `heartbeat.sh <ssh host> <state folder> <Unix time>` renews the sign of life. Then copy `runs/` over and write the result files:
+On the controlling computer, `heartbeat.sh <ssh host> <state folder> <Unix time>` renews the sign of life. The state folder must not contain spaces. Then copy `runs/` over and write the result files:
 
 ```bash
 cd bench && npx tsx windows/report.ts <copied runs folder>

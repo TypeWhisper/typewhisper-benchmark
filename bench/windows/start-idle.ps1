@@ -3,7 +3,10 @@
 param([Parameter(Mandatory)][string]$Folder, [Parameter(Mandatory)][long]$End, [string]$Python = 'C:\Python314\pythonw.exe')
 $ErrorActionPreference = 'Stop'
 $name = 'tw-benchmark-idle-' + [guid]::NewGuid().ToString('N')
-$action = New-ScheduledTaskAction -Execute $Python -Argument "-I `"$PSScriptRoot\idle.py`" `"$Folder`" $End"
+# The task starts in another folder, and a backslash before the closing quote would escape it.
+$Folder = (Resolve-Path -LiteralPath $Folder).ProviderPath
+$quoted = $Folder -replace '(\\+)$', '$1$1'
+$action = New-ScheduledTaskAction -Execute $Python -Argument "-I `"$PSScriptRoot\idle.py`" `"$quoted`" $End"
 $user = (Get-CimInstance Win32_ComputerSystem).UserName
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 14)

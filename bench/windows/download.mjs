@@ -84,13 +84,19 @@ async function ensureModel({ folder, files, archive }) {
   if (archive) {
     const packed = join(HERE, "models", `${folder}.archive`);
     await fetchTo(packed, archive[0], archive[1]);
-    await unpack(packed, target);
+    // Unpacked next to the model folder, so a retry never meets the remains of an interrupted move.
+    const unpacked = join(HERE, "models", `${folder}.unpacked`);
+    await rm(unpacked, { recursive: true, force: true });
+    await unpack(packed, unpacked);
     // A tarball holds one folder with everything in it.
-    const [only, ...more] = await readdir(target, { withFileTypes: true });
-    if (!more.length && only.isDirectory()) {
-      for (const name of await readdir(join(target, only.name))) await rename(join(target, only.name, name), join(target, name));
-      await rm(join(target, only.name), { recursive: true });
+    const [only, ...more] = await readdir(unpacked, { withFileTypes: true });
+    const from = !more.length && only.isDirectory() ? join(unpacked, only.name) : unpacked;
+    await mkdir(target, { recursive: true });
+    for (const name of await readdir(from)) {
+      await rm(join(target, name), { recursive: true, force: true });
+      await rename(join(from, name), join(target, name));
     }
+    await rm(unpacked, { recursive: true });
   }
   await writeFile(done(target), "");
 }

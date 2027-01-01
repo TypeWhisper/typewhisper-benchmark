@@ -106,9 +106,9 @@ for (const file of (await readdir(folder)).filter((name) => name.endsWith(".json
     console.error(`${id}: not in models.mjs, left out`);
     continue;
   }
-  const rounds = runs.filter((run: Json) => run.kind === "cold" && run.setCpuMs !== undefined).length;
-  if (rounds < 3) {
-    console.error(`${id}: only ${rounds} of 3 rounds, left out`);
+  const incomplete = ["3s", "10s", "30s"].filter((length) => runs.filter((run: Json) => run.kind === "cold" && run.clips[0].tag === `cold-${length}`).length < 3);
+  if (incomplete.length) {
+    console.error(`${id}: fewer than 3 rounds with ${incomplete.join(", ")}, left out`);
     continue;
   }
   const summary = summarize(runs);
