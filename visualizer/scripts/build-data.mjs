@@ -11,6 +11,7 @@
  *   ../bench/android/results/<phone>/<model>.json    runs on an Android phone, written by `npm run android` in bench
  *   ../bench/ios/results/<iPhone>/<model>.json       runs on an iPhone, written by `npm run ios` in bench
  *   ../bench/community/results/<device>-<hash>.json  submitted runs on other people's computers (bench/community)
+ *   ../bench/windows/results/<device>/<model>-cpu.json  more models on our own computer (bench/windows)
  *   public/data/diarization/<platform>/<engine>.json diarization reports, written by `npm run bench -- diarization-score`
  *
  * Output (gitignored, regenerated on every build and dev start):
@@ -26,6 +27,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CLIPS, deviceId, median, RUNTIME, summarize } from "../../bench/community/kit.mjs";
+import { OWN_COMPUTERS, isOwn } from "../../bench/community/own.mjs";
 
 export const SCHEMA_VERSION = 1;
 
@@ -351,8 +353,58 @@ export const MIN_SUBMISSIONS = 3;
 const COMMUNITY_REFERENCE = "honor-magic5-pro";
 
 /**
+ * Models of the kit that TypeWhisper offers on a system, with the same files and runtime. Windows: the
+ * NVIDIA Parakeet plugin of typewhisper-win. Its Whisper models run in whisper.cpp and its Parakeet Ultra
+ * is another export, so the kit's do not count. TypeWhisper for Linux has another export of Parakeet v3.
+ */
+const IN_APP = { windows: ["parakeet-v3", "canary-180m-flash"] };
+
+/** A model on a computer, each number the middle one of `runs`. The numbers come from the raw times. */
+function computerEntry(base, runs, inApp) {
+  const middle = (key, digits = 0) => Number(median(runs.map((run) => run[key])).toFixed(digits));
+  return {
+    ...base,
+    runtime: `${RUNTIME} (ONNX Runtime, CPU)`,
+    inApp,
+    speed: middle("speed", 2),
+    wait: middle("wait"),
+    idle: middle("idle"),
+    memoryMb: middle("memoryMb"),
+    emptyClips: 0,
+    setClips: CLIPS.length,
+    at: runs.map((run) => run.at).sort().at(-1),
+  };
+}
+
+/** The runs of bench/windows on one of OWN_COMPUTERS, by the device's id. */
+const COMPUTER_RUNS = { "windows-pc": "windows/results/windows-pc" };
+
+/** Its runs on the processor. Those on the graphics card (`-cuda.json`) are not shown yet: one column must not mix both. */
+export function computerRuns(dir, models) {
+  if (!dir || !existsSync(dir)) return {};
+  const reports = readdirSync(dir).filter((name) => name.endsWith("-cpu.json")).sort().map((name) => readJson(join(dir, name)));
+  return Object.fromEntries(reports.map((report) => [report.id.replace(/-cpu$/, ""), phoneEntry(report, models)]));
+}
+
+const inAppOn = (platform, model) => IN_APP[platform]?.includes(model) ?? false;
+
+const runsOf = (reports, model) =>
+  reports.flatMap((report) => report.models.filter((m) => m.id === model).map((m) => ({ ...summarize(m), at: report.measuredAt })));
+
+/** A computer of ours (OWN_COMPUTERS): one measurement is enough, as on our phones. */
+export function ownComputer(report, name, reference) {
+  const { platform, chip, memoryGb } = report.device;
+  const entries = {};
+  for (const [model, base] of Object.entries(reference?.entries ?? {})) {
+    const runs = runsOf([report], model);
+    if (runs.length) entries[model] = computerEntry(base, runs, inAppOn(platform, model));
+  }
+  return Object.keys(entries).length ? { name, soc: chip, platform, system: `${memoryGb} GB`, entries } : undefined;
+}
+
+/**
  * Submitted results by device. `phones` gets the models with enough submissions, each number the
- * middle one; `waiting` lists the devices that have none yet. The numbers come from the raw times.
+ * middle one; `waiting` lists the devices that have none yet.
  */
 export function buildCommunity(reports, reference) {
   const devices = new Map();
@@ -364,23 +416,9 @@ export function buildCommunity(reports, reference) {
     const info = { name: chip, soc: `${cores} cores, ${threads} threads`, platform, submissions: submissions.length };
     const entries = {};
     for (const [model, base] of Object.entries(reference?.entries ?? {})) {
-      const runs = submissions.flatMap((report) =>
-        report.models.filter((m) => m.id === model).map((m) => ({ ...summarize(m), at: report.measuredAt })));
+      const runs = runsOf(submissions, model);
       if (runs.length < MIN_SUBMISSIONS) continue;
-      const middle = (key, digits = 0) => Number(median(runs.map((run) => run[key])).toFixed(digits));
-      entries[model] = {
-        ...base,
-        runtime: `${RUNTIME} (ONNX Runtime, CPU)`,
-        inApp: false,
-        speed: middle("speed", 2),
-        wait: middle("wait"),
-        idle: middle("idle"),
-        memoryMb: middle("memoryMb"),
-        emptyClips: 0,
-        setClips: CLIPS.length,
-        at: runs.map((run) => run.at).sort().at(-1),
-        submissions: runs.length,
-      };
+      entries[model] = { ...computerEntry(base, runs, inAppOn(platform, model)), submissions: runs.length };
     }
     if (Object.keys(entries).length) phones[id] = { ...info, system: "", entries };
     else {
@@ -421,7 +459,7 @@ const STATUS_CODE = { ok: 0, err: 1, skip: 2 };
 /**
  * speedDir holds the reference machine's speed runs; speedDirs the other published machines' by id.
  */
-export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phoneDirs = {}, communityDir }) {
+export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phoneDirs = {}, communityDir, computerDirs = {} }) {
   const suiteDefinitions = loadReferences(testsDir);
   const referenceById = new Map();
   for (const suite of suiteDefinitions.values()) {
@@ -576,10 +614,20 @@ export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phon
     const phone = loadPhone(phoneDirs[id], models, published);
     if (phone) phones[id] = phone;
   }
-  const submitted = communityDir && existsSync(communityDir)
-    ? readdirSync(communityDir).filter((name) => name.endsWith(".json")).sort().map((name) => readJson(join(communityDir, name)))
-    : [];
-  const community = buildCommunity(submitted, phones[COMMUNITY_REFERENCE]);
+  const computerFiles = communityDir && existsSync(communityDir) ? readdirSync(communityDir).filter((name) => name.endsWith(".json")).sort() : [];
+  const reference = phones[COMMUNITY_REFERENCE];
+  for (const [id, { file, name }] of Object.entries(OWN_COMPUTERS)) {
+    const computer = computerFiles.includes(file) && ownComputer(readJson(join(communityDir, file)), name, reference);
+    if (!computer) continue;
+    // A model in both has the speeds of the longer measurement in bench/windows and keeps its error rates.
+    for (const [model, entry] of Object.entries(computerRuns(computerDirs[id], models))) {
+      const { wer, sample, cells } = computer.entries[model] ?? entry;
+      computer.entries[model] = { ...entry, wer, sample, cells };
+    }
+    phones[id] = computer;
+  }
+  const submitted = computerFiles.filter((file) => !isOwn(file)).map((file) => readJson(join(communityDir, file)));
+  const community = buildCommunity(submitted, reference);
   Object.assign(phones, community.phones);
   const body = { schema: SCHEMA_VERSION, suites, models, cells: accumulators, speed, speedBy, phones, waiting: community.waiting };
   // The clip files are fetched with this version as their cache key, so their content counts too.
@@ -641,8 +689,8 @@ export function buildDiarization(diarizationDir) {
   return { schema: 1, reports };
 }
 
-export function writeData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, communityDir, diarizationDir, outDir }) {
-  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, communityDir });
+export function writeData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, communityDir, computerDirs, diarizationDir, outDir }) {
+  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, communityDir, computerDirs });
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "clips"), { recursive: true });
   writeFileSync(join(outDir, "summary.json"), JSON.stringify(summary));
@@ -665,6 +713,7 @@ if (isMain) {
     speedDirs: Object.fromEntries(SPEED_MACHINES.slice(1).map((published) => [published.id, join(root, "public", "data", published.dir)])),
     phoneDirs: Object.fromEntries(Object.entries(PHONES).map(([id, published]) => [id, join(root, "..", "bench", published.dir)])),
     communityDir: join(root, "..", "bench", "community", "results"),
+    computerDirs: Object.fromEntries(Object.entries(COMPUTER_RUNS).map(([id, dir]) => [id, join(root, "..", "bench", dir)])),
     diarizationDir: join(root, "public", "data", "diarization"),
     outDir: join(root, "public", "data", "generated"),
   });

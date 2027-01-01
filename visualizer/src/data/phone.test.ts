@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_STATE, parseState, serializeState, withView } from "../lib/url-state";
 import { valueTitle } from "../lib/value-title";
 import { buildColumns, resolveColumn } from "./metrics";
-import { phoneColumns, phoneRows, runsOn, selectedPhone, withoutPhone, withValues } from "./phone";
+import { cpuOnly, isCommunity, phoneColumns, phoneRows, runsOn, selectedPhone, withoutPhone, withValues } from "./phone";
 import type { PhoneEntry, Summary, SuiteInfo } from "./types";
 
 const suite = (language: string, patch: Partial<SuiteInfo> = {}): SuiteInfo => ({
@@ -157,6 +157,44 @@ describe("?device=", () => {
     expect(selectedPhone(summary, parseState("?device=phone&lang=fr").device)).toBe(phone);
     expect(parseState("?device=iphone").device).toBe("iphone-17");
     expect(parseState("?device=mac").device).toBe("mac");
+  });
+});
+
+describe("a computer of ours", () => {
+  const computer = { ...phone, name: "Windows PC", platform: "windows" as const, system: "32 GB", submissions: undefined };
+  const scoped = phoneColumns(summary, computer, scope);
+  const rows = phoneRows(summary, computer, scoped, { tw: "all", q: "" });
+
+  it("takes only the times from the computer, and says nothing about phones or submissions", () => {
+    expect(isCommunity(computer)).toBe(false);
+    const wer = scoped.find((candidate) => candidate.id === "wer-en")!;
+    for (const row of rows.filter(({ id }) => id === "own" || id === "same")) {
+      expect(row.values["wer-en"].onPhone).toBeUndefined();
+      expect(valueTitle(summary, wer, row.values["wer-en"])).toContain("measured by TypeWhisper");
+    }
+    for (const row of rows) for (const value of Object.values(row.values)) expect(`${value.detail} ${value.reason}`).not.toMatch(/on the phone|submission/);
+    expect(scoped.find((candidate) => candidate.id === "speed")!.help).toContain("20 of the 30");
+  });
+
+  it("marks the engines of the app on that system only, not the Mac's", () => {
+    const tw = (inApp: boolean) => phoneRows(summary, { ...computer, entries: { x: entry({ modelId: "whisper-cpp:small", inApp }) } }, scoped, { tw: "all", q: "" })[0].meta.tw;
+    expect(tw(true)).toEqual({ status: "engine", note: "Offered in TypeWhisper for Windows." });
+    expect(tw(false)).toEqual({ status: "reference" });
+  });
+
+  it("tells two runtimes of a model apart by place, or by name in the same place", () => {
+    const shorts = (...runtimes: string[]) => phoneRows(summary, { ...computer, entries: Object.fromEntries(runtimes.map((runtime, i) => [`${i}`, entry({ runtime })])) }, scoped, { tw: "all", q: "" }).map((row) => row.meta.short);
+    expect(shorts("sherpa-onnx 1 (CPU)", "whisper.cpp b1 (CPU)")).toEqual(["Model (sherpa-onnx)", "Model (whisper.cpp)"]);
+    expect(shorts("CrispASR 1 (CPU)", "CrispASR 1 (CUDA)")).toEqual(["Model (CPU)", "Model (GPU)"]);
+    expect(shorts("CrispASR 1 (CPU)")).toEqual(["Model"]);
+  });
+
+  it("says CPU only until a model ran on the graphics card", () => {
+    const on = (...runtimes: string[]) => ({ ...computer, entries: Object.fromEntries(runtimes.map((runtime, i) => [`${i}`, entry({ runtime })])) });
+    expect(cpuOnly(on("sherpa-onnx (CPU)"))).toBe(true);
+    expect(cpuOnly(on("sherpa-onnx (CPU)", "CrispASR (CUDA)"))).toBe(false);
+    expect(phoneRows(summary, on("sherpa-onnx (CPU)", "CrispASR (CUDA)"), scoped, { tw: "all", q: "" }).map((row) => row.place).sort()).toEqual(["CPU", "GPU"]);
+    expect(cpuOnly(phone)).toBe(false);
   });
 });
 

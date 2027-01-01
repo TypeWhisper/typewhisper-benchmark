@@ -71,7 +71,7 @@ export function DevicePicker({ devices, value, onChange }: Props) {
   };
 
   return (
-    <div className="field relative w-full sm:w-72" ref={root}>
+    <div className="field relative w-full sm:w-80" ref={root}>
       <span id={`${baseId}-label`}>Measured on</span>
       <button
         ref={button}
@@ -94,7 +94,7 @@ export function DevicePicker({ devices, value, onChange }: Props) {
         <ChevronDown className="size-3.5 flex-none text-muted" aria-hidden="true" />
       </button>
       {open && (
-        <div className="absolute top-full left-0 z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-hairline-strong bg-raised font-sans text-sm tracking-normal text-fg normal-case shadow-[0_12px_32px_rgba(0,0,0,0.16)] sm:w-88">
+        <div className="absolute top-full left-0 z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-hairline-strong bg-raised font-sans text-sm tracking-normal text-fg normal-case shadow-[0_12px_32px_rgba(0,0,0,0.16)] sm:w-96">
           <div className="relative border-b border-hairline p-2">
             <Search className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
             <input

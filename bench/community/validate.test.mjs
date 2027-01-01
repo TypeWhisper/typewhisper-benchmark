@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parse, submittedFile } from "./check.mjs";
-import { CLIPS, HERE, MODELS, resultName, summarize } from "./kit.mjs";
+import { CLIPS, HERE, MODELS, RESULTS_DIR, resultName, summarize } from "./kit.mjs";
+import { OWN_COMPUTERS } from "./own.mjs";
 import { sampleResult } from "./sample.mjs";
 import { busiest, parseLinuxStat, parsePrograms } from "./programs.mjs";
 import { chipName, conditionProblems, MAX_ATTEMPTS, memoryGb, undisturbed, VIRTUAL, windowsPowerProfile } from "./system.mjs";
@@ -179,6 +180,30 @@ describe("the computer", () => {
   });
 });
 
+describe("the check on one file", () => {
+  const run = (file) => execFileSync(process.execPath, [join(HERE, "check.mjs"), file], { encoding: "utf-8" });
+
+  it("does not count our own measurement as a submission", () => {
+    const own = join(RESULTS_DIR, OWN_COMPUTERS["windows-pc"].file);
+    const output = run(own);
+    expect(output).toContain("Our own measurement");
+    expect(output).not.toContain("for this device");
+  });
+
+  it("leaves it out when someone submits the same processor", () => {
+    const own = parse(readFileSync(join(RESULTS_DIR, OWN_COMPUTERS["windows-pc"].file), "utf-8"));
+    const report = { ...sampleResult(references, { device: own.device }), measuredAt: own.measuredAt };
+    const dir = mkdtempSync(join(tmpdir(), "community-"));
+    try {
+      const file = join(dir, resultName(report));
+      writeFileSync(file, JSON.stringify(report));
+      expect(run(file)).toContain("Submission 1 for this device.");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("a pull request", () => {
   const folder = "bench/community/results";
   let dir;
@@ -213,6 +238,10 @@ describe("a pull request", () => {
     const write = (path, text = "{}") => writeFileSync(join(dir, path), text);
     expect(submit(() => write(`${folder}/new.json`, '{"a":1}'))()).toEqual(["new.json", '{"a":1}']);
     expect(submit(() => (write(`${folder}/new.json`), write("code.js", "2")))).toThrow("this one changes 2");
+    // Nor can it put itself on the list of our own computers, together with a result or alone.
+    const list = "bench/community/own.mjs";
+    expect(submit(() => (write(`${folder}/new.json`), write(list)))).toThrow("this one changes 2");
+    expect(submit(() => write(list))).toThrow("adds one new file");
     expect(submit(() => write(`${folder}/old.json`, "[]"))).toThrow("adds one new file");
     expect(submit(() => write("new.json"))).toThrow("adds one new file");
     expect(submit(() => write(`${folder}/a b;$(id).json`))).toThrow("adds one new file");

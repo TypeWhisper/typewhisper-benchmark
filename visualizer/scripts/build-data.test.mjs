@@ -1,12 +1,13 @@
-import { closeSync, mkdtempSync, mkdirSync, openSync, readSync, readdirSync, writeFileSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, mkdtempSync, mkdirSync, openSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PRICES } from "../src/data/prices.ts";
 import { summarize } from "../../bench/community/kit.mjs";
+import { OWN_COMPUTERS } from "../../bench/community/own.mjs";
 import { sampleResult } from "../../bench/community/sample.mjs";
-import { SPEED_MACHINES, SPEED_REFERENCE, buildCommunity, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, rowStatus, phoneEntry } from "./build-data.mjs";
+import { SPEED_MACHINES, SPEED_REFERENCE, buildCommunity, buildData, buildDiarization, computerRuns, digitsHit, finalizeCell, numberTokens, ownComputer, rowStatus, phoneEntry } from "./build-data.mjs";
 
 describe("prices", () => {
   it("has a list price entry for every result file the runner recorded as cloud", () => {
@@ -272,12 +273,77 @@ describe("community results", () => {
     const device = phones["windows-amd-ryzen-7-7800x3d-16t"];
     expect(device).toMatchObject({ name: "AMD Ryzen 7 7800X3D", soc: "8 cores, 16 threads", platform: "windows", submissions: 3 });
     expect(Object.keys(device.entries)).toEqual(["parakeet-v3"]);
-    expect(device.entries["parakeet-v3"]).toMatchObject({ speed: summarize(reports[2].models[0]).speed, submissions: 3, inApp: false, wer: { en: "mac" } });
+    expect(device.entries["parakeet-v3"]).toMatchObject({ speed: summarize(reports[2].models[0]).speed, submissions: 3, inApp: true, wer: { en: "mac" } });
   });
 
   it("lists devices with fewer, apart by system and processor", () => {
     const { phones, waiting } = buildCommunity([submit(1), submit(2), submit(1, { device: { platform: "linux", system: "Ubuntu 26.04" } })], reference);
     expect(phones).toEqual({});
     expect(waiting.map((device) => [device.platform, device.submissions])).toEqual([["linux", 1], ["windows", 2]]);
+  });
+
+  it("shows a computer of ours after one measurement, under its general name", () => {
+    const report = submit(1);
+    const device = ownComputer(report, "Windows PC", reference);
+    expect(device).toMatchObject({ name: "Windows PC", soc: "AMD Ryzen 7 7800X3D", system: "32 GB", platform: "windows" });
+    expect(device).not.toHaveProperty("submissions");
+    expect(Object.keys(device.entries)).toEqual(["parakeet-v3"]);
+    expect(device.entries["parakeet-v3"].speed).toBe(summarize(report.models[0]).speed);
+    expect(device.entries["parakeet-v3"]).not.toHaveProperty("submissions");
+  });
+
+  it("marks what TypeWhisper offers on that system, whatever the phone's app has", () => {
+    const models = ["parakeet-v3", "canary-180m-flash", "whisper-base"];
+    const all = { entries: Object.fromEntries(models.map((id) => [id, base])) };
+    const inApp = (device) => Object.entries(ownComputer(submit(1, { models, device }), "PC", all).entries).filter(([, entry]) => entry.inApp).map(([id]) => id);
+    expect(inApp({ platform: "windows" })).toEqual(["parakeet-v3", "canary-180m-flash"]);
+    expect(inApp({ platform: "linux" })).toEqual([]);
+  });
+
+  it("adds the runs on its processor, but not those on its graphics card", () => {
+    const dir = mkdtempSync(join(tmpdir(), "windows-"));
+    const report = (id, runtime) => ({
+      id, name: "Whisper Tiny (Q8)", runtime, inApp: true, sizeMb: 78, languages: ["en"], measuredAt: "2026-12-31T22:00:00.000Z",
+      reference: null, runs: [{ clips: [{ tag: "set", file: "a.wav" }] }],
+      summary: { speedFactor: 40, emptyClips: 0, latency: { "10s": { warm: 280, cold: 400 } }, memory: { peakAnonMb: 300 } },
+    });
+    try {
+      writeFileSync(join(dir, "whisper-tiny-ggml-cpu.json"), JSON.stringify(report("whisper-tiny-ggml-cpu", "whisper.cpp b5907 (GGML, CPU)")));
+      writeFileSync(join(dir, "whisper-tiny-ggml-cuda.json"), JSON.stringify(report("whisper-tiny-ggml-cuda", "whisper.cpp b5907 (GGML, CUDA)")));
+      const entries = computerRuns(dir, {});
+      expect(Object.keys(entries)).toEqual(["whisper-tiny-ggml"]);
+      expect(entries["whisper-tiny-ggml"]).toMatchObject({ name: "Whisper Tiny", detail: "Q8", speed: 40, wait: 280, setClips: 1 });
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+    expect(computerRuns(join(dir, "missing"), {})).toEqual({});
+  });
+
+  it("keeps ours apart from submissions for the same processor", () => {
+    const root = mkdtempSync(join(tmpdir(), "community-"));
+    const results = fileURLToPath(new URL("../../bench/community/results/", import.meta.url));
+    const phoneDir = fileURLToPath(new URL("../../bench/android/results/pgt-n19/", import.meta.url));
+    const [[id, { file }]] = Object.entries(OWN_COMPUTERS);
+    copyFileSync(join(results, file), join(root, file));
+    const build = () => buildData({ resultsDir: root, testsDir: root, communityDir: root, phoneDirs: { "honor-magic5-pro": phoneDir } }).summary;
+    try {
+      const alone = build();
+      expect(alone.waiting).toEqual([]);
+      expect(Object.keys(alone.phones[id].entries).sort()).toEqual(["canary-180m-flash", "parakeet-v3", "whisper-base"]);
+      const add = (n) => writeFileSync(join(root, `theirs-${n}.json`), JSON.stringify(submit(n)));
+      add(1);
+      add(2);
+      expect(build().waiting).toMatchObject([{ submissions: 2 }]); // ours would make it three
+      add(3);
+      const { phones } = build();
+      expect(phones["windows-amd-ryzen-7-7800x3d-16t"].submissions).toBe(3);
+      expect(phones[id]).toEqual(alone.phones[id]);
+    } finally {
+      rmSync(root, { recursive: true });
+    }
+  });
+
+  it("has every listed computer of ours among the results", () => {
+    for (const { file } of Object.values(OWN_COMPUTERS)) expect(existsSync(new URL(`../../bench/community/results/${file}`, import.meta.url))).toBe(true);
   });
 });

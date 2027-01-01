@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { deviceId, HELP, HERE, MODELS, RESULTS_DIR, summarize } from "./kit.mjs";
+import { isOwn } from "./own.mjs";
 import { MAX_FILE_BYTES, validate } from "./validate.mjs";
 
 const FOLDER = "bench/community/results/";
@@ -62,13 +63,15 @@ function main(args) {
   try {
     const references = JSON.parse(readFileSync(join(HERE, "references.json"), "utf-8"));
     const [name, content] = pullRequest ? submittedFile(args[1], args[2]) : [basename(args[0]), readFileSync(args[0], "utf-8")];
-    const existing = readdirSync(RESULTS_DIR).filter((file) => file.endsWith(".json") && file !== name)
-      .map((file) => parse(readFileSync(join(RESULTS_DIR, file), "utf-8")));
+    const files = readdirSync(RESULTS_DIR).filter((file) => file.endsWith(".json") && file !== name);
+    const read = (file) => parse(readFileSync(join(RESULTS_DIR, file), "utf-8"));
+    const existing = files.map(read);
     const report = parse(content);
     const { errors, warnings } = validate(report, { references, name, existing });
     if (errors.length) throw new Error(errors.join("\n- "));
-    const count = existing.filter((other) => deviceId(other.device) === deviceId(report.device)).length + 1;
-    say(`### This result can be taken\n\n${table(report)}\n\nSubmission ${count} for this device.`);
+    const submissions = files.filter((file) => !isOwn(file)).map(read).filter((other) => deviceId(other.device) === deviceId(report.device)).length + 1;
+    const standing = isOwn(name) ? "Our own measurement, it does not count as a submission." : `Submission ${submissions} for this device.`;
+    say(`### This result can be taken\n\n${table(report)}\n\n${standing}`);
     if (warnings.length) say(`\nLook at this first:\n\n- ${warnings.join("\n- ")}`);
   } catch (error) {
     say(`### This result cannot be taken\n\n- ${error.message}`);

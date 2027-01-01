@@ -13,16 +13,19 @@ interface Props {
   sortColumn: Column;
   dir: Dir;
   onSort: (column: Column) => void;
+  /** The rows ran on a computer, whose error rates are all from our other runs. */
+  computer: boolean;
 }
 
-function werLabel(values: Value[]): string {
+function werLabel(values: Value[], computer: boolean): string {
+  if (computer) return "WER, measured by TypeWhisper with the same model";
   const phone = values.filter((value) => value.onPhone).length;
   if (phone === 0) return "WER, from the Mac";
   return phone === values.length ? "WER, computed on the phone" : "WER, from the Mac or computed on the phone";
 }
 
 /** The phone table for narrow screens: one card per model, nothing to scroll sideways. */
-export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort }: Props) {
+export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort, computer }: Props) {
   const sortId = useId();
   const best = Object.fromEntries(columns.map((column) => [column.id, bestValue(rows, column)]));
   const column = (id: string) => columns.find((candidate) => candidate.id === id) as Column;
@@ -85,7 +88,7 @@ export function PhoneCards({ summary, rows, columns, sortColumn, dir, onSort }: 
                 <div className="mt-3 text-sm">
                   {measured.length > 0 && (
                     <>
-                      <p className="meta">{werLabel(measured.map((candidate) => row.values[candidate.id]))}</p>
+                      <p className="meta">{werLabel(measured.map((candidate) => row.values[candidate.id]), computer)}</p>
                       <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
                         {measured.map((candidate) => (
                           <li key={candidate.id}>
