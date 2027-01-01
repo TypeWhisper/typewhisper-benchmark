@@ -11,6 +11,7 @@
  *   ../bench/android/results/<phone>/<model>.json    runs on an Android phone, written by `npm run android` in bench
  *   ../bench/ios/results/<iPhone>/<model>.json       runs on an iPhone, written by `npm run ios` in bench
  *   ../bench/community/results/<device>-<hash>.json  submitted runs on other people's computers (bench/community)
+ *   ../bench/windows/results/<device>/<model>-cpu.json  more models on our own computer (bench/windows)
  *   public/data/diarization/<platform>/<engine>.json diarization reports, written by `npm run bench -- diarization-score`
  *
  * Output (gitignored, regenerated on every build and dev start):
@@ -375,6 +376,16 @@ function computerEntry(base, runs, inApp) {
   };
 }
 
+/** The runs of bench/windows on one of OWN_COMPUTERS, by the device's id. */
+const COMPUTER_RUNS = { "windows-pc": "windows/results/windows-pc" };
+
+/** Its runs on the processor. Those on the graphics card (`-cuda.json`) are not shown yet: one column must not mix both. */
+export function computerRuns(dir, models) {
+  if (!dir || !existsSync(dir)) return {};
+  const reports = readdirSync(dir).filter((name) => name.endsWith("-cpu.json")).sort().map((name) => readJson(join(dir, name)));
+  return Object.fromEntries(reports.map((report) => [report.id.replace(/-cpu$/, ""), phoneEntry(report, models)]));
+}
+
 const inAppOn = (platform, model) => IN_APP[platform]?.includes(model) ?? false;
 
 const runsOf = (reports, model) =>
@@ -448,7 +459,7 @@ const STATUS_CODE = { ok: 0, err: 1, skip: 2 };
 /**
  * speedDir holds the reference machine's speed runs; speedDirs the other published machines' by id.
  */
-export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phoneDirs = {}, communityDir }) {
+export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phoneDirs = {}, communityDir, computerDirs = {} }) {
   const suiteDefinitions = loadReferences(testsDir);
   const referenceById = new Map();
   for (const suite of suiteDefinitions.values()) {
@@ -607,7 +618,13 @@ export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phon
   const reference = phones[COMMUNITY_REFERENCE];
   for (const [id, { file, name }] of Object.entries(OWN_COMPUTERS)) {
     const computer = computerFiles.includes(file) && ownComputer(readJson(join(communityDir, file)), name, reference);
-    if (computer) phones[id] = computer;
+    if (!computer) continue;
+    // A model in both has the speeds of the longer measurement in bench/windows and keeps its error rates.
+    for (const [model, entry] of Object.entries(computerRuns(computerDirs[id], models))) {
+      const { wer, sample, cells } = computer.entries[model] ?? entry;
+      computer.entries[model] = { ...entry, wer, sample, cells };
+    }
+    phones[id] = computer;
   }
   const submitted = computerFiles.filter((file) => !isOwn(file)).map((file) => readJson(join(communityDir, file)));
   const community = buildCommunity(submitted, reference);
@@ -672,8 +689,8 @@ export function buildDiarization(diarizationDir) {
   return { schema: 1, reports };
 }
 
-export function writeData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, communityDir, diarizationDir, outDir }) {
-  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, communityDir });
+export function writeData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, communityDir, computerDirs, diarizationDir, outDir }) {
+  const { summary, clipFiles, fileCount } = buildData({ resultsDir, testsDir, speedDir, speedDirs, phoneDirs, communityDir, computerDirs });
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, "clips"), { recursive: true });
   writeFileSync(join(outDir, "summary.json"), JSON.stringify(summary));
@@ -696,6 +713,7 @@ if (isMain) {
     speedDirs: Object.fromEntries(SPEED_MACHINES.slice(1).map((published) => [published.id, join(root, "public", "data", published.dir)])),
     phoneDirs: Object.fromEntries(Object.entries(PHONES).map(([id, published]) => [id, join(root, "..", "bench", published.dir)])),
     communityDir: join(root, "..", "bench", "community", "results"),
+    computerDirs: Object.fromEntries(Object.entries(COMPUTER_RUNS).map(([id, dir]) => [id, join(root, "..", "bench", dir)])),
     diarizationDir: join(root, "public", "data", "diarization"),
     outDir: join(root, "public", "data", "generated"),
   });

@@ -7,7 +7,7 @@ import { PRICES } from "../src/data/prices.ts";
 import { summarize } from "../../bench/community/kit.mjs";
 import { OWN_COMPUTERS } from "../../bench/community/own.mjs";
 import { sampleResult } from "../../bench/community/sample.mjs";
-import { SPEED_MACHINES, SPEED_REFERENCE, buildCommunity, buildData, buildDiarization, digitsHit, finalizeCell, numberTokens, ownComputer, rowStatus, phoneEntry } from "./build-data.mjs";
+import { SPEED_MACHINES, SPEED_REFERENCE, buildCommunity, buildData, buildDiarization, computerRuns, digitsHit, finalizeCell, numberTokens, ownComputer, rowStatus, phoneEntry } from "./build-data.mjs";
 
 describe("prices", () => {
   it("has a list price entry for every result file the runner recorded as cloud", () => {
@@ -298,6 +298,25 @@ describe("community results", () => {
     const inApp = (device) => Object.entries(ownComputer(submit(1, { models, device }), "PC", all).entries).filter(([, entry]) => entry.inApp).map(([id]) => id);
     expect(inApp({ platform: "windows" })).toEqual(["parakeet-v3", "canary-180m-flash"]);
     expect(inApp({ platform: "linux" })).toEqual([]);
+  });
+
+  it("adds the runs on its processor, but not those on its graphics card", () => {
+    const dir = mkdtempSync(join(tmpdir(), "windows-"));
+    const report = (id, runtime) => ({
+      id, name: "Whisper Tiny (Q8)", runtime, inApp: true, sizeMb: 78, languages: ["en"], measuredAt: "2026-12-31T22:00:00.000Z",
+      reference: null, runs: [{ clips: [{ tag: "set", file: "a.wav" }] }],
+      summary: { speedFactor: 40, emptyClips: 0, latency: { "10s": { warm: 280, cold: 400 } }, memory: { peakAnonMb: 300 } },
+    });
+    try {
+      writeFileSync(join(dir, "whisper-tiny-ggml-cpu.json"), JSON.stringify(report("whisper-tiny-ggml-cpu", "whisper.cpp b5907 (GGML, CPU)")));
+      writeFileSync(join(dir, "whisper-tiny-ggml-cuda.json"), JSON.stringify(report("whisper-tiny-ggml-cuda", "whisper.cpp b5907 (GGML, CUDA)")));
+      const entries = computerRuns(dir, {});
+      expect(Object.keys(entries)).toEqual(["whisper-tiny-ggml"]);
+      expect(entries["whisper-tiny-ggml"]).toMatchObject({ name: "Whisper Tiny", detail: "Q8", speed: 40, wait: 280, setClips: 1 });
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+    expect(computerRuns(join(dir, "missing"), {})).toEqual({});
   });
 
   it("keeps ours apart from submissions for the same processor", () => {
