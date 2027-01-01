@@ -56,7 +56,7 @@ function PhoneSpeedNote({ phone }: { phone: PhoneInfo }) {
   if (isComputer(phone)) {
     return (
       <p className="note max-w-3xl">
-        Measured on one computer, the {phoneLabel(phone)}{cpuOnly(phone) ? ", on its processor alone, without the graphics card" : ""}. Another
+        Measured on one computer, the {phoneLabel(phone)}{cpuOnly(phone) ? ", on its processor alone, without the graphics card" : phone.graphics ? ", on its graphics card" : ""}. Another
         computer gives other times. The wait is for one 10 s clip with the model loaded.
       </p>
     );
@@ -124,8 +124,8 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
         )}
         {computer ? (
           <p>
-            Speed, wait and memory are from this computer{cpuOnly(phone) ? ", measured on the processor only" : ""}. The error rates are from our
-            other runs of the same models. Memory leaves out model files that a runtime maps instead of loading, as CrispASR does.
+            Speed, wait and memory are from this computer{cpuOnly(phone) ? ", measured on the processor only" : phone.graphics ? ", measured on the graphics card" : ""}. The error rates are from our
+            other runs of the same models. {phone.graphics ? "GPU memory is the graphics card's alone." : "Memory leaves out model files that a runtime maps instead of loading, as CrispASR does."}
           </p>
         ) : (<>
         <p>
@@ -446,6 +446,7 @@ export function LeaderboardView({ summary }: { summary: Summary }) {
                     {phoneLabel(phone)}
                   </span>
                   {cpuOnly(phone) && <span className="badge" title="Measured on the processor, without the graphics card">CPU only</span>}
+                  {phone.graphics && <span className="badge" title="Measured on the graphics card with CUDA">GPU, CUDA</span>}
                   <OriginBadge submissions={phone.submissions} />
                 </span>
               ) : (

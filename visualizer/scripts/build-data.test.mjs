@@ -300,20 +300,37 @@ describe("community results", () => {
     expect(inApp({ platform: "linux" })).toEqual([]);
   });
 
-  it("adds the runs on its processor, but not those on its graphics card", () => {
+  it("shows its processor and its graphics card as two devices", () => {
+    const root = mkdtempSync(join(tmpdir(), "community-"));
     const dir = mkdtempSync(join(tmpdir(), "windows-"));
     const report = (id, runtime) => ({
       id, name: "Whisper Tiny (Q8)", runtime, inApp: true, sizeMb: 78, languages: ["en"], measuredAt: "2026-12-31T22:00:00.000Z",
       reference: null, runs: [{ clips: [{ tag: "set", file: "a.wav" }] }],
-      summary: { speedFactor: 40, emptyClips: 0, latency: { "10s": { warm: 280, cold: 400 } }, memory: { peakAnonMb: 300 } },
+      device: { chip: "AMD Ryzen 7 7800X3D", gpu: "NVIDIA GeForce RTX 4060 Ti", gpuMemoryGb: 16 },
+      summary: { speedFactor: 40, emptyClips: 0, latency: { "10s": { warm: 280, cold: 400 } }, memory: { peakAnonMb: 300, peakGpuMb: id.endsWith("-cuda") ? 372 : undefined } },
     });
     try {
+      const [[id, { file }]] = Object.entries(OWN_COMPUTERS);
+      copyFileSync(fileURLToPath(new URL(`../../bench/community/results/${file}`, import.meta.url)), join(root, file));
+      const phoneDir = fileURLToPath(new URL("../../bench/android/results/pgt-n19/", import.meta.url));
+      const build = () => buildData({ resultsDir: root, testsDir: root, communityDir: root, phoneDirs: { "honor-magic5-pro": phoneDir }, computerDirs: { [id]: dir } }).summary.phones;
+
       writeFileSync(join(dir, "whisper-tiny-ggml-cpu.json"), JSON.stringify(report("whisper-tiny-ggml-cpu", "whisper.cpp b5907 (GGML, CPU)")));
+      const alone = build();
+      expect(alone[id].entries["whisper-tiny-ggml"]).toMatchObject({ name: "Whisper Tiny", detail: "Q8", speed: 40, wait: 280, memoryMb: 300, setClips: 1 });
+      expect(alone).not.toHaveProperty(`${id}-gpu`);
+
       writeFileSync(join(dir, "whisper-tiny-ggml-cuda.json"), JSON.stringify(report("whisper-tiny-ggml-cuda", "whisper.cpp b5907 (GGML, CUDA)")));
-      const entries = computerRuns(dir, {});
-      expect(Object.keys(entries)).toEqual(["whisper-tiny-ggml"]);
-      expect(entries["whisper-tiny-ggml"]).toMatchObject({ name: "Whisper Tiny", detail: "Q8", speed: 40, wait: 280, setClips: 1 });
+      const both = build();
+      expect(both[id].entries).toEqual(alone[id].entries);
+      expect(both[id]).toMatchObject({ name: "Windows PC", soc: "Ryzen 7 7800X3D", system: "32 GB" });
+      expect(both[id]).not.toHaveProperty("graphics");
+      expect(both[`${id}-gpu`]).toMatchObject({ name: "Windows PC", soc: "RTX 4060 Ti", system: "16 GB", platform: "windows", graphics: true });
+      expect(both[`${id}-gpu`]).not.toHaveProperty("submissions");
+      expect(Object.keys(both[`${id}-gpu`].entries)).toEqual(["whisper-tiny-ggml"]);
+      expect(both[`${id}-gpu`].entries["whisper-tiny-ggml"].memoryMb).toBe(372);
     } finally {
+      rmSync(root, { recursive: true });
       rmSync(dir, { recursive: true });
     }
     expect(computerRuns(join(dir, "missing"), {})).toEqual({});

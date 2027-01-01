@@ -379,11 +379,26 @@ function computerEntry(base, runs, inApp) {
 /** The runs of bench/windows on one of OWN_COMPUTERS, by the device's id. */
 const COMPUTER_RUNS = { "windows-pc": "windows/results/windows-pc" };
 
-/** Its runs on the processor. Those on the graphics card (`-cuda.json`) are not shown yet: one column must not mix both. */
-export function computerRuns(dir, models) {
+/** Its runs on the processor (`cpu`) or the graphics card (`cuda`): separate devices, so one column never mixes both. */
+export function computerRuns(dir, models, compute = "cpu") {
   if (!dir || !existsSync(dir)) return {};
-  const reports = readdirSync(dir).filter((name) => name.endsWith("-cpu.json")).sort().map((name) => readJson(join(dir, name)));
-  return Object.fromEntries(reports.map((report) => [report.id.replace(/-cpu$/, ""), phoneEntry(report, models)]));
+  const reports = readdirSync(dir).filter((name) => name.endsWith(`-${compute}.json`)).sort().map((name) => readJson(join(dir, name)));
+  return Object.fromEntries(reports.map((report) => [
+    report.id.replace(/-(cpu|cuda)$/, ""),
+    { ...phoneEntry(report, models), ...(compute === "cuda" && { memoryMb: report.summary.memory.peakGpuMb }) },
+  ]));
+}
+
+/** "AMD Ryzen 7 7800X3D" -> "Ryzen 7 7800X3D", so both parts of one computer fit their field. */
+const withoutMaker = (chip) => chip.replace(/^(AMD|Intel(\(R\))?|NVIDIA)\s+(GeForce\s+)?/, "");
+
+/** The graphics card of a computer of ours, as a device of its own. */
+function graphicsCard(dir, models, { name, platform }) {
+  const entries = computerRuns(dir, models, "cuda");
+  const [first] = Object.keys(entries);
+  if (!first) return undefined;
+  const { gpu, gpuMemoryGb } = readJson(join(dir, `${first}-cuda.json`)).device;
+  return { name, soc: withoutMaker(gpu), platform, system: `${gpuMemoryGb} GB`, graphics: true, entries };
 }
 
 const inAppOn = (platform, model) => IN_APP[platform]?.includes(model) ?? false;
@@ -624,7 +639,9 @@ export function buildData({ resultsDir, testsDir, speedDir, speedDirs = {}, phon
       const { wer, sample, cells } = computer.entries[model] ?? entry;
       computer.entries[model] = { ...entry, wer, sample, cells };
     }
-    phones[id] = computer;
+    const graphics = graphicsCard(computerDirs[id], models, computer);
+    phones[id] = graphics ? { ...computer, soc: withoutMaker(computer.soc) } : computer;
+    if (graphics) phones[`${id}-gpu`] = graphics;
   }
   const submitted = computerFiles.filter((file) => !isOwn(file)).map((file) => readJson(join(communityDir, file)));
   const community = buildCommunity(submitted, reference);

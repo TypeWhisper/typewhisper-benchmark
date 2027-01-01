@@ -198,6 +198,21 @@ describe("a computer of ours", () => {
   });
 });
 
+describe("the graphics card of a computer of ours", () => {
+  const card = { ...phone, name: "Windows PC", platform: "windows" as const, soc: "RTX 4060 Ti", system: "16 GB", submissions: undefined, graphics: true,
+    entries: { a: entry({ runtime: "CrispASR (CUDA)", memoryMb: 372 }) } };
+  const scoped = phoneColumns(summary, card, scope);
+
+  it("names its own memory and does not repeat the place in every row", () => {
+    expect(scoped.find((candidate) => candidate.id === "memory")).toMatchObject({ label: "GPU memory" });
+    expect(scoped.find((candidate) => candidate.id === "memory")!.help).toContain("graphics card's memory");
+    const [row] = phoneRows(summary, card, scoped, { tw: "all", q: "" });
+    expect(row.place).toBeUndefined();
+    expect(row.values.memory.v).toBe(372);
+    expect(cpuOnly(card)).toBe(false);
+  });
+});
+
 describe("a community device", () => {
   const computer = { ...phone, name: "Ryzen", platform: "windows" as const, system: "", submissions: 4,
     entries: { own: { ...phone.entries.own, submissions: 4 }, same: { ...phone.entries.same, submissions: 3 } } };
