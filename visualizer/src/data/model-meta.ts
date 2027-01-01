@@ -1,7 +1,7 @@
 /**
  * Hand-maintained facts about the benchmarked models, keyed by model id (`<providerId>:<model>`,
  * the pair in each result file name). Sources: the PR descriptions (#4–#11), the providers in
- * bench/src/providers/, and the plugins of TypeWhisper for macOS.
+ * bench/src/providers/, and the plugins of TypeWhisper for macOS and Windows.
  *
  * A result file without an entry still shows up: `modelMeta()` derives a name from the id and the
  * runtime from the provider. Add an entry here when a new model lands.
@@ -207,7 +207,7 @@ const EN_DE_RU = ["en", "de", "ru"];
 const SOV_NOTE =
   "Whisper large-v3 encoder with a Gemma 4 26B-A4B decoder; community MLX export, prompted with the model card's language hint, which asks for punctuation.";
 const RUMBLE_NOTE =
-  "Reson8's open weights of the Rumble-2-Flash API model, converted to MLX by bench/scripts/convert-rumble-2-flash.py (renamed weights, quantized decoder, BF16 audio encoder) and run through mlx-audio with the model card's default control tokens. TypeWhisper's Qwen3 plugin runs the 8-bit build from Hugging Face once mlx-audio-swift reads its end tokens from the tokenizer.";
+  "Reson8's open weights of the Rumble-2-Flash API model, converted to MLX by bench/scripts/convert-rumble-2-flash.py (renamed weights, quantized decoder, BF16 audio encoder) and run through mlx-audio with the model card's default control tokens. TypeWhisper's Qwen3 plugin offers the 8-bit build.";
 const CRISPASR_CANDIDATE_RUNTIME = "CrispASR 0.8.47 (GGUF, Metal)";
 const CRISPASR_TRANSCRIBE_2_RUNTIME = "CrispASR 0.8.57 (GGUF, Metal)";
 
@@ -543,8 +543,9 @@ const ENTRIES: Record<string, Entry> = {
     family: "Transcribe 2",
     languages: "39 recommended languages",
     tw: {
-      status: "candidate",
-      note: "POST /v1/asr with the M4A upload of TypeWhisper's cloud plugins, the language as a hint, diarize=false and tag_audio_events=false. $0.06 per audio hour through December 31, 2026, then $0.16.",
+      status: "engine",
+      plugin: "Fish Audio",
+      note: "The plugin's model for recordings and files: POST /v1/asr with an M4A upload, the language as a hint, diarize=false and tag_audio_events=false. $0.16 per audio hour.",
     },
     links: [{ label: "Model card", href: FISH_TRANSCRIBE_2 }],
   }),
@@ -554,8 +555,9 @@ const ENTRIES: Record<string, Entry> = {
     family: "Transcribe 2",
     languages: "29 labeled languages",
     tw: {
-      status: "candidate",
-      note: "The realtime WebSocket as a push-to-talk dictation: manual turn detection, drafts on, plain text, the language as a hint, 100 ms audio messages at recording pace, audio_done at the end. The latency is the wait after the audio ends. $0.12 per session hour through December 31, 2026, then $0.26.",
+      status: "engine",
+      plugin: "Fish Audio",
+      note: "The plugin's model for live dictation, over the realtime WebSocket: manual turn detection, drafts on, plain text, the language as a hint, 100 ms audio messages at recording pace, audio_done at the end. The latency is the wait after the audio ends. $0.26 per session hour.",
     },
     links: [{ label: "Realtime API", href: "https://docs.fish.audio/api-reference/endpoint/websocket/asr-realtime" }],
   }),
@@ -908,8 +910,9 @@ const ENTRIES: Record<string, Entry> = {
     quant: "int8 encoder, fp16 decoder and joint",
     languages: "25 European languages",
     tw: {
-      status: "candidate",
-      note: "Built on Parakeet TDT 0.6B v3 and Parakeet Ultra. Same Core ML contract as Fluid Speech Mini, so it fits the Parakeet plugin's runtime.",
+      status: "engine",
+      plugin: "Parakeet",
+      note: "Built on Parakeet TDT 0.6B v3 and Parakeet Ultra.",
     },
     links: [hf("FluidVoice-Labs/fluid-speech-pro"), hf("FluidVoice-Labs/fluid-speech-pro-coreml")],
     pr: 21,
@@ -1372,7 +1375,11 @@ const ENTRIES: Record<string, Entry> = {
     runtime: "mlx-audio @19c519a3 (MLX, Python)",
     languages: "English, French, German, Spanish, Italian, Portuguese, Dutch",
     trainedFor: [...EN_DE, ...ROMANCE, "nl"],
-    tw: { status: "candidate", note: SOV_NOTE },
+    tw: {
+      status: "engine",
+      plugin: "SOV-Transcribe",
+      note: "Whisper large-v3 encoder with a Gemma 4 26B-A4B decoder. Measured with a community MLX export, prompted with the model card's language hint, which asks for punctuation; the plugin downloads TypeWhisper's 4-bit build.",
+    },
     links: [hf("salesforce-sovereign-intelligence/SOV-Transcribe-1"), hf("nativ-community/SOV-Transcribe-1-4bit")],
     pr: 21,
   },
@@ -1387,7 +1394,11 @@ const ENTRIES: Record<string, Entry> = {
     license: "Apache 2.0",
     languages: "45 languages",
     trainedFor: [...EN_DE_RU, ...ROMANCE, "nl"],
-    tw: { status: "candidate", note: RUMBLE_NOTE },
+    tw: {
+      status: "engine",
+      plugin: "Qwen3",
+      note: "Reson8's open weights of the Rumble-2-Flash API model, converted to MLX by bench/scripts/convert-rumble-2-flash.py (renamed weights, quantized decoder, BF16 audio encoder) and run through mlx-audio with the model card's default control tokens. Selectable in the Qwen3 plugin since 1.2.0.",
+    },
     links: [hf("Reson8/Rumble-2-Flash")],
     pr: 26,
   },
@@ -1630,9 +1641,8 @@ const ENTRIES: Record<string, Entry> = {
     family: "Transcribe 1",
     languages: "Language detected automatically",
     tw: {
-      status: "engine",
-      plugin: "OpenRouter",
-      note: "fish-audio/transcribe-1 as the OpenRouter plugin calls it; no speaker tags. Deprecated by Fish Audio, retiring on December 31, 2026. $0.36 per audio hour.",
+      status: "reference",
+      note: "fish-audio/transcribe-1 as the OpenRouter plugin called it; no speaker tags. Fish Audio retired it on December 31, 2026, and OpenRouter no longer lists it. It cost $0.36 per audio hour.",
     },
     links: [{ label: "OpenRouter", href: "https://openrouter.ai/fish-audio/transcribe-1" }, { label: "Model card", href: FISH_TRANSCRIBE_1 }],
   }),
@@ -1698,7 +1708,7 @@ const ENTRIES: Record<string, Entry> = {
     tw: {
       status: "engine",
       plugin: "Reson8",
-      note: "Reson8's default model on the prerecorded endpoint, the plugin's default for recordings, files and dictations without a live session.",
+      note: "Rumble-2's predecessor on the prerecorded endpoint, for recordings, files and dictations without a live session. Still selectable in the plugin.",
     },
   }),
   "reson8:resonant-1-realtime": reson8({
@@ -1721,8 +1731,9 @@ const ENTRIES: Record<string, Entry> = {
     languages: "About 60 languages",
     trainedFor: [...EN_DE_RU, ...ROMANCE, "nl"],
     tw: {
-      status: "candidate",
-      note: "Resonant-1's successor on every Reson8 endpoint, sent with the Reson8 plugin's query; the plugin does not offer it yet.",
+      status: "engine",
+      plugin: "Reson8",
+      note: "Resonant-1's successor on the prerecorded endpoint, for recordings, files and dictations without a live session. The default of the macOS plugin since 1.3.0.",
     },
   }),
   "reson8:rumble-2-realtime": reson8({
@@ -1733,8 +1744,9 @@ const ENTRIES: Record<string, Entry> = {
     languages: "About 60 languages",
     trainedFor: [...EN_DE_RU, ...ROMANCE, "nl"],
     tw: {
-      status: "candidate",
-      note: "Rumble-2 over the realtime endpoint, as the plugin's live dictation would stream it. Clips are streamed faster than real time.",
+      status: "engine",
+      plugin: "Reson8",
+      note: "The plugin's live dictation with Rumble-2: one realtime connection, flushed at the end. Clips are streamed faster than real time.",
     },
   }),
   "reson8:rumble-2-flash": reson8({
@@ -1759,7 +1771,11 @@ const ENTRIES: Record<string, Entry> = {
     license: "CC BY 4.0",
     languages: "English, German, Spanish, French",
     trainedFor: [...EN_DE, "fr", "es"],
-    tw: { status: "reference" },
+    tw: {
+      status: "engine",
+      plugin: "NVIDIA Parakeet",
+      note: "The model files of TypeWhisper's Parakeet plugin for Windows, on the CPU.",
+    },
   },
   "sherpa-onnx:kroko-asr-xl-en": {
     name: "Kroko ASR XL English (offline)",
@@ -1832,7 +1848,8 @@ const ENTRIES: Record<string, Entry> = {
     languages: "75 languages in 38 language packs",
     trainedFor: [...EN_DE_RU, ...ROMANCE, "nl"],
     tw: {
-      status: "candidate",
+      status: "engine",
+      plugin: "TinyASR",
       note: "The authors' own library with the full-context pass and beam of 4 they recommend for finished recordings, on 4 CPU threads. Each suite language uses its language pack; without a language the library does not run, so the auto-detect suite is left out.",
     },
     links: [hf("TelegramMessenger/TinyASR"), { label: "GitHub", href: "https://github.com/dkaraush/tinyasr" }],
@@ -1850,7 +1867,8 @@ const ENTRIES: Record<string, Entry> = {
     languages: "75 languages in 38 language packs",
     trainedFor: [...EN_DE_RU, ...ROMANCE, "nl"],
     tw: {
-      status: "candidate",
+      status: "engine",
+      plugin: "TinyASR",
       note: "The same model as a live session, fed in 100 ms chunks as fast as it takes them. The text is what the session commits, which it decodes again with full context as the audio arrives.",
     },
     links: [hf("TelegramMessenger/TinyASR"), { label: "GitHub", href: "https://github.com/dkaraush/tinyasr" }],
@@ -1875,7 +1893,11 @@ const ENTRIES: Record<string, Entry> = {
     size: "~255 MB",
     languages: "Russian, English",
     trainedFor: ["ru", "en"],
-    tw: { status: "candidate", note: "Exported from Sber's checkpoint with bench/scripts/export-gigaam-onnx.py, int8 encoder." },
+    tw: {
+      status: "engine",
+      plugin: "GigaAM",
+      note: "In the macOS plugin since 1.1.0. Exported from Sber's checkpoint with bench/scripts/export-gigaam-onnx.py, int8 encoder.",
+    },
     links: [
       { label: "GitHub", href: "https://github.com/salute-developers/GigaAM" },
       hf("ai-sage/GigaAM-v4"),
@@ -1888,8 +1910,9 @@ const ENTRIES: Record<string, Entry> = {
     languages: "21 languages, Russian, English, German, French, Spanish, Italian, Dutch, Polish, Portuguese and CIS languages among them",
     trainedFor: ["ru", "en", "de", "fr", "es", "it", "nl", "pt"],
     tw: {
-      status: "candidate",
-      note: "Gets the suite language. Exported from Sber's checkpoint with bench/scripts/export-gigaam-onnx.py, int8 encoder; proposed for the GigaAM plugin in typewhisper-mac#2052.",
+      status: "engine",
+      plugin: "GigaAM",
+      note: "In the macOS plugin since 1.1.0. Gets the suite language. Exported from Sber's checkpoint with bench/scripts/export-gigaam-onnx.py, int8 encoder.",
     },
     links: [
       { label: "GitHub", href: "https://github.com/salute-developers/GigaAM" },
@@ -1925,7 +1948,11 @@ const ENTRIES: Record<string, Entry> = {
     short: "Parakeet v3 sherpa-onnx",
     quant: "int8",
     languages: "25 European languages",
-    tw: { status: "reference", note: "TypeWhisper runs Parakeet through FluidAudio; this is the int8 ONNX build on the CPU." },
+    tw: {
+      status: "engine",
+      plugin: "NVIDIA Parakeet",
+      note: "The model files of TypeWhisper's Parakeet plugin for Windows, on the CPU. On the Mac, TypeWhisper runs Parakeet through FluidAudio.",
+    },
     pr: undefined,
   }),
   "sherpa-onnx:fluid-speech-pro": parakeet({
@@ -1936,7 +1963,11 @@ const ENTRIES: Record<string, Entry> = {
     size: "~770 MB",
     quant: "int8",
     languages: "25 European languages",
-    tw: { status: "reference", note: "FluidVoice's int8 ONNX export on the CPU, a runtime Windows can use." },
+    tw: {
+      status: "engine",
+      plugin: "NVIDIA Parakeet",
+      note: "FluidVoice's int8 ONNX export on the CPU. TypeWhisper's Parakeet plugin for Windows quantizes the model itself and keeps its convolutions in float.",
+    },
     links: [hf("FluidVoice-Labs/fluid-speech-pro"), hf("FluidVoice-Labs/fluid-speech-pro-onnx")],
     pr: 21,
   }),
@@ -1988,9 +2019,8 @@ const ENTRIES: Record<string, Entry> = {
     name: "Soniox STT v5 (real-time)",
     short: "Soniox rt-v5",
     tw: {
-      status: "engine",
-      plugin: "Soniox",
-      note: "The Soniox plugin's dictation fallback. Soniox retires v5 on 2026-12-15 and then routes it to v6.",
+      status: "reference",
+      note: "TypeWhisper's Soniox plugin uses v6 now. Soniox retires v5 on 2027-02-01 and then routes it to v6.",
     },
   }),
   "soniox:stt-async-v6": soniox({
@@ -2006,16 +2036,16 @@ const ENTRIES: Record<string, Entry> = {
     name: "Soniox STT v5 (async)",
     short: "Soniox async-v5",
     tw: {
-      status: "engine",
-      plugin: "Soniox",
-      note: "The Soniox plugin's file transcription fallback. Soniox retires v5 on 2026-12-15 and then routes it to v6.",
+      status: "reference",
+      note: "TypeWhisper's Soniox plugin uses v6 now. Soniox retires v5 on 2027-02-01 and then routes it to v6.",
     },
   }),
   "speechify:homer-1.0": speechify({
     name: "Homer 1 (formatted text)",
     short: "Speechify Homer 1",
     tw: {
-      status: "candidate",
+      status: "engine",
+      plugin: "Speechify",
       note: "Finished audio as TypeWhisper's Speechify plugin sends it: 16 kHz PCM in 4 s frames as fast as the socket takes them, formatting_style formal, input.close, then the text of dictation.done. Homer removes filler words and false starts and formats numbers and lists. $0.45 per audio hour on the Free and Starter plans.",
     },
   }),
@@ -2023,7 +2053,8 @@ const ENTRIES: Record<string, Entry> = {
     name: "Homer 1 (verbatim transcript)",
     short: "Speechify Homer 1 verbatim",
     tw: {
-      status: "candidate",
+      status: "engine",
+      plugin: "Speechify",
       note: "The same answers as Homer 1, scored on the verbatim transcript of dictation.done instead of the formatted text, as the plugin's Word for word style uses it.",
     },
   }),
