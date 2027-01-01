@@ -45,4 +45,4 @@ cd bench && npx tsx windows/report.ts <copied runs folder>
 - The run ends at the given time, with a file named `stop` in the state folder, or without a sign of life for 30 minutes.
 - `sensor.py` keeps the PC awake while the measurement runs. No setting is changed.
 - A process during which other programs used more than 10 % of the processors is measured again, at most three times.
-- Graphics card: a clip starts below 64 °C, otherwise there is a pause until 56 °C. At 72 °C or above 55 % fan speed the run ends.
+- Graphics card: a clip starts below 64 °C, otherwise there is a pause until 56 °C. At 72 °C or above 55 % fan speed the process is ended at once and measured again after cooling. The second time, the model is left out.
