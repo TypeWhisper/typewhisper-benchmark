@@ -119,7 +119,7 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
       <div className="note mt-4 flex max-w-3xl flex-col gap-1">
         {hidden.length > 0 && (
           <p>
-            No error rates on this phone yet for {listJoin(hidden.map(languageName))}, so {hidden.length > 1 ? "their columns are" : "its column is"} left out.
+            No error rates on this {computer ? "computer" : "phone"} yet for {listJoin(hidden.map(languageName))}, so {hidden.length > 1 ? "their columns are" : "its column is"} left out.
           </p>
         )}
         {computer ? (
