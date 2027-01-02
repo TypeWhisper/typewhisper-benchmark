@@ -106,6 +106,7 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
   const computer = isComputer(phone);
   const ios = phone.platform === "ios";
   const firstUses = Object.values(phone.entries).flatMap((entry) => entry.firstUse ?? []).map((ms) => Math.round(ms / 1000));
+  const compared = Object.values(phone.entries).flatMap((entry) => Object.entries(entry.compared ?? {}).filter(([lang]) => !entry.wer[lang]).map(([, sample]) => sample));
   const incomplete = Object.values(phone.entries).filter((entry) => entry.speed == null);
   return (
     <>
@@ -141,6 +142,8 @@ function PhoneNotes({ summary, phone, hidden }: { summary: Summary; phone: Phone
         <p>{computer
           ? tr("– : the model does not support the language. “not yet”: supported, but not measured so far.")
           : tr("– : the model does not support the language. “not yet”: supported, but not measured on the phone so far.")}</p>
+        {compared.some(({ differs }) => differs) && <p>{tr("“differs”: in a sample of 20 to 30 clips, the error rate here is more than 0.5 points away from our full benchmark on the same clips. Left the rate here, right the full benchmark's.")}</p>}
+        {compared.some(({ differs }) => !differs) && <p>{tr("“sample only”: the error rates are close, but the model file is another one, so the full benchmark's error rate is not shown as its own.")}</p>}
         {!computer && <p>{tr("Memory is counted differently on iPhones and Android phones, so compare it only between models on one phone.")}{" "}
           {ios
             ? tr("Here it is all memory iOS counts for the app, with what the GPU and the Neural Engine use.")

@@ -94,6 +94,8 @@ const ui: Messages = {
   "{time} after idle": "{time} nach Leerlauf",
   "{size} file": "Datei {size}",
   "Not measured yet: {languages}": "Noch nicht gemessen: {languages}",
+  "Differs (here / full benchmark): {values}": "Weicht ab (hier / großer Benchmark): {values}",
+  "Sample only, other model file (here / full benchmark): {values}": "Nur Stichprobe, andere Modelldatei (hier / großer Benchmark): {values}",
   "Not supported: {languages}": "Nicht unterstützt: {languages}",
   "{category} only": "nur {category}",
   "real recordings only": "nur echte Aufnahmen",
@@ -306,6 +308,12 @@ const ui: Messages = {
   "computed on the phone": "auf dem Smartphone berechnet",
   "measured by TypeWhisper with the same model": "von TypeWhisper mit demselben Modell gemessen",
   "{lang} is not measured yet": "{lang} ist noch nicht gemessen",
+  "differs": "weicht ab",
+  "sample only": "Stichprobe",
+  "{lang} differs: {here} here, {reference} in our full benchmark, on the same {clips} clips":
+    "{lang} weicht ab: {here} hier, {reference} in unserem großen Benchmark, bei denselben {clips} Clips",
+  "{lang} is only measured in a sample, with another model file: {here} here, {reference} in our full benchmark, on the same {clips} clips":
+    "{lang} ist nur als Stichprobe gemessen, mit einer anderen Modelldatei: {here} hier, {reference} in unserem großen Benchmark, bei denselben {clips} Clips",
   "middle of {submissions} submissions, latest {at}":
     "mittlerer Wert aus {submissions} Einsendungen, zuletzt am {at}",
   "model file {sizeMb} MB · {measured}": "Modelldatei {sizeMb} MB · {measured}",
@@ -573,6 +581,10 @@ const ui: Messages = {
     "Fehlerrate auf dem Smartphone berechnet. Ohne das Symbol ist es der Wert vom Mac: Eine Stichprobe auf dem Smartphone ergab fast dieselben Texte. Tempo, Wartezeit und Speicher stammen immer vom Smartphone.",
   "– : the model does not support the language. “not yet”: supported, but not measured on the phone so far.":
     "– : Das Modell unterstützt die Sprache nicht. „noch nicht“: unterstützt, aber bisher nicht auf dem Smartphone gemessen.",
+  "“differs”: in a sample of 20 to 30 clips, the error rate here is more than 0.5 points away from our full benchmark on the same clips. Left the rate here, right the full benchmark's.":
+    "„weicht ab“: In einer Stichprobe aus 20 bis 30 Clips liegt die Fehlerrate hier mehr als 0,5 Punkte neben unserem großen Benchmark bei denselben Clips. Links steht der Wert von hier, rechts der aus dem großen Benchmark.",
+  "“sample only”: the error rates are close, but the model file is another one, so the full benchmark's error rate is not shown as its own.":
+    "„Stichprobe“: Die Fehlerraten liegen nah beieinander, aber die Modelldatei ist eine andere. Deshalb gilt die Fehlerrate aus dem großen Benchmark hier nicht als eigener Wert des Modells.",
   "Memory is counted differently on iPhones and Android phones, so compare it only between models on one phone.":
     "Speicher wird auf iPhones und Android-Smartphones unterschiedlich gezählt. Vergleiche ihn nur zwischen Modellen auf demselben Smartphone.",
   "Here it is all memory iOS counts for the app, with what the GPU and the Neural Engine use.":

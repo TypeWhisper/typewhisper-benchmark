@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { ArrowDown, ArrowUp, Smartphone } from "lucide-react";
 import { MAX_COMPARE, type Dir } from "../lib/url-state";
-import { formatMetric } from "../lib/format";
+import { formatMetric, formatRatePair } from "../lib/format";
 import { valueTitle } from "../lib/value-title";
 import { bestValue, METRICS, type Column, type Row, type Value } from "../data/metrics";
 import type { Summary } from "../data/types";
@@ -16,6 +16,7 @@ export function ValueText({ summary, column, value, best }: { summary: Summary; 
         {value.reason ? (
           <>
             <span aria-hidden="true">{placeholder}</span>
+            {value.compared && <span aria-hidden="true" className="block text-xs">{formatRatePair(value.compared)}</span>}
             <span className="visually-hidden">{value.reason}</span>
           </>
         ) : (

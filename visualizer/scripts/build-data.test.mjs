@@ -247,6 +247,7 @@ describe("phoneEntry", () => {
     const entry = phoneEntry(report({}), models);
     expect(entry).toMatchObject({ name: "Fast", detail: "INT8", modelId: "acme:fast", wer: { en: "mac" }, sample: { en: [27, 30] }, wait: 800, idle: 1500, setClips: 1 });
     expect(entry.wer.de).toBeUndefined();
+    expect(entry.compared).toEqual({ de: { wer: 0.09, reference: 0.05, clips: 30, differs: true } });
   });
 
   it("counts a difference of exactly the tolerance as agreement", () => {
@@ -254,10 +255,13 @@ describe("phoneEntry", () => {
   });
 
   it("does not take them for other weights, and prefers suites that ran on the phone", () => {
-    expect(phoneEntry(report({ reference: { result: "acme_fast", sameWeights: false } }), models).wer).toEqual({});
+    const other = phoneEntry(report({ reference: { result: "acme_fast", sameWeights: false } }), models);
+    expect(other.wer).toEqual({});
+    expect(other.compared).toMatchObject({ en: { differs: false }, de: { differs: true } });
     const entry = phoneEntry(report({ accuracy: [{ language: "de", suites: { "clean-de": { clips: 5, wer: 0.08 } } }] }), models);
     expect(entry.wer).toEqual({ en: "mac", de: "phone" });
     expect(entry.cells).toEqual({ "clean-de": { n: 5, ok: 5, wer: 0.08 } });
+    expect(entry).not.toHaveProperty("compared");
   });
 });
 
@@ -274,6 +278,11 @@ describe("community results", () => {
     expect(device).toMatchObject({ name: "AMD Ryzen 7 7800X3D", soc: "8 cores, 16 threads", platform: "windows", submissions: 3 });
     expect(Object.keys(device.entries)).toEqual(["parakeet-v3"]);
     expect(device.entries["parakeet-v3"]).toMatchObject({ speed: summarize(reports[2].models[0]).speed, submissions: 3, inApp: true, wer: { en: "mac" } });
+  });
+
+  it("leaves out samples that were read on the phone", () => {
+    const sampled = { entries: { "parakeet-v3": { ...base, compared: { de: { wer: 0.09, reference: 0.05, clips: 30, differs: true } } } } };
+    expect(ownComputer(submit(1), "PC", sampled).entries["parakeet-v3"]).not.toHaveProperty("compared");
   });
 
   it("lists devices with fewer, apart by system and processor", () => {

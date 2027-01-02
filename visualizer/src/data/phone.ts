@@ -8,7 +8,7 @@ import { columnValue, languageName, languagesWithSuites, matchesQuery, pool, sco
 import { modelMeta, type ModelMeta } from "./model-meta";
 import type { PhoneEntry, PhoneInfo, PhonePlatform, Summary } from "./types";
 import { tr } from "../lib/i18n";
-import { localDate } from "../lib/format";
+import { formatPercent, localDate } from "../lib/format";
 
 export function phoneLabel(phone: PhoneInfo): string {
   return [phone.name, phone.soc, phone.system].filter(Boolean).join(" · ");
@@ -105,14 +105,29 @@ function werValue(summary: Summary, entry: PhoneEntry, column: Column): Value {
     const { v, n } = pool(entry.cells, column.suites, "wer");
     if (v != null) return { ...empty, v, n, missing: column.suites.filter((suite) => !entry.cells[suite]), onPhone: true, detail: tr("computed on the phone") };
   }
-  return unmeasured;
+  return comparedValue(entry, lang) ?? unmeasured;
+}
+
+/** A language with only a sample that does not carry our error rate over. Shows both rates instead of "not yet". */
+function comparedValue(entry: PhoneEntry, lang: string): Value | undefined {
+  const compared = entry.compared?.[lang];
+  if (!compared) return undefined;
+  const rates = { lang: languageName(lang), here: formatPercent(compared.wer), reference: formatPercent(compared.reference), clips: compared.clips };
+  return {
+    ...empty,
+    compared,
+    placeholder: compared.differs ? tr("differs") : tr("sample only"),
+    reason: compared.differs
+      ? tr("{lang} differs: {here} here, {reference} in our full benchmark, on the same {clips} clips", rates)
+      : tr("{lang} is only measured in a sample, with another model file: {here} here, {reference} in our full benchmark, on the same {clips} clips", rates),
+  };
 }
 
 function phoneValue(summary: Summary, entry: PhoneEntry, column: Column, computer: boolean): Value {
   if (column.kind !== "phone") {
     const value = werValue(summary, entry, column);
     // The files are the ones we measured, so the error rate is ours and not from this computer.
-    if (!computer || value.skipped) return value;
+    if (!computer || value.skipped || value.compared) return value;
     return value.v != null
       ? { ...value, onPhone: undefined, detail: tr("measured by TypeWhisper with the same model") }
       : { ...value, reason: tr("{lang} is not measured yet", { lang: languageName(column.lang as string) }) };
@@ -154,12 +169,12 @@ export function phoneRows(summary: Summary, phone: PhoneInfo, columns: Column[],
 }
 
 /**
- * The columns without the languages that have no value on this phone, and those languages. Looks at
+ * The columns without the languages that have neither a value nor a sample on this phone, and those languages. Looks at
  * all its models, so a search does not change the columns.
  */
 export function withValues(summary: Summary, phone: PhoneInfo, columns: Column[]): { columns: Column[]; hidden: string[] } {
   const rows = phoneRows(summary, phone, columns, { tw: "all", q: "" });
-  const hidden = columns.filter((column) => column.lang && rows.every((row) => row.values[column.id].v == null));
+  const hidden = columns.filter((column) => column.lang && rows.every(({ values }) => values[column.id].v == null && !values[column.id].compared));
   return { columns: columns.filter((column) => !hidden.includes(column)), hidden: hidden.map((column) => column.lang as string) };
 }
 
