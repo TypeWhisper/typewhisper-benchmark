@@ -584,7 +584,7 @@ const ui: Messages = {
   "“differs”: in a sample of 20 to 30 clips, the error rate here is more than 0.5 points away from our full benchmark on the same clips. Left the rate here, right the full benchmark's.":
     "„weicht ab“: In einer Stichprobe aus 20 bis 30 Clips liegt die Fehlerrate hier mehr als 0,5 Punkte neben unserem großen Benchmark bei denselben Clips. Links steht der Wert von hier, rechts der aus dem großen Benchmark.",
   "“sample only”: the error rates are close, but the model file is another one, so the full benchmark's error rate is not shown as its own.":
-    "„Stichprobe“: Die Fehlerraten liegen nah beieinander, aber die Modelldatei ist eine andere. Deshalb steht hier nicht die Fehlerrate aus dem großen Benchmark.",
+    "„Stichprobe“: Die Fehlerraten liegen nah beieinander, aber die Modelldatei ist eine andere. Deshalb gilt die Fehlerrate aus dem großen Benchmark hier nicht als eigener Wert des Modells.",
   "Memory is counted differently on iPhones and Android phones, so compare it only between models on one phone.":
     "Speicher wird auf iPhones und Android-Smartphones unterschiedlich gezählt. Vergleiche ihn nur zwischen Modellen auf demselben Smartphone.",
   "Here it is all memory iOS counts for the app, with what the GPU and the Neural Engine use.":
